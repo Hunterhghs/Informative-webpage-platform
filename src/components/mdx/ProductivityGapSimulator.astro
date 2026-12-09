@@ -1,0 +1,299 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Productivity Gap.
+ * Decomposes labor productivity (GDP per hour worked, constant PPP USD),
+ * frontier catch-up share, annual productivity growth, and convergence half-life
+ * across capital deepening, TFP/technological capability, and formal reallocation.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Productivity Gap Decomposition Simulator',
+  title = 'Growth-Accounting Frontier: Capital Deepening × TFP Capability × Formal-Sector Reallocation',
+  subtitle = 'Adjust physical & clean-energy capital per worker, multifactor productivity (technological capability), and formal-sector reallocation to simulate output per hour worked and time required to halve the gap with the OECD frontier.',
+  source = 'Calibration: Anchored to OECD Compendium of Productivity Indicators 2026 (Norway $99.7/hr, Denmark $92.2/hr; 6–8× intra-OECD dispersion; 1.2% avg / 0.4% median growth), World Bank GEP June 2026 (AI +0.6 pp / Electricity +0.9 pp GPT TFP benchmarks), and ILO Trends 2026.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="pg" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-k="18" data-t="20" data-f="22">Low-Income Informal Base</button>
+    <button type="button" class="pbtn" data-k="50" data-t="50" data-f="52">Middle-Income Catch-Up</button>
+    <button type="button" class="pbtn" data-k="82" data-t="85" data-f="84">Clean + AI Frontier Push</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pg-k">Physical &amp; Clean-Energy Capital per Worker</label>
+          <span class="sl-val" id="pg-k-v">50 / 100</span>
+        </div>
+        <input type="range" id="pg-k" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Machinery, reliable grid power, ICT hardware, and transport infrastructure per employed worker.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pg-t">Multifactor Productivity (TFP) &amp; Tech Capability</label>
+          <span class="sl-val" id="pg-t-v">50 / 100</span>
+        </div>
+        <input type="range" id="pg-t" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Firm-level technology absorption, managerial quality, R&amp;D commercialization, and AI/clean-tech diffusion.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pg-f">Formal-Sector &amp; SME Allocative Efficiency</label>
+          <span class="sl-val" id="pg-f-v">52 / 100</span>
+        </div>
+        <input type="range" id="pg-f" min="10" max="95" step="5" value="52" />
+        <div class="sl-hint">Share of labour moving from low-yield informality into formal SMEs, modern services, and tradeable industry.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Output per Hour Worked</div>
+        <div class="out-v" id="pg-hr">$38.4 / hr</div>
+        <div class="out-n">Constant PPP USD (Frontier ≈ $96/hr)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Share of OECD Frontier</div>
+        <div class="out-v" id="pg-sh">40%</div>
+        <div class="out-n">Relative to Norway ($99.7) / Denmark ($92.2)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Productivity Growth Rate</div>
+        <div class="out-v good" id="pg-gr">+2.8% / yr</div>
+        <div class="out-n">vs. 1.2% OECD avg / 0.4% median (2024)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Years to Halve Frontier Gap</div>
+        <div class="out-v" id="pg-yr">24 yrs</div>
+        <div class="out-n" id="pg-yr-n">At current capital &amp; TFP catch-up pace</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slK = document.getElementById('pg-k') as HTMLInputElement | null;
+    const slT = document.getElementById('pg-t') as HTMLInputElement | null;
+    const slF = document.getElementById('pg-f') as HTMLInputElement | null;
+    if (!slK || !slT || !slF) return;
+
+    const update = () => {
+      const k = parseFloat(slK.value);
+      const t = parseFloat(slT.value);
+      const f = parseFloat(slF.value);
+
+      document.getElementById('pg-k-v')!.textContent = `${k.toFixed(0)} / 100`;
+      document.getElementById('pg-t-v')!.textContent = `${t.toFixed(0)} / 100`;
+      document.getElementById('pg-f-v')!.textContent = `${f.toFixed(0)} / 100`;
+
+      // Cobb-Douglas style output per hour: Y/L = A(t,f) * (K/L)^0.35 scaled to ~$96/hr frontier
+      const frontier = 96.0;
+      const capTerm = Math.pow(k / 95, 0.38);
+      const tfpTerm = 0.14 + (t / 95) * 0.62 + (f / 95) * 0.24;
+      const outHr = Math.min(99.5, Math.max(4.5, frontier * capTerm * tfpTerm));
+      const sharePct = Math.round((outHr / frontier) * 100);
+
+      // Annual labor productivity growth (%): higher when TFP & reallocation are actively rising
+      const growth = Math.max(0.4, 0.35 + (t / 100) * 2.45 + (f / 100) * 1.35 + (k / 100) * 0.85);
+
+      // Excess growth over frontier (~1.2%) determines years to halve remaining gap
+      const excess = growth - 1.2;
+      let yrText = 'Stalled (>60 yrs)';
+      let yrTone = 'warn';
+      if (sharePct >= 88) {
+        yrText = 'At Frontier';
+        yrTone = 'good';
+      } else if (excess > 0.35) {
+        const yrs = Math.max(6, Math.min(60, Math.round(69.3 / excess)));
+        yrText = `${yrs} yrs`;
+        yrTone = yrs <= 22 ? 'good' : yrs >= 40 ? 'warn' : '';
+      }
+
+      const hrEl = document.getElementById('pg-hr')!;
+      hrEl.textContent = `$${outHr.toFixed(1)} / hr`;
+      hrEl.className = 'out-v ' + (outHr >= 65 ? 'good' : outHr < 20 ? 'warn' : '');
+
+      const shEl = document.getElementById('pg-sh')!;
+      shEl.textContent = `${sharePct}%`;
+      shEl.className = 'out-v ' + (sharePct >= 68 ? 'good' : sharePct < 22 ? 'warn' : '');
+
+      const grEl = document.getElementById('pg-gr')!;
+      grEl.textContent = `+${growth.toFixed(1)}% / yr`;
+      grEl.className = 'out-v ' + (growth >= 2.8 ? 'good' : growth < 1.3 ? 'warn' : '');
+
+      const yrEl = document.getElementById('pg-yr')!;
+      yrEl.textContent = yrText;
+      yrEl.className = 'out-v ' + yrTone;
+      document.getElementById('pg-yr-n')!.textContent =
+        sharePct >= 88
+          ? 'Operating within frontier innovation band'
+          : excess <= 0.35
+          ? 'Growth too close to OECD pace to converge'
+          : `Requires +${excess.toFixed(1)} pp/yr excess catch-up over OECD`;
+    };
+
+    [slK, slT, slF].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="pg"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slK.value = b.dataset.k ?? '50';
+        slT.value = b.dataset.t ?? '50';
+        slF.value = b.dataset.f ?? '52';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>

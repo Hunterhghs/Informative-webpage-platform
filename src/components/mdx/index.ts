@@ -21,5 +21,6 @@ import RegionalConvergenceSimulator from './RegionalConvergenceSimulator.astro';
 import CenturyConvergenceSimulator from './CenturyConvergenceSimulator.astro';
 import HumanDevelopmentSimulator from './HumanDevelopmentSimulator.astro';
 import AiDiffusionSimulator from './AiDiffusionSimulator.astro';
+import ProductivityGapSimulator from './ProductivityGapSimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator, BlendedFinanceSimulator, ProductivityAdoptionSimulator, RegionalConvergenceSimulator, CenturyConvergenceSimulator, HumanDevelopmentSimulator, AiDiffusionSimulator };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator, BlendedFinanceSimulator, ProductivityAdoptionSimulator, RegionalConvergenceSimulator, CenturyConvergenceSimulator, HumanDevelopmentSimulator, AiDiffusionSimulator, ProductivityGapSimulator };
