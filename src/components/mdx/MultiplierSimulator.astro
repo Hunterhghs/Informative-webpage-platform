@@ -1,0 +1,279 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Convergence Development Multiplier.
+ * Decomposes a $100M clean-infrastructure deployment into Primary, Secondary,
+ * and Tertiary economic and human-impact returns.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Development Multiplier Simulator',
+  title = 'Decomposing a $100M Clean Deployment: Primary × Secondary × Tertiary Returns',
+  subtitle = 'Test how bundling clean electricity with cold-chain/cooling access, clean cooking, and complementary DPI/appliance finance expands the total development multiplier beyond kilowatt-hour revenues.',
+  source = 'Calibration: Stylized $100M EMDE rural/peri-urban clean-capital package (10-year horizon, 6% social discount rate), anchored to FAO (2026) post-harvest loss, Lancet Countdown (2026) heat-labour loss, WHO (2025) HAP DALYs, and H Heuristics Intersectoral Development Multipliers (10.5281/zenodo.24703699).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-c="10" data-k="5" data-d="20">Power Only (Siloed)</button>
+    <button type="button" class="pbtn" data-c="35" data-k="25" data-d="55">Paired Cooling + Cooking</button>
+    <button type="button" class="pbtn" data-c="45" data-k="35" data-d="85">Full Intersectoral Multiplier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dm-cool">Cold-Chain &amp; Space Cooling Co-Investment</label>
+          <span class="sl-val" id="dm-cool-v">35%</span>
+        </div>
+        <input type="range" id="dm-cool" min="0" max="60" step="5" value="35" />
+        <div class="sl-hint">Share of package allocated to agricultural cold storage, clinic refrigeration &amp; efficient fans/AC.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dm-cook">Clean Cooking &amp; Household Access Share</label>
+          <span class="sl-val" id="dm-cook-v">25%</span>
+        </div>
+        <input type="range" id="dm-cook" min="0" max="50" step="5" value="25" />
+        <div class="sl-hint">Electric pressure cookers, induction hobs &amp; LPG last-mile distribution cutting HAP DALYs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dm-dpi">Appliance Credit &amp; DPI Coupling Index</label>
+          <span class="sl-val" id="dm-dpi-v">55 / 100</span>
+        </div>
+        <input type="range" id="dm-dpi" min="10" max="100" step="5" value="55" />
+        <div class="sl-hint">PAYGo digital credit, farmer market links &amp; local-language advisory unlocking productive load.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Total Multiplier (M)</div>
+        <div class="out-v good" id="dm-mult">2.78×</div>
+        <div class="out-n">Total GDP + welfare return per $1 CapEx</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Secondary Spillovers</div>
+        <div class="out-v" id="dm-sec">$112M</div>
+        <div class="out-n">10-yr PV: saved produce + heat-recovered labour</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Tertiary Compounding</div>
+        <div class="out-v good" id="dm-ter">$94M</div>
+        <div class="out-n">10-yr PV: avoided DALYs + female labour + tax base</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Non-Energy Share</div>
+        <div class="out-v" id="dm-share">74%</div>
+        <div class="out-n" id="dm-share-n">Of total value generated beyond the meter</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slC = document.getElementById('dm-cool') as HTMLInputElement | null;
+    const slK = document.getElementById('dm-cook') as HTMLInputElement | null;
+    const slD = document.getElementById('dm-dpi') as HTMLInputElement | null;
+    if (!slC || !slK || !slD) return;
+
+    const update = () => {
+      const cool = parseFloat(slC.value);
+      const cook = parseFloat(slK.value);
+      const dpi = parseFloat(slD.value);
+
+      document.getElementById('dm-cool-v')!.textContent = `${cool.toFixed(0)}%`;
+      document.getElementById('dm-cook-v')!.textContent = `${cook.toFixed(0)}%`;
+      document.getElementById('dm-dpi-v')!.textContent = `${dpi.toFixed(0)} / 100`;
+
+      // 1st-order direct energy/fuel-saving value on $100M CapEx (10-yr PV)
+      const primary = 68 + 0.18 * dpi;
+
+      // 2nd-order: cold-chain avoided spoilage + heat-stress labour recovery + MSME output
+      const coupling = 0.65 + 0.0075 * dpi;
+      const secondary = (18 + cool * 2.45 + cook * 0.45) * coupling;
+
+      // 3rd-order: health DALYs avoided + female time empowerment + education + fiscal expansion
+      const synergy = Math.sqrt((cool / 45) * (cook / 35)) * 28;
+      const tertiary = (10 + cook * 2.15 + cool * 0.75 + synergy) * (0.6 + 0.007 * dpi);
+
+      const total = primary + secondary + tertiary;
+      const mult = total / 100;
+      const nonEnergyShare = ((secondary + tertiary) / total) * 100;
+
+      const mEl = document.getElementById('dm-mult')!;
+      mEl.textContent = `${mult.toFixed(2)}×`;
+      mEl.className = 'out-v ' + (mult >= 2.6 ? 'good' : mult < 1.6 ? 'warn' : '');
+
+      document.getElementById('dm-sec')!.textContent = `$${secondary.toFixed(0)}M`;
+      document.getElementById('dm-ter')!.textContent = `$${tertiary.toFixed(0)}M`;
+
+      const sEl = document.getElementById('dm-share')!;
+      sEl.textContent = `${nonEnergyShare.toFixed(0)}%`;
+      sEl.className = 'out-v ' + (nonEnergyShare >= 65 ? 'good' : '');
+    };
+
+    [slC, slK, slD].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slC.value = b.dataset.c ?? '35';
+        slK.value = b.dataset.k ?? '25';
+        slD.value = b.dataset.d ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>

@@ -14,5 +14,6 @@ import DpiProductivitySimulator from './DpiProductivitySimulator.astro';
 import Exhibit from './Exhibit.astro';
 import DualEngineSimulator from './DualEngineSimulator.astro';
 import ConvergenceSimulator from './ConvergenceSimulator.astro';
+import MultiplierSimulator from './MultiplierSimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator };
