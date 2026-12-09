@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Clean Cooking Dividend.
+ * Models 2040 household air pollution mortality cuts (IEA 2026 ACCESS: ~two-thirds cut),
+ * daily hours freed per household (from IEA 4.0 hrs/day baseline), forest & GHG
+ * emissions avoided (up to 1.25 Gt CO2-eq/yr), and annualized economic dividend
+ * reclaimed from the World Bank ESMAP $2.4T/yr cost of inaction.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Cooking Health, Time & Forest Dividend Simulator',
+  title = 'Dividend Frontier: Annual Investment × eCooking & Clean-Fuel Mix × Appliance Financing',
+  subtitle = 'Test how scaling annual clean-cooking investment toward the IEA $4B/yr universal-access benchmark (~0.1% of global energy capex) unlocks health, time, and forest returns many times its cost.',
+  source = 'Calibration: Anchored to IEA Clean Cooking in Africa 2026 (>$4B/yr for universal access by 2040; ~2/3 HAP death cut; 4 hrs/day time burden; 1.25 Gt CO2-eq/yr emissions cut), WHO Household Air Pollution (Dec 2025: 2.1B lacking access; 2.9M deaths; 95M DALYs), and World Bank ESMAP ($2.4T/yr cost of inaction: $1.4T health, $0.8T women\'s time, $0.2T climate/forests).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ccd" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-c="1.2" data-e="30" data-a="25">2026 Current Trajectory</button>
+    <button type="button" class="pbtn" data-c="2.5" data-e="58" data-a="55">Africa Summit Ramp ($2.5B/yr)</button>
+    <button type="button" class="pbtn" data-c="4.5" data-e="92" data-a="90">IEA 2040 ACCESS Universal Frontier ($4.5B/yr)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccd-c">Annual Global Clean-Cooking Investment ($B/yr)</label>
+          <span class="sl-val" id="ccd-c-v">$2.5B / yr</span>
+        </div>
+        <input type="range" id="ccd-c" min="1.0" max="6.0" step="0.1" value="2.5" />
+        <div class="sl-hint">IEA 2026 ACCESS: Just over $4B/yr (~0.1% of global energy investment) delivers universal access by 2040.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccd-e">eCooking (EPC / Induction) &amp; Clean-Fuel Adoption</label>
+          <span class="sl-val" id="ccd-e-v">58%</span>
+        </div>
+        <input type="range" id="ccd-e" min="20" max="95" step="1" value="58" />
+        <div class="sl-hint">Transitioning 2.1B people from open fires &amp; charcoal to electric pressure cookers, induction, LPG &amp; biogas.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccd-a">PAYGo, On-Bill &amp; Tariff Affordability Support</label>
+          <span class="sl-val" id="ccd-a-v">55 / 100</span>
+        </div>
+        <input type="range" id="ccd-a" min="20" max="95" step="5" value="55" />
+        <div class="sl-hint">Overcomes the $52–$131 upfront EPC hurdle for households earning ~$180/month via utility on-bill credit.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2040 HAP Deaths Cut</div>
+        <div class="out-v good" id="ccd-mort">-41%</div>
+        <div class="out-n">Toward IEA ~67% cut of 2.9M annual deaths</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Household Time Freed</div>
+        <div class="out-v good" id="ccd-time">2.1 hrs/d</div>
+        <div class="out-n">Saved from 4.0 hrs/day fuel &amp; stove burden</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Forest &amp; GHG Avoided</div>
+        <div class="out-v good" id="ccd-co2">0.72 Gt/yr</div>
+        <div class="out-n">CO₂-eq saved (toward 1.25 Gt/yr cap)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Dividend Unlocked</div>
+        <div class="out-v good" id="ccd-div">$1.34T / yr</div>
+        <div class="out-n">Reclaimed from $2.4T/yr inaction toll</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slC = document.getElementById('ccd-c') as HTMLInputElement | null;
+    const slE = document.getElementById('ccd-e') as HTMLInputElement | null;
+    const slA = document.getElementById('ccd-a') as HTMLInputElement | null;
+    if (!slC || !slE || !slA) return;
+
+    const update = () => {
+      const c = parseFloat(slC.value);
+      const e = parseFloat(slE.value);
+      const a = parseFloat(slA.value);
+
+      document.getElementById('ccd-c-v')!.textContent = `$${c.toFixed(1)}B / yr`;
+      document.getElementById('ccd-e-v')!.textContent = `${e.toFixed(0)}%`;
+      document.getElementById('ccd-a-v')!.textContent = `${a.toFixed(0)} / 100`;
+
+      const nc = Math.min(1, (c - 1.0) / 3.5); // saturates smoothly above $4.5B/yr
+      const ne = (e - 20) / 75;
+      const na = (a - 20) / 75;
+
+      // Combined transition index [0, 1]
+      const idx = 0.42 * nc + 0.36 * ne + 0.22 * na;
+
+      // HAP premature death cut (%) anchored to ~14% baseline up to ~68% (IEA almost two-thirds by 2040)
+      const mort = Math.min(72, Math.max(12, Math.round(12 + idx * 58)));
+
+      // Daily time freed per transitioning household (hours/day from 4.0 hr baseline)
+      const hrs = Math.min(3.4, Math.max(0.6, 0.6 + idx * 2.7));
+
+      // Net GHG & forest degradation emissions avoided (Gt CO2-eq/yr toward 1.25 Gt cap)
+      const co2 = Math.min(1.28, Math.max(0.18, 0.18 + idx * 1.08));
+
+      // Annualized economic dividend reclaimed from $2.4T/yr ESMAP cost of inaction
+      const div = Math.min(2.25, Math.max(0.32, 0.32 + idx * 1.88));
+
+      const mEl = document.getElementById('ccd-mort')!;
+      mEl.textContent = `-${mort}%`;
+      mEl.className = 'out-v ' + (mort >= 55 ? 'good' : mort < 25 ? 'warn' : '');
+
+      const tEl = document.getElementById('ccd-time')!;
+      tEl.textContent = `${hrs.toFixed(1)} hrs/d`;
+      tEl.className = 'out-v ' + (hrs >= 2.5 ? 'good' : hrs < 1.2 ? 'warn' : '');
+
+      const gEl = document.getElementById('ccd-co2')!;
+      gEl.textContent = `${co2.toFixed(2)} Gt/yr`;
+      gEl.className = 'out-v ' + (co2 >= 0.95 ? 'good' : '');
+
+      const dEl = document.getElementById('ccd-div')!;
+      dEl.textContent = `$${div.toFixed(2)}T / yr`;
+      dEl.className = 'out-v ' + (div >= 1.60 ? 'good' : div < 0.70 ? 'warn' : '');
+    };
+
+    [slC, slE, slA].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ccd"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slC.value = b.dataset.c ?? '2.5';
+        slE.value = b.dataset.e ?? '58';
+        slA.value = b.dataset.a ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
