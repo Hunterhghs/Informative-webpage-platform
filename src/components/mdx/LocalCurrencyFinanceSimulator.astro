@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Local-Currency Clean Finance.
+ * Models effective EMDE clean-energy WACC (13.5% unhedged down toward ~7.5%),
+ * annual financing cost savings ($150B/yr per 100 bps IEA benchmark), LCOE
+ * reduction, and private capital leverage (Eco Invest ~3.8x benchmark).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Local-Currency Clean Finance Simulator',
+  title = 'Cost-of-Capital Frontier: FX Hedging Conduits × Domestic Green Bonds × Concessional First-Loss',
+  subtitle = 'Test how pairing central-bank/MDB FX hedging conduits (Eco Invest / TCX) with domestic green bond depth and first-loss guarantees compresses EMDE clean-energy WACC, lowers power tariffs, and multiplies private capital.',
+  source = 'Calibration: Anchored to IEA Reducing the Cost of Capital & Cost of Capital Observatory 2025 ($150B/yr EMDE savings per 100 bps WACC reduction; 2x+ EMDE vs. OECD WACC), IDB–Brazil Central Bank Eco Invest ($3.4B FX conduit; R$13.2B catalytic → R$49.95B total), and TCX (70 currencies).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="lcf" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-fx="15" data-dom="20" data-fl="25">Unhedged Hard-Currency Debt</button>
+    <button type="button" class="pbtn" data-fx="65" data-dom="55" data-fl="60">Blended FX Conduit (Eco Invest / TCX)</button>
+    <button type="button" class="pbtn" data-fx="90" data-dom="88" data-fl="85">Deep Local-Currency Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="lcf-fx">FX Hedging Conduit &amp; TCX Swap Coverage</label>
+          <span class="sl-val" id="lcf-fx-v">65%</span>
+        </div>
+        <input type="range" id="lcf-fx" min="10" max="95" step="1" value="65" />
+        <div class="sl-hint">Long-dated MDB/central-bank FX derivatives eliminate currency mismatch on local-tariff PPAs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="lcf-dom">Domestic Green Bonds &amp; Local Pension Capital</label>
+          <span class="sl-val" id="lcf-dom-v">55%</span>
+        </div>
+        <input type="range" id="lcf-dom" min="15" max="95" step="1" value="55" />
+        <div class="sl-hint">Issuing local-currency sovereign &amp; corporate green bonds taps domestic institutional savings directly.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="lcf-fl">Concessional First-Loss &amp; PPA Credibility</label>
+          <span class="sl-val" id="lcf-fl-v">60%</span>
+        </div>
+        <input type="range" id="lcf-fl" min="20" max="95" step="5" value="60" />
+        <div class="sl-hint">Blended first-loss tranches and offtaker liquidity facilities compress country-risk debt spreads.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Effective Project WACC</div>
+        <div class="out-v good" id="lcf-wacc">9.6%</div>
+        <div class="out-n">Down from 13.5% unhedged EMDE baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">EMDE Financing Savings</div>
+        <div class="out-v good" id="lcf-sav">$585B/yr</div>
+        <div class="out-n">At IEA $150B/yr per 100 bps reduction</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clean Power LCOE Change</div>
+        <div class="out-v good" id="lcf-lcoe">-21%</div>
+        <div class="out-n">Lower tariff vs. unhedged FX-risk financing</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Catalytic Capital Leverage</div>
+        <div class="out-v good" id="lcf-lev">3.8x</div>
+        <div class="out-n">Total investment per $1 public capital</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slFx = document.getElementById('lcf-fx') as HTMLInputElement | null;
+    const slDom = document.getElementById('lcf-dom') as HTMLInputElement | null;
+    const slFl = document.getElementById('lcf-fl') as HTMLInputElement | null;
+    if (!slFx || !slDom || !slFl) return;
+
+    const update = () => {
+      const fx = parseFloat(slFx.value);
+      const dom = parseFloat(slDom.value);
+      const fl = parseFloat(slFl.value);
+
+      document.getElementById('lcf-fx-v')!.textContent = `${fx.toFixed(0)}%`;
+      document.getElementById('lcf-dom-v')!.textContent = `${dom.toFixed(0)}%`;
+      document.getElementById('lcf-fl-v')!.textContent = `${fl.toFixed(0)}%`;
+
+      const nfx = (fx - 10) / 85;
+      const ndm = (dom - 15) / 80;
+      const nfl = (fl - 20) / 75;
+
+      // WACC drops from 13.5% unhedged toward 7.4% frontier
+      const wacc = Math.min(13.5, Math.max(7.4, 13.5 - nfx * 2.7 - ndm * 1.8 - nfl * 1.6));
+
+      // Annual EMDE financing savings ($B/yr) at IEA $150B per 100 bps relative to 13.5%
+      const bpsSaved = Math.max(0, 13.5 - wacc);
+      const sav = Math.round(bpsSaved * 150);
+
+      // LCOE reduction (%) vs unhedged 13.5% baseline (~25-35% sensitivity)
+      const lcoe = Math.min(34, Math.max(2, Math.round((bpsSaved / 6.1) * 32)));
+
+      // Catalytic capital leverage (x) anchored to Eco Invest ~3.8x
+      const lev = Math.min(5.2, Math.max(1.5, 1.5 + nfx * 1.4 + ndm * 1.3 + nfl * 1.0));
+
+      const wEl = document.getElementById('lcf-wacc')!;
+      wEl.textContent = `${wacc.toFixed(1)}%`;
+      wEl.className = 'out-v ' + (wacc <= 9.8 ? 'good' : wacc >= 12.0 ? 'warn' : '');
+
+      const sEl = document.getElementById('lcf-sav')!;
+      sEl.textContent = `$${sav}B/yr`;
+      sEl.className = 'out-v ' + (sav >= 450 ? 'good' : sav < 180 ? 'warn' : '');
+
+      const lEl = document.getElementById('lcf-lcoe')!;
+      lEl.textContent = `-${lcoe}%`;
+      lEl.className = 'out-v ' + (lcoe >= 18 ? 'good' : lcoe < 8 ? 'warn' : '');
+
+      const lvEl = document.getElementById('lcf-lev')!;
+      lvEl.textContent = `${lev.toFixed(1)}x`;
+      lvEl.className = 'out-v ' + (lev >= 3.4 ? 'good' : lev < 2.2 ? 'warn' : '');
+    };
+
+    [slFx, slDom, slFl].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="lcf"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slFx.value = b.dataset.fx ?? '65';
+        slDom.value = b.dataset.dom ?? '55';
+        slFl.value = b.dataset.fl ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
