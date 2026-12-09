@@ -1,0 +1,283 @@
+---
+/**
+ * Interactive Economist Calculator: Clean Transition Abatement & WACC Simulator.
+ * Styled in the H Heuristics monograph exhibit frame.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit · Interactive Economist Simulator',
+  title = 'Clean Power Switching Economics: Carbon Price × WACC × Storage CapEx',
+  subtitle = 'Test how financing costs (WACC), battery firming CapEx, and carbon pricing shift the breakeven between firmed solar-plus-storage and existing coal generation.',
+  source = 'Model: Stylized 25-year utility-scale solar PV ($680/kW) + 4-hr LFP firming (20% of output, 15-yr battery life), compared against existing coal short-run marginal fuel + O&M ($38/MWh, 0.92 tCO₂e/MWh).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-p="21" data-w="10.5" data-s="165">2026 Global Avg ($21/t · 10.5% WACC)</button>
+    <button type="button" class="pbtn" data-p="85" data-w="4.5" data-s="125">OECD Parity ($85/t · 4.5% WACC)</button>
+    <button type="button" class="pbtn" data-p="45" data-w="6.5" data-s="135">EMDE De-Risked ($45/t · 6.5% WACC)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="sim-price">Effective Carbon Price</label>
+          <span class="sl-val" id="sim-price-v">$21 / tCO₂e</span>
+        </div>
+        <input type="range" id="sim-price" min="0" max="150" step="1" value="21" />
+        <div class="sl-hint">World Bank 2026 global average is ~$21/tCO₂e; EU ETS / Paris corridor is $80–$120.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="sim-wacc">Project Cost of Capital (WACC)</label>
+          <span class="sl-val" id="sim-wacc-v">10.5%</span>
+        </div>
+        <input type="range" id="sim-wacc" min="3.5" max="15.0" step="0.5" value="10.5" />
+        <div class="sl-hint">IRENA benchmarks: ~3.8% in Europe vs. ~12% in Sub-Saharan Africa.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="sim-stor">4-Hour Battery Pack CapEx</label>
+          <span class="sl-val" id="sim-stor-v">$165 / kWh</span>
+        </div>
+        <input type="range" id="sim-stor" min="80" max="260" step="5" value="165" />
+        <div class="sl-hint">Turnkey grid-scale LFP storage system cost per kWh of capacity.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Firmed Clean LCOE</div>
+        <div class="out-v" id="sim-lcoe">$58.4</div>
+        <div class="out-n">USD / MWh (solar + 4-hr firming + O&amp;M)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Coal Marginal Cost</div>
+        <div class="out-v" id="sim-coal">$57.3</div>
+        <div class="out-n">USD / MWh ($38 fuel+O&amp;M + carbon levy)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clean Switching Margin</div>
+        <div class="out-v warn" id="sim-margin">-$1.1</div>
+        <div class="out-n" id="sim-margin-n">Coal retains marginal dispatch edge</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">WACC Capital Burden</div>
+        <div class="out-v" id="sim-capex">77%</div>
+        <div class="out-n">Share of clean LCOE driven by financing</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slP = document.getElementById('sim-price') as HTMLInputElement | null;
+    const slW = document.getElementById('sim-wacc') as HTMLInputElement | null;
+    const slS = document.getElementById('sim-stor') as HTMLInputElement | null;
+    if (!slP || !slW || !slS) return;
+
+    const update = () => {
+      const price = parseFloat(slP.value);
+      const wacc = parseFloat(slW.value);
+      const stor = parseFloat(slS.value);
+
+      document.getElementById('sim-price-v')!.textContent = `$${price.toFixed(0)} / tCO₂e`;
+      document.getElementById('sim-wacc-v')!.textContent = `${wacc.toFixed(1)}%`;
+      document.getElementById('sim-stor-v')!.textContent = `$${stor.toFixed(0)} / kWh`;
+
+      const r = wacc / 100;
+      const crf25 = (r * Math.pow(1 + r, 25)) / (Math.pow(1 + r, 25) - 1);
+      const crf15 = (r * Math.pow(1 + r, 15)) / (Math.pow(1 + r, 15) - 1);
+
+      // Stylized 2,050 MWh/MW/yr solar yield ($680k/MW) + 0.8 MWh/MW battery firming
+      const solarCapexMwh = (680000 * crf25) / 2050;
+      const storCapexMwh = ((stor * 800) * crf15) / 2050;
+      const omMwh = 11.5;
+      const cleanLcoe = solarCapexMwh + storCapexMwh + omMwh;
+
+      // Existing coal short-run marginal cost: $38/MWh + 0.92 tCO2e/MWh * carbon price
+      const coalMc = 38 + 0.92 * price;
+      const margin = coalMc - cleanLcoe;
+      const capexShare = ((solarCapexMwh + storCapexMwh) / cleanLcoe) * 100;
+
+      const lcoeEl = document.getElementById('sim-lcoe')!;
+      lcoeEl.textContent = `$${cleanLcoe.toFixed(1)}`;
+      lcoeEl.className = 'out-v ' + (cleanLcoe <= 48 ? 'good' : cleanLcoe >= 65 ? 'warn' : '');
+
+      document.getElementById('sim-coal')!.textContent = `$${coalMc.toFixed(1)}`;
+
+      const mEl = document.getElementById('sim-margin')!;
+      mEl.textContent = `${margin >= 0 ? '+' : '-'}$${Math.abs(margin).toFixed(1)}`;
+      mEl.className = 'out-v ' + (margin >= 0 ? 'good' : 'warn');
+      document.getElementById('sim-margin-n')!.textContent =
+        margin >= 0
+          ? 'Firmed clean power undercuts existing coal'
+          : 'Coal retains short-run marginal edge';
+
+      document.getElementById('sim-capex')!.textContent = `${capexShare.toFixed(0)}%`;
+    };
+
+    [slP, slW, slS].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slP.value = b.dataset.p ?? '21';
+        slW.value = b.dataset.w ?? '10.5';
+        slS.value = b.dataset.s ?? '165';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.3125rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>

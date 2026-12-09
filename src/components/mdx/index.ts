@@ -9,5 +9,6 @@ import Cards from './Cards.astro';
 import Timeline from './Timeline.astro';
 import FAQ from './FAQ.astro';
 import Glossary from './Glossary.astro';
+import TransitionSimulator from './TransitionSimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator };
