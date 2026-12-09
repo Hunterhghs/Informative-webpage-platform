@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Air Quality Improvement Outlook.
+ * Models 2040 PM2.5 concentrations, life expectancy gains (using the exact AQLI /
+ * Ebenstein et al. elasticity of 0.98 years per 10 µg/m³ PM2.5 reduced),
+ * high-exposure population reduction vs. World Bank Stated Policies (+24% drift),
+ * and regional GDP health-productivity dividends.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive 2040 Air Quality & Life-Expectancy Outlook Simulator',
+  title = 'Clean-Air Frontier: Baseline PM2.5 × Integrated Abatement × Open Monitoring & Finance',
+  subtitle = 'Test how combining clean-energy technology, airshed regulation, and open hybrid monitoring lowers PM2.5 concentrations toward WHO Interim Target 2 (25 µg/m³) and expands human life expectancy by 2040.',
+  source = 'Calibration: Anchored to AQLI 2025 Annual Report (1.9 yrs global life expectancy lost; 0.98 yrs gained per 10 µg/m³ PM2.5 cut; China +1.8 yrs gained since 2014), World Bank Accelerating Access to Clean Air (2025/2026: +24% exposure under Stated Policies vs. -50% Clean Air Target and -67% full-policy cut; $1.9T–$2.4T benefits by 2040), Clean Air Fund 2026 (<1% ODA; 89% loans), and OpenAQ 2026 (65 countries unmonitored).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="aqo" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-b="55" data-a="15" data-m="35">2040 Stated Policies Drift</button>
+    <button type="button" class="pbtn" data-b="55" data-a="50" data-m="70">World Bank 2040 Clean Air Target</button>
+    <button type="button" class="pbtn" data-b="55" data-a="68" data-m="90">Full-Policy &amp; Beijing Benchmark (-68%)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="aqo-b">Baseline Regional PM2.5 Concentration</label>
+          <span class="sl-val" id="aqo-b-v">55 µg/m³</span>
+        </div>
+        <input type="range" id="aqo-b" min="15" max="85" step="1" value="55" />
+        <div class="sl-hint">WHO Guideline = 5 µg/m³ · WHO Interim Target 2 = 25 µg/m³ · Polluted urban airsheds = 45–80+ µg/m³.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="aqo-a">Integrated Clean-Tech &amp; Airshed Abatement</label>
+          <span class="sl-val" id="aqo-a-v">50%</span>
+        </div>
+        <input type="range" id="aqo-a" min="10" max="75" step="1" value="50" />
+        <div class="sl-hint">Clean grids, e-mobility, industrial controls &amp; clean cooking (Beijing cut PM2.5 by 69.8% since 2013).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="aqo-m">Open Monitoring &amp; Concessional Finance Index</label>
+          <span class="sl-val" id="aqo-m-v">70 / 100</span>
+        </div>
+        <input type="range" id="aqo-m" min="20" max="95" step="5" value="70" />
+        <div class="sl-hint">Hybrid low-cost/reference sensor networks, national PM2.5 standards &amp; grant/concessional clean-air capital.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Projected 2040 PM2.5</div>
+        <div class="out-v" id="aqo-pm">27.5 µg/m³</div>
+        <div class="out-n">vs. WHO IT-2 (25) &amp; Guideline (5 µg/m³)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Life Expectancy Gained</div>
+        <div class="out-v good" id="aqo-le">+2.7 yrs</div>
+        <div class="out-n">AQLI elasticity (+0.98 yrs per 10 µg/m³)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">High-Exposure Cut vs. BAU</div>
+        <div class="out-v good" id="aqo-exp">-54%</div>
+        <div class="out-n">Population &gt;25 µg/m³ vs. +24% BAU drift</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Recovered Regional GDP</div>
+        <div class="out-v good" id="aqo-gdp">+2.4% GDP</div>
+        <div class="out-n">Avoided health &amp; cognitive output drag</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slB = document.getElementById('aqo-b') as HTMLInputElement | null;
+    const slA = document.getElementById('aqo-a') as HTMLInputElement | null;
+    const slM = document.getElementById('aqo-m') as HTMLInputElement | null;
+    if (!slB || !slA || !slM) return;
+
+    const update = () => {
+      const b = parseFloat(slB.value);
+      const a = parseFloat(slA.value);
+      const m = parseFloat(slM.value);
+
+      document.getElementById('aqo-b-v')!.textContent = `${b.toFixed(0)} µg/m³`;
+      document.getElementById('aqo-a-v')!.textContent = `${a.toFixed(0)}%`;
+      document.getElementById('aqo-m-v')!.textContent = `${m.toFixed(0)} / 100`;
+
+      // Effective abatement scaled modestly by monitoring/governance execution (0.88 to 1.06)
+      const execFactor = 0.88 + ((m - 20) / 75) * 0.18;
+      const effAbate = Math.min(0.80, (a / 100) * execFactor);
+      const pm2040 = Math.max(4.5, b * (1 - effAbate));
+      const deltaPm = Math.max(0, b - pm2040);
+
+      // AQLI / Ebenstein et al. elasticity: 0.98 years of life expectancy per 10 µg/m³ PM2.5 reduced
+      const leGain = (deltaPm / 10) * 0.98;
+
+      // High-exposure population reduction vs. Stated Policies (+24% drift)
+      const expCut = Math.min(78, Math.max(8, Math.round(effAbate * 102)));
+
+      // Regional GDP dividend (anchored to ~5% outdoor PM2.5 GDP drag)
+      const gdpGain = Math.min(4.6, Math.max(0.4, (deltaPm / 60) * 4.8 * (0.85 + (m / 100) * 0.15)));
+
+      const pmEl = document.getElementById('aqo-pm')!;
+      pmEl.textContent = `${pm2040.toFixed(1)} µg/m³`;
+      pmEl.className = 'out-v ' + (pm2040 <= 25 ? 'good' : pm2040 >= 40 ? 'warn' : '');
+
+      const leEl = document.getElementById('aqo-le')!;
+      leEl.textContent = `+${leGain.toFixed(1)} yrs`;
+      leEl.className = 'out-v ' + (leGain >= 1.8 ? 'good' : leGain < 0.8 ? 'warn' : '');
+
+      const expEl = document.getElementById('aqo-exp')!;
+      expEl.textContent = `-${expCut}%`;
+      expEl.className = 'out-v ' + (expCut >= 50 ? 'good' : expCut < 25 ? 'warn' : '');
+
+      const gdpEl = document.getElementById('aqo-gdp')!;
+      gdpEl.textContent = `+${gdpGain.toFixed(1)}% GDP`;
+      gdpEl.className = 'out-v ' + (gdpGain >= 2.0 ? 'good' : '');
+    };
+
+    [slB, slA, slM].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="aqo"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slB.value = b.dataset.b ?? '55';
+        slA.value = b.dataset.a ?? '50';
+        slM.value = b.dataset.m ?? '70';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
