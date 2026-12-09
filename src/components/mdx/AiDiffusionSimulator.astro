@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of AI Diffusion.
+ * Models annual TFP growth uplift, implied labor-cost productivity gain (% GDP),
+ * within-firm junior skill compression, and global convergence regime across
+ * open-weight access, clean-power/DPI readiness, and organizational absorption.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive AI Diffusion & Global Convergence Simulator',
+  title = 'AI Productivity Frontier: Open-Weight Access × Clean Power & DPI × Organizational Absorption',
+  subtitle = 'Adjust open-weight model accessibility, underlying electricity & digital public infrastructure readiness, and firm-level workflow absorption to simulate macroeconomic productivity and convergence outcomes.',
+  source = 'Calibration: Anchored to Stanford HAI AI Index 2026 (53% pop / 88% org adoption; 15%–50% task gains), IMF WP/26/147 (Jul 2026: $2.7T / 3.4% GDP labor-cost equivalent across 86 countries), IMF Annual Report 2026 (+0.5 pp U.S. growth boost), and IEA Energy & AI 2026 (485 → 950 TWh).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ai" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-o="40" data-i="25" data-s="30">Compute-Constrained EMDE</button>
+    <button type="button" class="pbtn" data-o="65" data-i="55" data-s="50">2026 Global Median</button>
+    <button type="button" class="pbtn" data-o="90" data-i="82" data-s="85">DPI + Frugal AI Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ai-o">Open-Weight &amp; Low-Cost Inference Access</label>
+          <span class="sl-val" id="ai-o-v">65 / 100</span>
+        </div>
+        <input type="range" id="ai-o" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Availability of frontier-competitive open-weight models, local-language tuning, and affordable API/edge inference.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ai-i">Clean Power, Broadband &amp; DPI Readiness</label>
+          <span class="sl-val" id="ai-i-v">55 / 100</span>
+        </div>
+        <input type="range" id="ai-i" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Reliable electricity for 3× AI compute growth, mobile broadband, and interoperable digital public infrastructure.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ai-s">Firm &amp; Worker Absorptive Capacity</label>
+          <span class="sl-val" id="ai-s-v">50 / 100</span>
+        </div>
+        <input type="range" id="ai-s" min="15" max="95" step="5" value="50" />
+        <div class="sl-hint">SME workflow integration, managerial adoption, and worker training to turn chat usage into output gains.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual TFP Growth Uplift</div>
+        <div class="out-v good" id="ai-tfp">+0.54 pp/yr</div>
+        <div class="out-n">Sustained annual productivity acceleration</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Implied LCE Gain (% GDP)</div>
+        <div class="out-v good" id="ai-lce">3.4% GDP</div>
+        <div class="out-n">Labor-cost equivalent of time saved (IMF metric)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Junior / SME Skill Lift</div>
+        <div class="out-v good" id="ai-skill">+24%</div>
+        <div class="out-n">Task productivity catch-up for less-experienced workers</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Global Convergence Regime</div>
+        <div class="out-v" id="ai-reg" style="font-size: 1.02rem; line-height: 1.25;">Two-Speed Diffusion</div>
+        <div class="out-n" id="ai-reg-n">Frontier hubs pull ahead of power-scarce regions</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slO = document.getElementById('ai-o') as HTMLInputElement | null;
+    const slI = document.getElementById('ai-i') as HTMLInputElement | null;
+    const slS = document.getElementById('ai-s') as HTMLInputElement | null;
+    if (!slO || !slI || !slS) return;
+
+    const update = () => {
+      const o = parseFloat(slO.value);
+      const i = parseFloat(slI.value);
+      const s = parseFloat(slS.value);
+
+      document.getElementById('ai-o-v')!.textContent = `${o.toFixed(0)} / 100`;
+      document.getElementById('ai-i-v')!.textContent = `${i.toFixed(0)} / 100`;
+      document.getElementById('ai-s-v')!.textContent = `${s.toFixed(0)} / 100`;
+
+      // Multiplicative complementarity: infrastructure and workflow absorption govern how much model access translates to TFP
+      const composite = Math.pow((o / 100) * (i / 100) * (s / 100), 1 / 3);
+      const tfp = 0.08 + composite * 0.92;
+      const lce = 0.6 + composite * 5.2;
+      const skillLift = Math.round(9 + ((o * 0.45 + s * 0.55) / 100) * 28);
+
+      let regime = 'Two-Speed Diffusion';
+      let regNote = 'Frontier hubs pull ahead of power-scarce regions';
+      let regTone = '';
+      if (i >= 70 && o >= 75 && s >= 70) {
+        regime = 'Inclusive Convergence';
+        regNote = 'Frugal AI + DPI compress both within-firm & global gaps';
+        regTone = 'good';
+      } else if (i < 42 || s < 38) {
+        regime = 'Frontier Divergence Trap';
+        regNote = 'Power, broadband & skill bottlenecks stall EMDE uptake';
+        regTone = 'warn';
+      }
+
+      const tfpEl = document.getElementById('ai-tfp')!;
+      tfpEl.textContent = `+${tfp.toFixed(2)} pp/yr`;
+      tfpEl.className = 'out-v ' + (tfp >= 0.65 ? 'good' : tfp < 0.3 ? 'warn' : '');
+
+      const lceEl = document.getElementById('ai-lce')!;
+      lceEl.textContent = `${lce.toFixed(1)}% GDP`;
+      lceEl.className = 'out-v ' + (lce >= 3.8 ? 'good' : lce < 2.0 ? 'warn' : '');
+
+      const skEl = document.getElementById('ai-skill')!;
+      skEl.textContent = `+${skillLift}%`;
+      skEl.className = 'out-v ' + (skillLift >= 26 ? 'good' : '');
+
+      const rEl = document.getElementById('ai-reg')!;
+      rEl.textContent = regime;
+      rEl.className = 'out-v ' + regTone;
+      document.getElementById('ai-reg-n')!.textContent = regNote;
+    };
+
+    [slO, slI, slS].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ai"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slO.value = b.dataset.o ?? '65';
+        slI.value = b.dataset.i ?? '55';
+        slS.value = b.dataset.s ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
