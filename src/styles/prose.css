@@ -219,3 +219,71 @@
 .prose--guide > h2:first-child {
   margin-top: 0;
 }
+
+/* Monograph format: economist paper aesthetic — auto-numbered chapters, booktabs tables, crimson accents */
+.prose--monograph {
+  counter-reset: chapter;
+  font-size: 1.15rem;
+  line-height: 1.7;
+}
+.prose--monograph > p:first-of-type::first-letter {
+  color: var(--crimson, #9b1c1c);
+  font-size: 3.8em;
+  line-height: 0.84;
+}
+.prose--monograph > p:last-of-type::after {
+  background: var(--crimson, #9b1c1c);
+}
+.prose--monograph h2 {
+  counter-increment: chapter;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 2.8vw, 1.85rem);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  margin: 2.6em 0 0.85em;
+}
+.prose--monograph h2::before {
+  content: 'CHAPTER ' counter(chapter, upper-roman);
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--crimson, #9b1c1c);
+  margin-bottom: 6px;
+}
+.prose--monograph h3 {
+  color: var(--navy);
+  font-size: 1rem;
+  margin-top: 2em;
+}
+.prose--monograph ul li::marker {
+  color: var(--crimson, #9b1c1c);
+}
+.prose--monograph table {
+  border-top: 2px solid var(--rule-strong, #161614);
+  border-bottom: 2px solid var(--rule-strong, #161614);
+  background: var(--surface, #ffffff);
+  font-size: 0.84rem;
+}
+.prose--monograph thead th {
+  background: var(--paper-alt, #f2f0e8);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--rule-strong, #161614);
+  padding: 10px 12px;
+}
+.prose--monograph tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--grey);
+}
+.prose--monograph tbody tr:nth-child(even) td {
+  background: transparent;
+}
+.prose--monograph tbody tr:last-child td {
+  border-bottom: none;
+}

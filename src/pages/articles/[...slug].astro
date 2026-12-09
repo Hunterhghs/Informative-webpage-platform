@@ -58,7 +58,7 @@ const jsonLd = {
 };
 ---
 <Base title={data.title} description={data.dek} type="article" publishedTime={data.date} modifiedTime={data.updated} jsonLd={jsonLd}>
-  <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+  <div class:list={['progress', { 'progress--monograph': isMonograph }]} aria-hidden="true"><span id="progress"></span></div>
 
   <article class:list={['article', { 'article--guide': isGuide, 'article--monograph': isMonograph }]} data-pagefind-body>
     <header class="container article__head">
@@ -145,7 +145,7 @@ const jsonLd = {
           </section>
         )}
 
-        <div class:list={['prose', { 'prose--guide': isGuide }]}>
+        <div class:list={['prose', { 'prose--guide': isGuide, 'prose--monograph': isMonograph }]}>
           <Content components={mdxComponents} />
         </div>
 
@@ -161,6 +161,24 @@ const jsonLd = {
                 </li>
               ))}
             </ol>
+          </section>
+        )}
+
+        {isMonograph && (
+          <section class="cite-box" aria-labelledby="cite-h" data-pagefind-ignore>
+            <div class="cite-head">
+              <h2 id="cite-h">How to Cite</h2>
+              <button
+                type="button"
+                class="cite-copy"
+                data-cite={`${data.author} (${data.date.getUTCFullYear()}). "${data.title}." ${SITE.name}, ${issueNo(article.number)}. ${url}`}
+              >
+                Copy citation
+              </button>
+            </div>
+            <p class="cite-text">
+              {data.author} ({data.date.getUTCFullYear()}). <em>{data.title}</em>. {SITE.name}, {issueNo(article.number)}. Open access (CC BY 4.0). Available at: {url}
+            </p>
           </section>
         )}
 
@@ -238,6 +256,17 @@ const jsonLd = {
         label.textContent = 'Copy failed';
       }
       setTimeout(() => (label.textContent = 'Copy link'), 1800);
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('.cite-copy').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.cite ?? '');
+        btn.textContent = 'Copied';
+      } catch {
+        btn.textContent = 'Copy failed';
+      }
+      setTimeout(() => (btn.textContent = 'Copy citation'), 1800);
     });
   });
 </script>
@@ -367,6 +396,37 @@ const jsonLd = {
   .article--monograph :global(.prose h2) { border-bottom: 1px solid var(--rule); padding-bottom: 10px; margin-bottom: 18px; }
   .article--monograph :global(.prose h3) { color: var(--navy); }
   .article--monograph :global(.prose > p:first-of-type::first-letter) { color: var(--crimson); }
+
+  .progress--monograph span { background: #9b1c1c; }
+  .article--monograph :global(.chart) {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+  }
+  .article--monograph :global(.chart::before) { display: none; }
+  .article--monograph :global(.chart__label) { font-family: var(--mono); color: var(--crimson); }
+  .article--monograph :global(.chart__source) {
+    border-top: 1px solid var(--rule); padding-top: 8px; font-family: var(--mono); font-size: 0.6875rem;
+  }
+  .article--monograph :global(.callout) { background: var(--paper-alt); border-left-width: 3px; }
+  .article--monograph :global(.callout--implication) { background: var(--crimson-soft); border-left-color: var(--crimson); }
+  .article--monograph :global(.callout--implication .callout__label) { color: var(--crimson); }
+  .article--monograph :global(.callout__label) { font-family: var(--mono); }
+  .article--monograph .brief { background: var(--paper-alt); border-top: 3px solid var(--navy); }
+  .article--monograph .brief li::before { color: var(--crimson); }
+  .cite-box {
+    margin-top: 2rem; padding: 16px 18px; background: var(--paper-alt);
+    border: 1px solid var(--rule); border-left: 3px solid var(--navy); font-family: var(--sans);
+  }
+  .cite-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .cite-head h2 { margin: 0; font-family: var(--mono); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); }
+  .cite-copy {
+    font-family: var(--mono); font-size: 0.6875rem; padding: 4px 9px;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  .cite-copy:hover { border-color: var(--navy); color: var(--navy); }
+  .cite-text { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--grey); word-break: break-word; }
 
   @media (max-width: 760px) {
     .more__grid { grid-template-columns: 1fr; gap: 22px; }
