@@ -1,0 +1,282 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Modern Agricultural Infrastructure.
+ * Models annual agricultural TFP growth (vs. 2.0% GAP target), post-harvest spoilage
+ * reduction, smallholder net income lift, and per-hectare yield multiplier across
+ * precision irrigation share, cold-chain/storage coverage, and rural roads/R&D.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Agricultural Infrastructure & TFP Frontier Simulator',
+  title = 'Agri-Infrastructure Frontier: Precision Irrigation × Cold Chains × Market & R&D Access',
+  subtitle = 'Test how expanding precision irrigation, upstream/downstream cold storage, and rural feeder roads plus agri-R&D lifts agricultural TFP toward the 2.0% 2050 target and cuts post-harvest losses.',
+  source = 'Calibration: Anchored to World Bank Water for Food (20% irrigated land → 40% food; 2× yield; SSA 6%), FAO (Mar 2026: 526M tonnes / 12% lost to lack of refrigeration; 13.2% post-harvest loss), and Virginia Tech 2025 GAP Report (0.76% global TFP vs. 2.0% 2050 target).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ag" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-i="6" data-c="15" data-m="25">Rainfed Smallholder (SSA 6%)</button>
+    <button type="button" class="pbtn" data-i="20" data-c="40" data-m="50">2026 Global Median</button>
+    <button type="button" class="pbtn" data-i="40" data-c="85" data-m="88">Modern Integrated Agri-Corridor</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ag-i">Precision Irrigated Farmland Share</label>
+          <span class="sl-val" id="ag-i-v">20%</span>
+        </div>
+        <input type="range" id="ag-i" min="6" max="45" step="1" value="20" />
+        <div class="sl-hint">Sub-Saharan Africa ≈ 6%; global avg = 20% (producing 40% of global food with ~2× yields).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ag-c">Cold-Chain &amp; Hermetic Storage Coverage</label>
+          <span class="sl-val" id="ag-c-v">40%</span>
+        </div>
+        <input type="range" id="ag-c" min="15" max="90" step="5" value="40" />
+        <div class="sl-hint">On-farm pre-cooling, solar cold rooms, and hermetic grain silos tackling the 13.2% post-harvest loss.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ag-m">Feeder Roads, Digital Markets &amp; Agri-R&amp;D</label>
+          <span class="sl-val" id="ag-m-v">50 / 100</span>
+        </div>
+        <input type="range" id="ag-m" min="20" max="95" step="5" value="50" />
+        <div class="sl-hint">All-season rural roads, real-time price discovery, crop insurance, and public agricultural R&amp;D.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Agri-TFP Growth</div>
+        <div class="out-v" id="ag-tfp">1.12% / yr</div>
+        <div class="out-n">GAP Report 2050 sustainable target: 2.00% / yr</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Post-Harvest Spoilage Cut</div>
+        <div class="out-v good" id="ag-loss">-38%</div>
+        <div class="out-n">Share of farm-to-retail food loss eliminated</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Smallholder Income Lift</div>
+        <div class="out-v good" id="ag-inc">+34%</div>
+        <div class="out-n">Higher yields + avoided distressed harvest sales</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Effective Yield Multiplier</div>
+        <div class="out-v" id="ag-yld">1.28×</div>
+        <div class="out-n">Output per hectare vs. un-irrigated baseline</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slI = document.getElementById('ag-i') as HTMLInputElement | null;
+    const slC = document.getElementById('ag-c') as HTMLInputElement | null;
+    const slM = document.getElementById('ag-m') as HTMLInputElement | null;
+    if (!slI || !slC || !slM) return;
+
+    const update = () => {
+      const i = parseFloat(slI.value);
+      const c = parseFloat(slC.value);
+      const m = parseFloat(slM.value);
+
+      document.getElementById('ag-i-v')!.textContent = `${i.toFixed(0)}%`;
+      document.getElementById('ag-c-v')!.textContent = `${c.toFixed(0)}%`;
+      document.getElementById('ag-m-v')!.textContent = `${m.toFixed(0)} / 100`;
+
+      // Annual agricultural TFP growth (0.4% low baseline up to ~2.35% frontier)
+      const tfp = Math.min(2.45, Math.max(0.35, 0.25 + (i / 45) * 0.72 + (c / 100) * 0.45 + (m / 100) * 1.05));
+
+      // Post-harvest spoilage reduction (%)
+      const lossCut = Math.min(78, Math.max(10, Math.round(c * 0.72 + m * 0.18)));
+
+      // Smallholder real farm-gate income lift (%)
+      const inc = Math.min(95, Math.max(8, Math.round((i / 45) * 34 + (c / 100) * 32 + (m / 100) * 28)));
+
+      // Effective per-hectare yield multiplier (World Bank: irrigated land ~2× rainfed)
+      const yld = 1.0 + (i / 100) * 1.0 + (m / 100) * 0.22;
+
+      const tEl = document.getElementById('ag-tfp')!;
+      tEl.textContent = `${tfp.toFixed(2)}% / yr`;
+      tEl.className = 'out-v ' + (tfp >= 1.9 ? 'good' : tfp < 0.9 ? 'warn' : '');
+
+      const lEl = document.getElementById('ag-loss')!;
+      lEl.textContent = `-${lossCut}%`;
+      lEl.className = 'out-v ' + (lossCut >= 55 ? 'good' : lossCut < 25 ? 'warn' : '');
+
+      const iEl = document.getElementById('ag-inc')!;
+      iEl.textContent = `+${inc}%`;
+      iEl.className = 'out-v ' + (inc >= 55 ? 'good' : inc < 22 ? 'warn' : '');
+
+      const yEl = document.getElementById('ag-yld')!;
+      yEl.textContent = `${yld.toFixed(2)}×`;
+      yEl.className = 'out-v ' + (yld >= 1.45 ? 'good' : yld < 1.15 ? 'warn' : '');
+    };
+
+    [slI, slC, slM].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ag"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slI.value = b.dataset.i ?? '20';
+        slC.value = b.dataset.c ?? '40';
+        slM.value = b.dataset.m ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
