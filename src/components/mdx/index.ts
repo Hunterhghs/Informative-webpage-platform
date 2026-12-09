@@ -16,5 +16,6 @@ import DualEngineSimulator from './DualEngineSimulator.astro';
 import ConvergenceSimulator from './ConvergenceSimulator.astro';
 import MultiplierSimulator from './MultiplierSimulator.astro';
 import BlendedFinanceSimulator from './BlendedFinanceSimulator.astro';
+import ProductivityAdoptionSimulator from './ProductivityAdoptionSimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator, BlendedFinanceSimulator };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator, BlendedFinanceSimulator, ProductivityAdoptionSimulator };

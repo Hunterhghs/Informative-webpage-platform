@@ -1,0 +1,297 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Technology Adoption & Productive Capacity.
+ * Models how electrification of motors/heat/transport, closing the 2x appliance
+ * efficiency gap (BAT), and absorptive capacity / PAYGo credit lift TFP,
+ * annual energy-intensity gains, and unit operating costs.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Productivity & Absorption Simulator',
+  title = 'Productive Capacity Frontier: Electrification × Efficiency Tier × Absorptive Capacity',
+  subtitle = 'Adjust clean-capital adoption, equipment efficiency relative to Best-Available Technology (closing the IEA 2× appliance gap), and local absorptive capacity / PAYGo credit access to simulate firm- and farm-level productivity gains.',
+  source = 'Calibration: Anchored to IEA Energy Efficiency 2025/2026 (1.8%/yr intensity gain vs. 4% COP28 target; 2× BAT appliance gap; +20% industrial value/energy since 2000), GOGLA 2026 (+48% PAYGo surge), OECD Compendium of Productivity Indicators 2026, and H Heuristics Clean Productivity Diffusion (10.5281/zenodo.24891640).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="pa" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-e="15" data-t="1" data-a="25">Legacy Thermal Stock</button>
+    <button type="button" class="pbtn" data-e="35" data-t="2" data-a="55">2026 Global Pace (1.8%/yr)</button>
+    <button type="button" class="pbtn" data-e="80" data-t="3" data-a="90">Frontier Clean Absorption</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pa-e">Electrified &amp; Clean Capital Share</label>
+          <span class="sl-val" id="pa-e-v">35%</span>
+        </div>
+        <input type="range" id="pa-e" min="10" max="90" step="5" value="35" />
+        <div class="sl-hint">Share of motors, process heat, agro-pumps, and fleet shifted from combustion to electric/solar assets.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pa-t">Equipment Efficiency Tier (vs. Best-Available Tech)</label>
+          <span class="sl-val" id="pa-t-v">Tier 2 · High-Efficiency</span>
+        </div>
+        <input type="range" id="pa-t" min="1" max="3" step="1" value="2" />
+        <div class="sl-hint">Tier 1: Market avg (~50% of BAT) · Tier 2: MEPS-aligned (75% BAT) · Tier 3: Best-Available Tech (100%).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pa-a">Absorptive Capacity &amp; PAYGo / Credit Access</label>
+          <span class="sl-val" id="pa-a-v">55 / 100</span>
+        </div>
+        <input type="range" id="pa-a" min="10" max="100" step="5" value="55" />
+        <div class="sl-hint">Composite of local technician availability, digital PAYGo/credit rails, and reliable power quality.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Firm / Farm TFP Lift</div>
+        <div class="out-v good" id="pa-tfp">+11.4%</div>
+        <div class="out-n">Cumulative multifactor productive capacity gain</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Energy Intensity Gain</div>
+        <div class="out-v" id="pa-ei">1.8% / yr</div>
+        <div class="out-n" id="pa-ei-n">Below 4.0% COP28 2030 target</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Unit Operating Cost Drop</div>
+        <div class="out-v good" id="pa-opex">-24%</div>
+        <div class="out-n">Combined energy &amp; maintenance cost reduction</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Effective Payback Period</div>
+        <div class="out-v" id="pa-pay">3.4 yrs</div>
+        <div class="out-n">Capital recovery horizon under current absorption</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slE = document.getElementById('pa-e') as HTMLInputElement | null;
+    const slT = document.getElementById('pa-t') as HTMLInputElement | null;
+    const slA = document.getElementById('pa-a') as HTMLInputElement | null;
+    if (!slE || !slT || !slA) return;
+
+    const tierLabels: Record<number, string> = {
+      1: 'Tier 1 · Market Avg (50% BAT)',
+      2: 'Tier 2 · High-Efficiency (75%)',
+      3: 'Tier 3 · Best-Available Tech',
+    };
+
+    const update = () => {
+      const e = parseFloat(slE.value);
+      const t = parseInt(slT.value, 10);
+      const a = parseFloat(slA.value);
+
+      document.getElementById('pa-e-v')!.textContent = `${e.toFixed(0)}%`;
+      document.getElementById('pa-t-v')!.textContent = tierLabels[t] ?? 'Tier 2';
+      document.getElementById('pa-a-v')!.textContent = `${a.toFixed(0)} / 100`;
+
+      // Efficiency factor: Tier 1 = 0.55, Tier 2 = 0.80, Tier 3 = 1.08
+      const tierFactor = t === 1 ? 0.55 : t === 2 ? 0.8 : 1.08;
+      // Absorptive capacity realization multiplier (0.45 to 1.05)
+      const absorbMult = 0.42 + (a / 100) * 0.63;
+
+      // Cumulative firm/farm TFP lift (%) from thermodynamic + uptime + process gains
+      const tfpLift = (4.2 + (e / 100) * 26.5 * tierFactor) * absorbMult;
+
+      // Annual energy intensity improvement (%/yr), calibrated to 1.8% at e=35, t=2, a=55
+      const eiGain = 0.55 + ((e / 100) * 2.9 + (t - 1) * 0.65) * absorbMult;
+
+      // Unit energy + maintenance operating cost drop (%)
+      const opexDrop = Math.min(62, (9 + (e / 100) * 44 * tierFactor) * absorbMult);
+
+      // Effective payback period (years): lower when efficiency & absorptive credit are high
+      const payback = Math.max(1.4, 6.2 - (opexDrop / 100) * 5.6 - (a / 100) * 1.45);
+
+      const tfpEl = document.getElementById('pa-tfp')!;
+      tfpEl.textContent = `+${tfpLift.toFixed(1)}%`;
+      tfpEl.className = 'out-v ' + (tfpLift >= 18 ? 'good' : tfpLift < 7 ? 'warn' : '');
+
+      const eiEl = document.getElementById('pa-ei')!;
+      eiEl.textContent = `${eiGain.toFixed(1)}% / yr`;
+      eiEl.className = 'out-v ' + (eiGain >= 3.8 ? 'good' : eiGain < 2.0 ? 'warn' : '');
+      document.getElementById('pa-ei-n')!.textContent =
+        eiGain >= 4.0
+          ? 'Meets or exceeds 4.0% COP28 2030 target'
+          : `${(4.0 - eiGain).toFixed(1)} pp below 4.0% COP28 target`;
+
+      const opexEl = document.getElementById('pa-opex')!;
+      opexEl.textContent = `-${opexDrop.toFixed(0)}%`;
+      opexEl.className = 'out-v ' + (opexDrop >= 30 ? 'good' : '');
+
+      const payEl = document.getElementById('pa-pay')!;
+      payEl.textContent = `${payback.toFixed(1)} yrs`;
+      payEl.className = 'out-v ' + (payback <= 2.5 ? 'good' : payback >= 4.5 ? 'warn' : '');
+    };
+
+    [slE, slT, slA].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="pa"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slE.value = b.dataset.e ?? '35';
+        slT.value = b.dataset.t ?? '2';
+        slA.value = b.dataset.a ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
