@@ -1,0 +1,291 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Skills and Productivity Pathway.
+ * Models annual labor productivity growth (reversing ILO's -0.5 pp slowdown),
+ * formal youth job absorption (from World Bank's 420M/1.2B ~35% baseline),
+ * employer skill-mismatch reduction (WEF 63% barrier), and real wage-premium
+ * uplift when foundational schooling, demand-driven TVET, and SME tech adoption align.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Skills, TVET & Labor Productivity Simulator',
+  title = 'Productivity Frontier: Foundational Education × Demand-Driven TVET × SME Tech Absorption',
+  subtitle = 'Test how aligning foundational learning, employer-linked vocational training, and firm-level technology adoption lifts labor productivity and closes the 1.2B-youth emerging-market jobs gap.',
+  source = 'Calibration: Anchored to World Bank The Global Jobs Challenge (2025: 1.2B EMDE youth entering working age vs. ~420M projected jobs over 2025–2035), ILO Employment and Social Trends 2026 (2.1B informal workers; -0.5 pp productivity slowdown; 12.6% youth unemployment), WEF Future of Jobs Report 2025 (39% core skills shifting; 63% citing skill gaps; +78M net jobs), and World Bank/ILO/UNESCO Building Better Formal TVET Systems.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="spp" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-e="40" data-v="25" data-t="20">2026 Informal-Trap Baseline</button>
+    <button type="button" class="pbtn" data-e="68" data-v="60" data-t="55">TVET &amp; Digital Reform Path</button>
+    <button type="button" class="pbtn" data-e="90" data-v="88" data-t="85">High-Convergence Skills Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="spp-e">Foundational Education &amp; Remediation Index</label>
+          <span class="sl-val" id="spp-e-v">68 / 100</span>
+        </div>
+        <input type="range" id="spp-e" min="30" max="95" step="2" value="68" />
+        <div class="sl-hint">Secondary completion, literacy/numeracy remediation at TVET entry &amp; cognitive adaptability.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="spp-v">Demand-Driven TVET &amp; Apprenticeship Alignment</label>
+          <span class="sl-val" id="spp-v-v">60%</span>
+        </div>
+        <input type="range" id="spp-v" min="20" max="95" step="1" value="60" />
+        <div class="sl-hint">Employer co-designed curricula, results-based TVET financing &amp; green/digital technical certifications.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="spp-t">SME Technology &amp; AI Absorption Rate</label>
+          <span class="sl-val" id="spp-t-v">55%</span>
+        </div>
+        <input type="range" id="spp-t" min="15" max="90" step="1" value="55" />
+        <div class="sl-hint">Firm-level adoption of digital tools, quality control &amp; frugal AI turning skills into higher output per worker.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Labor Productivity Growth</div>
+        <div class="out-v good" id="spp-prod">+2.7% / yr</div>
+        <div class="out-n">Reversing ILO -0.5 pp global slowdown</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Formal Youth Job Absorption</div>
+        <div class="out-v good" id="spp-abs">61%</div>
+        <div class="out-n">Up from ~35% baseline (420M / 1.2B)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Skill-Mismatch Gap Cut</div>
+        <div class="out-v good" id="spp-gap">-49%</div>
+        <div class="out-n">Reduction in 63% employer skills barrier</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Real Wage-Premium Uplift</div>
+        <div class="out-v" id="spp-wage">+34%</div>
+        <div class="out-n">Earnings gain from TVET + tech-adopting SMEs</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slE = document.getElementById('spp-e') as HTMLInputElement | null;
+    const slV = document.getElementById('spp-v') as HTMLInputElement | null;
+    const slT = document.getElementById('spp-t') as HTMLInputElement | null;
+    if (!slE || !slV || !slT) return;
+
+    const update = () => {
+      const e = parseFloat(slE.value);
+      const v = parseFloat(slV.value);
+      const t = parseFloat(slT.value);
+
+      document.getElementById('spp-e-v')!.textContent = `${e.toFixed(0)} / 100`;
+      document.getElementById('spp-v-v')!.textContent = `${v.toFixed(0)}%`;
+      document.getElementById('spp-t-v')!.textContent = `${t.toFixed(0)}%`;
+
+      const ne = (e - 30) / 65;
+      const nv = (v - 20) / 75;
+      const nt = (t - 15) / 75;
+
+      // Complementarity bonus when skills supply (e, v) matches firm tech demand (t)
+      const minFactor = Math.min(ne, nv, nt);
+      const syn = 1.0 + 0.25 * minFactor;
+
+      // Annual labor productivity growth (% / yr)
+      const prod = Math.min(4.8, Math.max(0.8, (0.8 + ne * 1.0 + nv * 1.1 + nt * 1.4) * (0.85 + 0.15 * syn)));
+
+      // Formal youth job absorption (% of entering cohort vs. ~35% baseline 420M/1.2B)
+      const abs = Math.min(86, Math.max(34, Math.round(34 + nv * 20 + nt * 20 + ne * 12)));
+
+      // Employer skill-mismatch gap cut (%)
+      const gap = Math.min(80, Math.max(12, Math.round(12 + nv * 36 + ne * 20 + nt * 12)));
+
+      // Real wage-premium uplift (%) for trained youth entering formal tech-adopting firms
+      const wage = Math.min(68, Math.max(10, Math.round((10 + nv * 18 + nt * 20 + ne * 12) * (0.9 + 0.1 * syn))));
+
+      const pEl = document.getElementById('spp-prod')!;
+      pEl.textContent = `+${prod.toFixed(1)}% / yr`;
+      pEl.className = 'out-v ' + (prod >= 3.2 ? 'good' : prod < 1.5 ? 'warn' : '');
+
+      const aEl = document.getElementById('spp-abs')!;
+      aEl.textContent = `${abs}%`;
+      aEl.className = 'out-v ' + (abs >= 68 ? 'good' : abs < 44 ? 'warn' : '');
+
+      const gEl = document.getElementById('spp-gap')!;
+      gEl.textContent = `-${gap}%`;
+      gEl.className = 'out-v ' + (gap >= 55 ? 'good' : gap < 26 ? 'warn' : '');
+
+      const wEl = document.getElementById('spp-wage')!;
+      wEl.textContent = `+${wage}%`;
+      wEl.className = 'out-v ' + (wage >= 42 ? 'good' : '');
+    };
+
+    [slE, slV, slT].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="spp"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slE.value = b.dataset.e ?? '68';
+        slV.value = b.dataset.v ?? '60';
+        slT.value = b.dataset.t ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
