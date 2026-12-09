@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Digital Public Infrastructure Dividend.
+ * Models annual GDP growth contribution (+0.15 to +0.30 pp benchmark; up to ~2.0%–3.2%
+ * cumulative output/efficiency support), formal account & savings inclusion (World Bank
+ * Global Findex 2025), consent-based MSME credit access, and administrative/leakage savings.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital Public Infrastructure (DPI) Dividend Simulator',
+  title = 'DPI Stack Frontier: Digital ID × Instant Payments × Consent-Based Data Exchange',
+  subtitle = 'Test how deploying interoperable digital identity, low-cost instant payment rails, and consent-gated data exchange—backed by privacy safeguards—compounds financial inclusion, MSME credit, and GDP growth.',
+  source = 'Calibration: Anchored to World Bank ID4D Global Dataset 2025 (~800M no legal ID; 2.8B no online digital ID), World Bank Global Findex 2025 (79% global account ownership; 40% LMIC formal savings; 84% mobile ownership), Artha Global (Nov 2025: 0.15–0.30 pp annual GDP growth; Estonia X-Road ~2% GDP admin savings; India UPI 0.56%–3.2% GDP support), and UNDP Universal DPI Safeguards.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dpid" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-id="35" data-pay="30" data-dx="20">2026 Siloed Legacy Baseline</button>
+    <button type="button" class="pbtn" data-id="75" data-pay="70" data-dx="50">50-in-5 Emerging Stack</button>
+    <button type="button" class="pbtn" data-id="95" data-pay="92" data-dx="88">Full Interoperable DPI Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dpid-id">Verifiable Digital ID Coverage (MOSIP / e-ID)</label>
+          <span class="sl-val" id="dpid-id-v">75%</span>
+        </div>
+        <input type="range" id="dpid-id" min="25" max="98" step="1" value="75" />
+        <div class="sl-hint">2.8B people globally lack online-verifiable digital ID; eKYC cuts onboarding costs sharply.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dpid-pay">Interoperable Instant Payments (UPI / Pix Model)</label>
+          <span class="sl-val" id="dpid-pay-v">70%</span>
+        </div>
+        <input type="range" id="dpid-pay" min="20" max="98" step="1" value="70" />
+        <div class="sl-hint">Open central-bank/public rails slash merchant fees, eliminate settlement float &amp; link fintechs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dpid-dx">Consent Data Exchange &amp; Safeguards (X-Road / AA)</label>
+          <span class="sl-val" id="dpid-dx-v">50%</span>
+        </div>
+        <input type="range" id="dpid-dx" min="15" max="95" step="5" value="50" />
+        <div class="sl-hint">Consent-gated financial &amp; registry APIs unlock collateral-free credit under Universal DPI Safeguards.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual GDP Growth Boost</div>
+        <div class="out-v good" id="dpid-gdp">+0.21 pp/yr</div>
+        <div class="out-n">Measured 0.15–0.30 pp/yr empirical band</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Active Digital Account Reach</div>
+        <div class="out-v good" id="dpid-acc">84%</div>
+        <div class="out-n">Adults transacting &amp; saving digitally</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">MSME Credit Access Uplift</div>
+        <div class="out-v good" id="dpid-cred">+38%</div>
+        <div class="out-n">Via cash-flow underwriting (Account Aggregator)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Public Admin &amp; Float Savings</div>
+        <div class="out-v" id="dpid-adm">1.35% GDP</div>
+        <div class="out-n">Toward Estonia X-Road (~2% GDP) benchmark</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slId = document.getElementById('dpid-id') as HTMLInputElement | null;
+    const slPay = document.getElementById('dpid-pay') as HTMLInputElement | null;
+    const slDx = document.getElementById('dpid-dx') as HTMLInputElement | null;
+    if (!slId || !slPay || !slDx) return;
+
+    const update = () => {
+      const id = parseFloat(slId.value);
+      const pay = parseFloat(slPay.value);
+      const dx = parseFloat(slDx.value);
+
+      document.getElementById('dpid-id-v')!.textContent = `${id.toFixed(0)}%`;
+      document.getElementById('dpid-pay-v')!.textContent = `${pay.toFixed(0)}%`;
+      document.getElementById('dpid-dx-v')!.textContent = `${dx.toFixed(0)}%`;
+
+      const ni = (id - 25) / 73;
+      const np = (pay - 20) / 78;
+      const nd = (dx - 15) / 80;
+
+      // Interoperability bonus when all 3 layers co-exist
+      const minLayer = Math.min(ni, np, nd);
+      const syn = 1.0 + 0.25 * minLayer;
+
+      // Annual GDP growth boost (pp/yr) anchored to Artha Global 0.15-0.30 pp empirical range
+      const gdp = Math.min(0.35, Math.max(0.05, (0.05 + ni * 0.07 + np * 0.10 + nd * 0.08) * (0.88 + 0.12 * syn)));
+
+      // Active digital account & savings inclusion (%)
+      const acc = Math.min(97, Math.max(52, Math.round(52 + ni * 18 + np * 21 + nd * 6)));
+
+      // MSME & smallholder credit access uplift (%) driven by consent data exchange + digital payment trails
+      const cred = Math.min(72, Math.max(8, Math.round((8 + nd * 34 + np * 16 + ni * 6) * (0.9 + 0.1 * syn))));
+
+      // Public administrative & payment-float savings (% of GDP, toward Estonia 2% GDP X-Road benchmark)
+      const adm = Math.min(2.25, Math.max(0.35, 0.35 + ni * 0.55 + np * 0.45 + nd * 0.85));
+
+      const gEl = document.getElementById('dpid-gdp')!;
+      gEl.textContent = `+${gdp.toFixed(2)} pp/yr`;
+      gEl.className = 'out-v ' + (gdp >= 0.22 ? 'good' : gdp < 0.12 ? 'warn' : '');
+
+      const aEl = document.getElementById('dpid-acc')!;
+      aEl.textContent = `${acc}%`;
+      aEl.className = 'out-v ' + (acc >= 85 ? 'good' : aEl.textContent === '52%' ? 'warn' : '');
+
+      const cEl = document.getElementById('dpid-cred')!;
+      cEl.textContent = `+${cred}%`;
+      cEl.className = 'out-v ' + (cred >= 42 ? 'good' : cred < 18 ? 'warn' : '');
+
+      const adEl = document.getElementById('dpid-adm')!;
+      adEl.textContent = `${adm.toFixed(2)}% GDP`;
+      adEl.className = 'out-v ' + (adm >= 1.5 ? 'good' : '');
+    };
+
+    [slId, slPay, slDx].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dpid"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slId.value = b.dataset.id ?? '75';
+        slPay.value = b.dataset.pay ?? '70';
+        slDx.value = b.dataset.dx ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
