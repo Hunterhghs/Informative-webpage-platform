@@ -1,0 +1,282 @@
+---
+/**
+ * Interactive Economist Simulator: Sustainable Urbanization and Economic Convergence.
+ * Models net agglomeration productivity premium (after congestion drag), per-capita
+ * infrastructure CapEx savings, urban abatement capture, and 45-minute job accessibility
+ * across transit-oriented density, in situ upgrading, and municipal finance capacity.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Urban Agglomeration & Low-Carbon Convergence Simulator',
+  title = 'Urban Productivity Frontier: Compact Density × In Situ Upgrading × Municipal Finance',
+  subtitle = 'Adjust transit-oriented density, participatory slum upgrading and tenure security, and subnational green-finance capacity to model net agglomeration gains, sprawl CapEx savings, and urban emissions abatement.',
+  source = 'Calibration: Anchored to World Bank WUF13 (May 2026: 80% global GDP, 88% private jobs, $2.7T/yr LMIC green urban need), UN-Habitat World Cities Report 2026 (1.16B in informal settlements; 60% of 2050 buildings unbuilt), Ahlfeldt & Pietrostefani / World Bank (3%–4% density elasticity), and Coalition for Urban Transitions ($23.9T NPV; -90% urban emissions).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="uc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-d="25" data-u="20" data-f="25">Unplanned Sprawl &amp; Congestion</button>
+    <button type="button" class="pbtn" data-d="55" data-u="45" data-f="55">2026 Emerging-City Median</button>
+    <button type="button" class="pbtn" data-d="88" data-u="85" data-f="88">Compact, Connected, Clean Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uc-d">Compact Transit-Oriented Density</label>
+          <span class="sl-val" id="uc-d-v">55 / 100</span>
+        </div>
+        <input type="range" id="uc-d" min="20" max="95" step="5" value="55" />
+        <div class="sl-hint">Mixed-use zoning + electric BRT/rail corridors capturing 3%–4% agglomeration elasticity without gridlock.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uc-u">In Situ Slum Upgrading &amp; Tenure Security</label>
+          <span class="sl-val" id="uc-u-v">45%</span>
+        </div>
+        <input type="range" id="uc-u" min="15" max="90" step="5" value="45" />
+        <div class="sl-hint">Piped utilities, formal land titles, and housing finance replacing destructive evictions (UN-Habitat WCR 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uc-f">Municipal Finance &amp; Green-Building Codes</label>
+          <span class="sl-val" id="uc-f-v">55 / 100</span>
+        </div>
+        <input type="range" id="uc-f" min="20" max="95" step="5" value="55" />
+        <div class="sl-hint">Property-tax reform, land-value capture, subnational green bonds, and net-zero codes for unbuilt 2050 stock.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Net Agglomeration Premium</div>
+        <div class="out-v good" id="uc-agg">+2.4%</div>
+        <div class="out-n">Effective TFP/wage lift after congestion drag</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Sprawl CapEx Saved</div>
+        <div class="out-v good" id="uc-cap">-28%</div>
+        <div class="out-n">Lower per-capita road, pipe &amp; grid outlay</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Urban Abatement Captured</div>
+        <div class="out-v" id="uc-co2">52%</div>
+        <div class="out-n">Progress toward CUT 90% low-carbon city potential</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">45-Min Job Accessibility</div>
+        <div class="out-v good" id="uc-job">+38%</div>
+        <div class="out-n">Expanded metro labor-market matching reach</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slD = document.getElementById('uc-d') as HTMLInputElement | null;
+    const slU = document.getElementById('uc-u') as HTMLInputElement | null;
+    const slF = document.getElementById('uc-f') as HTMLInputElement | null;
+    if (!slD || !slU || !slF) return;
+
+    const update = () => {
+      const d = parseFloat(slD.value);
+      const u = parseFloat(slU.value);
+      const f = parseFloat(slF.value);
+
+      document.getElementById('uc-d-v')!.textContent = `${d.toFixed(0)} / 100`;
+      document.getElementById('uc-u-v')!.textContent = `${u.toFixed(0)}%`;
+      document.getElementById('uc-f-v')!.textContent = `${f.toFixed(0)} / 100`;
+
+      // Net agglomeration premium (max ~4.2% when transit density + upgrading + finance neutralize congestion)
+      const agg = Math.min(4.4, Math.max(0.4, 0.3 + (d / 100) * 2.3 + (u / 100) * 0.95 + (f / 100) * 0.95));
+
+      // Per-capita infrastructure CapEx saved by compact form vs. single-family sprawl
+      const capSaved = Math.min(54, Math.max(6, Math.round((d / 100) * 38 + (f / 100) * 18)));
+
+      // Urban emissions abatement toward CUT 90% potential
+      const co2 = Math.min(90, Math.max(14, Math.round(d * 0.44 + f * 0.42 + u * 0.12)));
+
+      // Metro formal job-market accessibility lift (%)
+      const jobs = Math.min(82, Math.max(8, Math.round(d * 0.52 + u * 0.34 + f * 0.10)));
+
+      const aEl = document.getElementById('uc-agg')!;
+      aEl.textContent = `+${agg.toFixed(1)}%`;
+      aEl.className = 'out-v ' + (agg >= 3.2 ? 'good' : agg < 1.5 ? 'warn' : '');
+
+      const cEl = document.getElementById('uc-cap')!;
+      cEl.textContent = `-${capSaved}%`;
+      cEl.className = 'out-v ' + (capSaved >= 38 ? 'good' : capSaved < 18 ? 'warn' : '');
+
+      const eEl = document.getElementById('uc-co2')!;
+      eEl.textContent = `${co2}%`;
+      eEl.className = 'out-v ' + (co2 >= 70 ? 'good' : co2 < 35 ? 'warn' : '');
+
+      const jEl = document.getElementById('uc-job')!;
+      jEl.textContent = `+${jobs}%`;
+      jEl.className = 'out-v ' + (jobs >= 55 ? 'good' : jobs < 25 ? 'warn' : '');
+    };
+
+    [slD, slU, slF].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="uc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slD.value = b.dataset.d ?? '55';
+        slU.value = b.dataset.u ?? '45';
+        slF.value = b.dataset.f ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
