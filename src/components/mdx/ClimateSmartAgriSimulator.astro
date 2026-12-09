@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Climate-Smart Agriculture.
+ * Models smallholder crop yield uplift (anchored to CIMMYT 20%–30% & CGIAR 80% bundled),
+ * irrigation water savings (30%–50% drip + solar vs. flood), solar-pump payback years
+ * (2–5 yr benchmark vs. diesel), and smallholder farm net income gain.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Climate-Smart Agriculture Yield & Water-Efficiency Simulator',
+  title = 'Triple-Win Frontier: Drought-Tolerant Seed × Precision Inputs × Solar-Drip Irrigation',
+  subtitle = 'Test how bundling stress-tolerant hybrids, variable-rate soil/nutrient inputs, and PAYG solar-drip irrigation raises smallholder yields while cutting water and diesel costs.',
+  source = 'Calibration: Anchored to World Bank AgriConnect (Sep 2026: 500M smallholders, 30% food demand rise by 2050, 3× poverty reduction), CIMMYT DTMA & CGIAR (Jun/Nov 2026: 20%–30% drought-tolerant maize yield gain; 80% bundled Kenya gain), IFPRI (Dec 2025: ~500 kg CO₂/ha saved), and Solar-Drip Benchmarks (30%–50% water savings vs. flood; 2–5 yr payback vs. diesel).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="csa" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-s="20" data-p="15" data-w="20">Rain-Fed Traditional Baseline</button>
+    <button type="button" class="pbtn" data-s="65" data-p="55" data-w="60">Targeted Seed + Precision Package</button>
+    <button type="button" class="pbtn" data-s="92" data-p="88" data-w="90">Full Bundled CSA + Solar-Drip Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="csa-s">Drought- &amp; Heat-Tolerant Seed Adoption</label>
+          <span class="sl-val" id="csa-s-v">65%</span>
+        </div>
+        <input type="range" id="csa-s" min="15" max="95" step="1" value="65" />
+        <div class="sl-hint">CIMMYT hybrids deliver +20%–30% yield (+1 t/ha under moderate drought) &amp; pest/Striga resistance.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="csa-p">Precision Soil Mapping &amp; Variable-Rate Inputs</label>
+          <span class="sl-val" id="csa-p-v">55%</span>
+        </div>
+        <input type="range" id="csa-p" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Digital soil diagnostics, micro-dosed fertilizer &amp; targeted spraying cut runoff while boosting uptake.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="csa-w">PAYG Solar-Drip Irrigation &amp; Metering</label>
+          <span class="sl-val" id="csa-w-v">60%</span>
+        </div>
+        <input type="range" id="csa-w" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Low-pressure drip cuts water use 30%–50% vs. flood; PAYG/Pump-as-a-Service overcomes $500–$1,500 capex.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Smallholder Yield Uplift</div>
+        <div class="out-v good" id="csa-yld">+48%</div>
+        <div class="out-n">vs. traditional rain-fed baseline (up to 80%)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Irrigation Water Saved</div>
+        <div class="out-v good" id="csa-wat">-34%</div>
+        <div class="out-n">vs. flood methods (30%–50% drip range)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Solar Pump Payback</div>
+        <div class="out-v good" id="csa-pay">3.1 yrs</div>
+        <div class="out-n">vs. diesel pump fuel &amp; O&amp;M (2–5 yr band)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Farm Net Income Gain</div>
+        <div class="out-v good" id="csa-inc">+56%</div>
+        <div class="out-n">Higher surplus + lower diesel/input waste</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slS = document.getElementById('csa-s') as HTMLInputElement | null;
+    const slP = document.getElementById('csa-p') as HTMLInputElement | null;
+    const slW = document.getElementById('csa-w') as HTMLInputElement | null;
+    if (!slS || !slP || !slW) return;
+
+    const update = () => {
+      const s = parseFloat(slS.value);
+      const p = parseFloat(slP.value);
+      const w = parseFloat(slW.value);
+
+      document.getElementById('csa-s-v')!.textContent = `${s.toFixed(0)}%`;
+      document.getElementById('csa-p-v')!.textContent = `${p.toFixed(0)}%`;
+      document.getElementById('csa-w-v')!.textContent = `${w.toFixed(0)}%`;
+
+      const ns = (s - 15) / 80;
+      const np = (p - 10) / 85;
+      const nw = (w - 15) / 80;
+
+      // Complementarity bonus when seed + precision + water are bundled (CGIAR 80% Kenya benchmark)
+      const bundle = Math.min(ns, np, nw);
+      const yld = Math.min(84, Math.max(8, Math.round(8 + ns * 28 + np * 18 + nw * 22 + bundle * 10)));
+
+      // Water savings vs. flood irrigation (10% to 50% cap)
+      const wat = Math.min(50, Math.max(8, Math.round(8 + nw * 32 + np * 10)));
+
+      // Solar pump payback vs. diesel (years, 5.2 yrs low utilization down to 2.0 yrs high utilization)
+      const pay = Math.max(2.0, Math.min(5.2, 5.1 - nw * 2.1 - np * 0.6 - ns * 0.4));
+
+      // Net smallholder farm income uplift (%)
+      const inc = Math.min(92, Math.max(10, Math.round(10 + yld * 0.85 + wat * 0.25)));
+
+      const yEl = document.getElementById('csa-yld')!;
+      yEl.textContent = `+${yld}%`;
+      yEl.className = 'out-v ' + (yld >= 50 ? 'good' : yld < 22 ? 'warn' : '');
+
+      const wEl = document.getElementById('csa-wat')!;
+      wEl.textContent = `-${wat}%`;
+      wEl.className = 'out-v ' + (wat >= 30 ? 'good' : wat < 18 ? 'warn' : '');
+
+      const pEl = document.getElementById('csa-pay')!;
+      pEl.textContent = `${pay.toFixed(1)} yrs`;
+      pEl.className = 'out-v ' + (pay <= 3.0 ? 'good' : pay >= 4.5 ? 'warn' : '');
+
+      const iEl = document.getElementById('csa-inc')!;
+      iEl.textContent = `+${inc}%`;
+      iEl.className = 'out-v ' + (inc >= 55 ? 'good' : '');
+    };
+
+    [slS, slP, slW].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="csa"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slS.value = b.dataset.s ?? '65';
+        slP.value = b.dataset.p ?? '55';
+        slW.value = b.dataset.w ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
