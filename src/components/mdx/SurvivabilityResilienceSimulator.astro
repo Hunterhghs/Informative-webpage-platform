@@ -1,0 +1,295 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Long-Term Human Survivability.
+ * Models 10-year Triple-Dividend adaptation returns (WRI >$10.50 per $1 benchmark),
+ * compound-shock absorption capacity (against PIK 7/9 breached planetary boundaries),
+ * pandemic countermeasure deployment window (toward CEPI's 100 Days Mission), and
+ * long-term civilizational stability trajectory.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Long-Term Human Survivability & Resilience Simulator',
+  title = 'Survivability Frontier: Infrastructure Redundancy × Rapid-Response Tech × Adaptation Capex',
+  subtitle = 'Test how scaling distributed physical buffers, 100-day biosecurity and early warning tech, and closing the $359B/yr adaptation finance gap strengthens civilization against compound systemic shocks.',
+  source = 'Calibration: Anchored to PIK Planetary Health Check 2026 (Sep 2026: 7 of 9 planetary boundaries breached at record highs), WRI Strengthening the Investment Case for Climate Adaptation (Jun 2025: 320 projects, >$10.50 return per $1, 20%–27% average IRR, $359B/yr gap), WEF Global Risks Report 2026 (Jan 2026: 57% turbulent/stormy 10-yr outlook), and CEPI 100 Days Mission.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="surv" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-i="30" data-b="35" data-a="20">2026 Unbuffered Drift (7/9 Breached)</button>
+    <button type="button" class="pbtn" data-i="60" data-b="65" data-a="55">Partial Adaptation &amp; Bio-Shield</button>
+    <button type="button" class="pbtn" data-i="90" data-b="95" data-a="95">Century-Scale Survivability Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="surv-i">Distributed Infrastructure &amp; Food/Water Redundancy</label>
+          <span class="sl-val" id="surv-i-v">60 / 100</span>
+        </div>
+        <input type="range" id="surv-i" min="20" max="95" step="5" value="60" />
+        <div class="sl-hint">Modular solar/storage grids, multi-source water, resilient food storage &amp; decarbonization easing planetary boundaries.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="surv-b">Biosecurity &amp; Early-Warning Tech Readiness</label>
+          <span class="sl-val" id="surv-b-v">65 / 100</span>
+        </div>
+        <input type="range" id="surv-b" min="25" max="98" step="1" value="65" />
+        <div class="sl-hint">Genomic surveillance, pre-positioned mRNA vaccine platforms (CEPI 100 Days Mission) &amp; global MHEWS.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="surv-a">Adaptation Finance Gap Closed (% of $359B/yr)</label>
+          <span class="sl-val" id="surv-a-v">55%</span>
+        </div>
+        <input type="range" id="surv-a" min="15" max="100" step="5" value="55" />
+        <div class="sl-hint">WRI 2025: Global adaptation financing gap reaches $359B/yr despite >$10.50 in 10-year returns per $1 invested.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">10-Yr Triple-Dividend Return</div>
+        <div class="out-v good" id="surv-ret">$8.40 / $1</div>
+        <div class="out-n">Avoided loss + induced growth (WRI $10.50+)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Compound-Shock Absorption</div>
+        <div class="out-v good" id="surv-abs">62%</div>
+        <div class="out-n">Capacity to absorb multi-hazard cascades</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Pathogen Response Window</div>
+        <div class="out-v" id="surv-day">178 days</div>
+        <div class="out-n">Sequence-to-deployment vs. CEPI 100-day goal</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Long-Term Stability Regime</div>
+        <div class="out-v" id="surv-reg">Transitional</div>
+        <div class="out-n">Against 7/9 breached planetary boundaries</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slI = document.getElementById('surv-i') as HTMLInputElement | null;
+    const slB = document.getElementById('surv-b') as HTMLInputElement | null;
+    const slA = document.getElementById('surv-a') as HTMLInputElement | null;
+    if (!slI || !slB || !slA) return;
+
+    const update = () => {
+      const i = parseFloat(slI.value);
+      const b = parseFloat(slB.value);
+      const a = parseFloat(slA.value);
+
+      document.getElementById('surv-i-v')!.textContent = `${i.toFixed(0)} / 100`;
+      document.getElementById('surv-b-v')!.textContent = `${b.toFixed(0)} / 100`;
+      document.getElementById('surv-a-v')!.textContent = `${a.toFixed(0)}%`;
+
+      const ni = (i - 20) / 75;
+      const nb = (b - 25) / 73;
+      const na = (a - 15) / 85;
+
+      // 10-year Triple-Dividend Return per $1 invested (anchored to WRI $10.50+ benchmark at high coordination)
+      const ret = Math.min(11.4, Math.max(4.2, 4.2 + na * 3.8 + ni * 2.2 + nb * 1.2));
+
+      // Compound-shock absorption capacity (%)
+      const abs = Math.min(92, Math.max(22, Math.round(22 + ni * 34 + na * 22 + nb * 14)));
+
+      // Pathogen sequence-to-vaccine deployment window (days, ~320 days baseline down to 95–100 days at CEPI frontier)
+      const days = Math.max(95, Math.min(340, Math.round(330 - nb * 215 - na * 20)));
+
+      // Regime classification
+      let regime = 'High Strain';
+      let regClass = 'warn';
+      if (abs >= 76 && days <= 125) {
+        regime = 'Stabilizing';
+        regClass = 'good';
+      } else if (abs >= 52) {
+        regime = 'Transitional';
+        regClass = '';
+      }
+
+      const rEl = document.getElementById('surv-ret')!;
+      rEl.textContent = `$${ret.toFixed(2)} / $1`;
+      rEl.className = 'out-v ' + (ret >= 9.0 ? 'good' : ret < 6.0 ? 'warn' : '');
+
+      const aEl = document.getElementById('surv-abs')!;
+      aEl.textContent = `${abs}%`;
+      aEl.className = 'out-v ' + (abs >= 72 ? 'good' : abs < 42 ? 'warn' : '');
+
+      const dEl = document.getElementById('surv-day')!;
+      dEl.textContent = `${days} days`;
+      dEl.className = 'out-v ' + (days <= 120 ? 'good' : days >= 240 ? 'warn' : '');
+
+      const rgEl = document.getElementById('surv-reg')!;
+      rgEl.textContent = regime;
+      rgEl.className = 'out-v ' + regClass;
+    };
+
+    [slI, slB, slA].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="surv"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slI.value = b.dataset.i ?? '60';
+        slB.value = b.dataset.b ?? '65';
+        slA.value = b.dataset.a ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
