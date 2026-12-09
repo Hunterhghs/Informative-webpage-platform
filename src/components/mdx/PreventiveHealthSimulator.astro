@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Preventive Health Investment Outlook.
+ * Models blended return on investment ($7:1 NCD Best Buys to $21-$54:1 immunization),
+ * premature deaths averted (2025-2030), catastrophic out-of-pocket (OOP) hardship
+ * reduction, and incremental per-capita preventive investment ($1.27/yr WHO benchmark).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Preventive Health Return Simulator',
+  title = 'Upstream Prevention Frontier: Immunization × Primary Care Screening × NCD Best Buys',
+  subtitle = 'Test how shifting public health budgets from late-stage hospital treatment toward routine vaccines, primary care screening, and WHO NCD Best Buys compounds lives saved, financial protection, and economic ROI.',
+  source = 'Calibration: Anchored to Gavi Facts & Figures 2026 ($21 direct / $54 societal ROI per $1; 2.2M deaths averted in 2025), The Lancet Global Health 2026 (EPI $16:$1 productivity BCR), WHO Saving Lives, Spending Less ($7:$1 NCD Best Buys at $1.27/cap/yr; 8.2M deaths averted by 2030), and WHO–World Bank UHC Report 2025 (2.1B OOP hardship).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="phi" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-vac="65" data-phc="35" data-ncd="25">Curative-Heavy Status Quo</button>
+    <button type="button" class="pbtn" data-vac="85" data-phc="65" data-ncd="55">Balanced PHC &amp; Immunization</button>
+    <button type="button" class="pbtn" data-vac="95" data-phc="90" data-ncd="85">Preventive-First Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="phi-vac">Routine Immunization &amp; Zero-Dose Reach</label>
+          <span class="sl-val" id="phi-vac-v">85%</span>
+        </div>
+        <input type="range" id="phi-vac" min="55" max="98" step="1" value="85" />
+        <div class="sl-hint">Immunization delivers $21 direct savings and $54 societal value per $1 spent (Gavi 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="phi-phc">Primary Care &amp; Early Screening Coverage</label>
+          <span class="sl-val" id="phi-phc-v">65%</span>
+        </div>
+        <input type="range" id="phi-phc" min="25" max="95" step="1" value="65" />
+        <div class="sl-hint">Hypertension, diabetes, and HPV cervical screening catch chronic disease before emergency admission.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="phi-ncd">WHO NCD "Best Buys" &amp; Health Taxes Scale-Up</label>
+          <span class="sl-val" id="phi-ncd-v">55%</span>
+        </div>
+        <input type="range" id="phi-ncd" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Tobacco/alcohol/sugar taxes + salt reduction return &ge;$7 per $1 while funding PHC budgets.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Blended Societal ROI</div>
+        <div class="out-v good" id="phi-roi">$24.8 : $1</div>
+        <div class="out-n">Weighted across vaccines, PHC &amp; NCD Best Buys</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Premature Deaths Averted</div>
+        <div class="out-v good" id="phi-deaths">11.4M</div>
+        <div class="out-n">Cumulative 2025–2030 lives saved</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">OOP Hardship Reduction</div>
+        <div class="out-v good" id="phi-oop">-34%</div>
+        <div class="out-n">Cut in catastrophic out-of-pocket shocks</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Incremental Spend / Capita</div>
+        <div class="out-v" id="phi-cost">$0.92/yr</div>
+        <div class="out-n">Toward WHO $1.27/cap/yr Best Buys benchmark</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slVac = document.getElementById('phi-vac') as HTMLInputElement | null;
+    const slPhc = document.getElementById('phi-phc') as HTMLInputElement | null;
+    const slNcd = document.getElementById('phi-ncd') as HTMLInputElement | null;
+    if (!slVac || !slPhc || !slNcd) return;
+
+    const update = () => {
+      const vac = parseFloat(slVac.value);
+      const phc = parseFloat(slPhc.value);
+      const ncd = parseFloat(slNcd.value);
+
+      document.getElementById('phi-vac-v')!.textContent = `${vac.toFixed(0)}%`;
+      document.getElementById('phi-phc-v')!.textContent = `${phc.toFixed(0)}%`;
+      document.getElementById('phi-ncd-v')!.textContent = `${ncd.toFixed(0)}%`;
+
+      const nv = (vac - 55) / 43;
+      const np = (phc - 25) / 70;
+      const nn = (ncd - 15) / 80;
+
+      // Blended societal ROI ($7 NCD Best Buys up to $54 Gavi immunization)
+      const roi = Math.min(42.0, Math.max(9.5, 9.5 + nv * 18.5 + np * 7.0 + nn * 5.0));
+
+      // Cumulative premature deaths averted (millions, 2025-2030: ~2.2M/yr Gavi + 8.2M WHO NCD Best Buys)
+      const deaths = Math.min(20.5, Math.max(4.0, 4.0 + nv * 6.5 + np * 5.0 + nn * 4.5));
+
+      // Out-of-pocket catastrophic financial hardship reduction (%)
+      const oop = Math.min(58, Math.max(8, Math.round(8 + np * 28 + nv * 10 + nn * 10)));
+
+      // Incremental per-capita preventive spend toward $1.27/yr WHO Best Buys benchmark
+      const cost = Math.min(1.45, Math.max(0.30, 0.30 + nn * 0.65 + np * 0.35 + nv * 0.15));
+
+      const rEl = document.getElementById('phi-roi')!;
+      rEl.textContent = `$${roi.toFixed(1)} : $1`;
+      rEl.className = 'out-v ' + (roi >= 22 ? 'good' : roi < 14 ? 'warn' : '');
+
+      const dEl = document.getElementById('phi-deaths')!;
+      dEl.textContent = `${deaths.toFixed(1)}M`;
+      dEl.className = 'out-v ' + (deaths >= 12 ? 'good' : deaths < 7 ? 'warn' : '');
+
+      const oEl = document.getElementById('phi-oop')!;
+      oEl.textContent = `-${oop}%`;
+      oEl.className = 'out-v ' + (oop >= 35 ? 'good' : oop < 16 ? 'warn' : '');
+
+      const cEl = document.getElementById('phi-cost')!;
+      cEl.textContent = `$${cost.toFixed(2)}/yr`;
+      cEl.className = 'out-v ' + (cost <= 1.30 ? 'good' : '');
+    };
+
+    [slVac, slPhc, slNcd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="phi"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slVac.value = b.dataset.vac ?? '85';
+        slPhc.value = b.dataset.phc ?? '65';
+        slNcd.value = b.dataset.ncd ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
