@@ -1,0 +1,282 @@
+---
+/**
+ * Interactive Economist Simulator: Global Logistics and Infrastructure Convergence.
+ * Models ad-valorem trade cost reduction, door-to-port lead-time savings, export/GVC
+ * competitiveness expansion, and chokepoint shock resilience across port efficiency
+ * (CPPI), WTO TFA single-window digitalization, and intermodal corridor redundancy.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Trade Logistics, Port Efficiency & Resilience Simulator',
+  title = 'Logistics Convergence Frontier: Port Efficiency × WTO TFA Digitalization × Intermodal Corridors',
+  subtitle = 'Test how combining fast container port turnaround (CPPI), paperless single-window customs (WTO TFA), and redundant rail/road hinterlands slashes trade costs and insulates economies from maritime chokepoint shocks.',
+  source = 'Calibration: Anchored to UNCTAD Review of Maritime Transport 2026 (>80% seaborne trade; -95% Hormuz & -70% Suez shocks; +6% ton-miles), WTO Trade Facilitation Agreement (-14.3% avg / -15.8% to -23.1% LDC trade costs; $1T/yr trade lift), and World Bank LPI 2.0 & CPPI 2025 (2026).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="lc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-p="25" data-t="20" data-c="25">Congested Port &amp; Paper Borders</button>
+    <button type="button" class="pbtn" data-p="55" data-t="55" data-c="50">2026 Developing-Economy Median</button>
+    <button type="button" class="pbtn" data-p="90" data-t="95" data-c="88">Digital Intermodal Hub (Frontier)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="lc-p">Port Turnaround &amp; Berth Digitalization (CPPI)</label>
+          <span class="sl-val" id="lc-p-v">55 / 100</span>
+        </div>
+        <input type="range" id="lc-p" min="20" max="95" step="5" value="55" />
+        <div class="sl-hint">Crane productivity, slot scheduling, port community systems, and yard automation minimizing vessel wait times.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="lc-t">WTO TFA Paperless Customs &amp; Single Window</label>
+          <span class="sl-val" id="lc-t-v">55%</span>
+        </div>
+        <input type="range" id="lc-t" min="15" max="100" step="5" value="55" />
+        <div class="sl-hint">Pre-arrival electronic clearance, risk-based inspection, and harmonized digital trade documents.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="lc-c">Intermodal Rail/Road &amp; Corridor Redundancy</label>
+          <span class="sl-val" id="lc-c-v">50 / 100</span>
+        </div>
+        <input type="range" id="lc-c" min="20" max="95" step="5" value="50" />
+        <div class="sl-hint">Electrified freight rail, dry ports, cross-border corridors, and alternative port routing capacity.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Trade Cost Reduction</div>
+        <div class="out-v good" id="lc-cost">-12.1%</div>
+        <div class="out-n">WTO TFA benchmark: -14.3% avg (-23.1% LDC max)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">End-to-End Lead Time Cut</div>
+        <div class="out-v good" id="lc-lead">-34%</div>
+        <div class="out-n">Faster berth, customs &amp; hinterland transit</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Export &amp; GVC Volume Lift</div>
+        <div class="out-v" id="lc-exp">+18.6%</div>
+        <div class="out-n">Expanded merchandise &amp; value-chain integration</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Chokepoint Resilience Score</div>
+        <div class="out-v" id="lc-res">54 / 100</div>
+        <div class="out-n">Buffer against maritime rerouting &amp; port bunching</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slP = document.getElementById('lc-p') as HTMLInputElement | null;
+    const slT = document.getElementById('lc-t') as HTMLInputElement | null;
+    const slC = document.getElementById('lc-c') as HTMLInputElement | null;
+    if (!slP || !slT || !slC) return;
+
+    const update = () => {
+      const p = parseFloat(slP.value);
+      const t = parseFloat(slT.value);
+      const c = parseFloat(slC.value);
+
+      document.getElementById('lc-p-v')!.textContent = `${p.toFixed(0)} / 100`;
+      document.getElementById('lc-t-v')!.textContent = `${t.toFixed(0)}%`;
+      document.getElementById('lc-c-v')!.textContent = `${c.toFixed(0)} / 100`;
+
+      // Ad-valorem trade cost cut (anchored to WTO TFA 14.3% avg up to 23.1% LDC frontier + port/rail synergy)
+      const costCut = Math.min(24.5, Math.max(2.5, (t / 100) * 12.8 + (p / 100) * 6.2 + (c / 100) * 5.2));
+
+      // Door-to-port lead time cut (%)
+      const leadCut = Math.min(68, Math.max(8, Math.round(p * 0.30 + t * 0.28 + c * 0.14)));
+
+      // Export competitiveness & GVC volume lift (%)
+      const expLift = Math.max(3.5, costCut * 1.55);
+
+      // Chokepoint shock resilience score (0-100)
+      const res = Math.min(95, Math.max(18, Math.round(p * 0.34 + c * 0.44 + t * 0.22)));
+
+      const cEl = document.getElementById('lc-cost')!;
+      cEl.textContent = `-${costCut.toFixed(1)}%`;
+      cEl.className = 'out-v ' + (costCut >= 16.0 ? 'good' : costCut < 8.0 ? 'warn' : '');
+
+      const lEl = document.getElementById('lc-lead')!;
+      lEl.textContent = `-${leadCut}%`;
+      lEl.className = 'out-v ' + (leadCut >= 45 ? 'good' : leadCut < 22 ? 'warn' : '');
+
+      const eEl = document.getElementById('lc-exp')!;
+      eEl.textContent = `+${expLift.toFixed(1)}%`;
+      eEl.className = 'out-v ' + (expLift >= 24.0 ? 'good' : expLift < 12.0 ? 'warn' : '');
+
+      const rEl = document.getElementById('lc-res')!;
+      rEl.textContent = `${res} / 100`;
+      rEl.className = 'out-v ' + (res >= 72 ? 'good' : res < 40 ? 'warn' : '');
+    };
+
+    [slP, slT, slC].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="lc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slP.value = b.dataset.p ?? '55';
+        slT.value = b.dataset.t ?? '55';
+        slC.value = b.dataset.c ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
