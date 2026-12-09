@@ -1,0 +1,295 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Economic Convergence Transmission Channels.
+ * Models Balance-of-Payments relief, delivered energy cost, and TFP convergence lift
+ * for an emerging fossil-importing economy.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Convergence Transmission Simulator',
+  title = 'Clean Economic Convergence: Distributed Adoption × WACC × Fossil-Import Relief',
+  subtitle = 'Simulate how clean-energy leapfrogging, financing-cost compression, and hydrocarbon import substitution alter an emerging economy’s external balance, delivered power cost, and annual TFP convergence lift.',
+  source = 'Calibration: Stylized $150B fossil-importing EMDE (4.5% of GDP baseline fuel imports, 20% legacy grid T&D loss, LFP storage at $88/kWh per BNEF Dec 2026, onsite solar efficiency multiplier 1.28× per Ember Jun 2026).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-a="15" data-w="13.0" data-f="10">Fossil-Import Baseline</button>
+    <button type="button" class="pbtn" data-a="55" data-w="10.5" data-f="40">Distributed Solar Surge</button>
+    <button type="button" class="pbtn" data-a="85" data-w="6.5" data-f="72">Full Clean Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cec-ad">Clean Share of Incremental Power &amp; Cooling</label>
+          <span class="sl-val" id="cec-ad-v">55%</span>
+        </div>
+        <input type="range" id="cec-ad" min="5" max="95" step="1" value="55" />
+        <div class="sl-hint">Distributed solar-plus-LFP and utility renewables serving new industrial &amp; cooling load.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cec-w">Blended Project WACC</label>
+          <span class="sl-val" id="cec-w-v">10.5%</span>
+        </div>
+        <input type="range" id="cec-w" min="4.5" max="15.0" step="0.5" value="10.5" />
+        <div class="sl-hint">Sovereign + FX financing cost (IRENA Africa ~12% vs. de-risked blended finance ~6.5%).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cec-fx">Fossil Fuel Import Displacement</label>
+          <span class="sl-val" id="cec-fx-v">40%</span>
+        </div>
+        <input type="range" id="cec-fx" min="0" max="85" step="1" value="40" />
+        <div class="sl-hint">Share of baseline oil, LNG, and coal import bill displaced by domestic clean electrons.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual BoP / FX Relief</div>
+        <div class="out-v good" id="cec-bop">+1.80%</div>
+        <div class="out-n">GDP saved annually from avoided fuel imports</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Delivered Clean Cost</div>
+        <div class="out-v" id="cec-cost">$0.074</div>
+        <div class="out-n">USD/kWh (adjusted for onsite T&amp;D loss savings)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">TFP Convergence Lift</div>
+        <div class="out-v good" id="cec-tfp">+68 bps</div>
+        <div class="out-n">Annualised productivity &amp; uptime growth boost</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Macro Regime</div>
+        <div class="out-v" id="cec-reg">Tunneling</div>
+        <div class="out-n" id="cec-reg-n">Active leapfrogging; WACC still elevated</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slA = document.getElementById('cec-ad') as HTMLInputElement | null;
+    const slW = document.getElementById('cec-w') as HTMLInputElement | null;
+    const slF = document.getElementById('cec-fx') as HTMLInputElement | null;
+    if (!slA || !slW || !slF) return;
+
+    const update = () => {
+      const ad = parseFloat(slA.value);
+      const w = parseFloat(slW.value);
+      const fx = parseFloat(slF.value);
+
+      document.getElementById('cec-ad-v')!.textContent = `${ad.toFixed(0)}%`;
+      document.getElementById('cec-w-v')!.textContent = `${w.toFixed(1)}%`;
+      document.getElementById('cec-fx-v')!.textContent = `${fx.toFixed(0)}%`;
+
+      // Baseline fossil fuel imports = 4.5% of GDP
+      const bopPct = 4.5 * (fx / 100);
+
+      // Delivered firmed clean cost ($/kWh) scaling with WACC and onsite T&D savings
+      const r = w / 100;
+      const crf = (r * Math.pow(1 + r, 20)) / (Math.pow(1 + r, 20) - 1);
+      const baseCost = (920 * crf) / 1850 + 0.012;
+      const tdBonus = 1 - 0.14 * (ad / 100);
+      const delivered = baseCost * tdBonus;
+
+      // Stylized TFP lift (bps/yr) from cheaper power, eliminated daytime outages, and FX stability
+      const waccFactor = Math.max(0.55, 1.35 - (w - 4.5) * 0.065);
+      const tfpBps = Math.round((ad * 0.72 + fx * 0.58) * waccFactor);
+
+      const bopEl = document.getElementById('cec-bop')!;
+      bopEl.textContent = `+${bopPct.toFixed(2)}%`;
+      bopEl.className = 'out-v ' + (bopPct >= 1.8 ? 'good' : bopPct < 0.7 ? 'warn' : '');
+
+      const cEl = document.getElementById('cec-cost')!;
+      cEl.textContent = `$${delivered.toFixed(3)}`;
+      cEl.className = 'out-v ' + (delivered <= 0.065 ? 'good' : delivered >= 0.095 ? 'warn' : '');
+
+      const tEl = document.getElementById('cec-tfp')!;
+      tEl.textContent = `+${tfpBps} bps`;
+      tEl.className = 'out-v ' + (tfpBps >= 80 ? 'good' : tfpBps < 30 ? 'warn' : '');
+
+      const rEl = document.getElementById('cec-reg')!;
+      const rnEl = document.getElementById('cec-reg-n')!;
+      if (ad >= 70 && w <= 7.5 && fx >= 55) {
+        rEl.textContent = 'Full Convergence';
+        rEl.className = 'out-v good';
+        rnEl.textContent = 'Self-financing clean catch-up & BoP surplus';
+      } else if (ad < 30 || fx < 20) {
+        rEl.textContent = 'Fossil Drag';
+        rEl.className = 'out-v warn';
+        rnEl.textContent = 'Exposed to hydrocarbon shocks & FX drain';
+      } else {
+        rEl.textContent = 'Tunneling';
+        rEl.className = 'out-v';
+        rnEl.textContent = 'Active leapfrogging; WACC still elevated';
+      }
+    };
+
+    [slA, slW, slF].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slA.value = b.dataset.a ?? '55';
+        slW.value = b.dataset.w ?? '10.5';
+        slF.value = b.dataset.f ?? '40';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>

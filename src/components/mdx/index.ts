@@ -13,5 +13,6 @@ import TransitionSimulator from './TransitionSimulator.astro';
 import DpiProductivitySimulator from './DpiProductivitySimulator.astro';
 import Exhibit from './Exhibit.astro';
 import DualEngineSimulator from './DualEngineSimulator.astro';
+import ConvergenceSimulator from './ConvergenceSimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator };
