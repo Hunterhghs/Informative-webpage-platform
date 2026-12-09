@@ -1,0 +1,284 @@
+---
+/**
+ * Interactive Economist Simulator: The Human Development Dividend of Clean Convergence.
+ * Models premature deaths averted, DALYs saved, heat-stress worker income protected,
+ * and household living-standard lift across clean cooking, solar/cooling access,
+ * and inclusive clean-tech workforce participation.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Human Development Dividend Simulator',
+  title = 'Human Welfare Frontier: Clean Cooking × Solar & Cooling Access × Inclusive Green Workforce',
+  subtitle = 'Adjust clean-cooking transition, solar electrification & sustainable cooling coverage, and women’s participation in technical clean-energy roles to estimate annual health, income-protection, and living-standard dividends.',
+  source = 'Calibration: Anchored to WHO Household Air Pollution Fact Sheet (Dec 2025: 6.7M combined / 2.9M household deaths; 95M DALYs), Tracking SDG 7 (Jun 2026: 655M electricity / 2.0B cooking deficits; $38B/yr gap), ILO / BMJ (Oct 2026: $1.09T heat income loss; 639B hours), and IRENA/ILO (Jan 2026: 16.6M jobs; 32% women).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="hd" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-k="25" data-c="25" data-w="32">2026 Business-as-Usual</button>
+    <button type="button" class="pbtn" data-k="65" data-c="60" data-w="38">SDG 7 Push ($38B/yr)</button>
+    <button type="button" class="pbtn" data-k="90" data-c="85" data-w="48">Full Clean Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-k">Clean Cooking &amp; eCooking Deficit Closed</label>
+          <span class="sl-val" id="hd-k-v">65%</span>
+        </div>
+        <input type="range" id="hd-k" min="10" max="95" step="5" value="65" />
+        <div class="sl-hint">Share of the 2.0B polluting-cooking deficit transitioned to electric, LPG, or WHO-clean stoves.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-c">Solar Access &amp; Sustainable Cooling Coverage</label>
+          <span class="sl-val" id="hd-c-v">60%</span>
+        </div>
+        <input type="range" id="hd-c" min="10" max="95" step="5" value="60" />
+        <div class="sl-hint">Expansion of reliable solar power, clinic/food cold chains, and workplace/home passive &amp; efficient cooling.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-w">Women’s Share in Clean Energy Workforce</label>
+          <span class="sl-val" id="hd-w-v">38%</span>
+        </div>
+        <input type="range" id="hd-w" min="24" max="50" step="2" value="38" />
+        <div class="sl-hint">Baseline is 32% overall (28% STEM, 22% vocational, 19% leadership per IRENA/ILO 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Premature Deaths Averted</div>
+        <div class="out-v good" id="hd-d">2.84M / yr</div>
+        <div class="out-n">From reduced household &amp; ambient PM2.5 exposure</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Healthy Life-Years Saved</div>
+        <div class="out-v good" id="hd-daly">61.8M DALYs</div>
+        <div class="out-n">Annual household-pollution DALYs avoided</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Heat-Protected Worker Income</div>
+        <div class="out-v good" id="hd-inc">$445B / yr</div>
+        <div class="out-n" id="hd-hrs">~261B working hours protected annually</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Household Living-Standard Lift</div>
+        <div class="out-v" id="hd-lift">+21.4%</div>
+        <div class="out-n">Combined time-poverty, health &amp; earnings dividend</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slK = document.getElementById('hd-k') as HTMLInputElement | null;
+    const slC = document.getElementById('hd-c') as HTMLInputElement | null;
+    const slW = document.getElementById('hd-w') as HTMLInputElement | null;
+    if (!slK || !slC || !slW) return;
+
+    const update = () => {
+      const k = parseFloat(slK.value);
+      const c = parseFloat(slC.value);
+      const w = parseFloat(slW.value);
+
+      document.getElementById('hd-k-v')!.textContent = `${k.toFixed(0)}%`;
+      document.getElementById('hd-c-v')!.textContent = `${c.toFixed(0)}%`;
+      document.getElementById('hd-w-v')!.textContent = `${w.toFixed(0)}%`;
+
+      // Premature deaths averted (M/yr): up to ~2.9M household + ~2.4M ambient clean-power/transport share
+      const deathsAverted = (k / 100) * 2.65 + (c / 100) * 1.85;
+      // DALYs saved (M/yr) from household air pollution (baseline 95M DALYs)
+      const dalys = (k / 100) * 90.0;
+      // Heat-protected worker income ($B/yr) out of $1,090B annual heat-stress income loss
+      const heatShield = (c / 100) * 0.68;
+      const incomeProtected = 1090 * heatShield;
+      const hoursProtected = 639 * heatShield;
+
+      // Household living-standard lift (%) from time reclaimed, medical/fuel savings, cooling & inclusive earnings
+      const genderBonus = Math.max(0, w - 32) * 0.28;
+      const lift = (k / 100) * 15.5 + (c / 100) * 16.0 + genderBonus;
+
+      const dEl = document.getElementById('hd-d')!;
+      dEl.textContent = `${deathsAverted.toFixed(2)}M / yr`;
+      dEl.className = 'out-v ' + (deathsAverted >= 2.5 ? 'good' : deathsAverted < 1.3 ? 'warn' : '');
+
+      const dalyEl = document.getElementById('hd-daly')!;
+      dalyEl.textContent = `${dalys.toFixed(1)}M DALYs`;
+      dalyEl.className = 'out-v ' + (dalys >= 55 ? 'good' : dalys < 25 ? 'warn' : '');
+
+      const incEl = document.getElementById('hd-inc')!;
+      incEl.textContent = `$${Math.round(incomeProtected).toLocaleString()}B / yr`;
+      incEl.className = 'out-v ' + (incomeProtected >= 400 ? 'good' : incomeProtected < 200 ? 'warn' : '');
+      document.getElementById('hd-hrs')!.textContent = `~${Math.round(hoursProtected)}B working hours protected annually`;
+
+      const lEl = document.getElementById('hd-lift')!;
+      lEl.textContent = `+${lift.toFixed(1)}%`;
+      lEl.className = 'out-v ' + (lift >= 22 ? 'good' : lift < 11 ? 'warn' : '');
+    };
+
+    [slK, slC, slW].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="hd"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slK.value = b.dataset.k ?? '65';
+        slC.value = b.dataset.c ?? '60';
+        slW.value = b.dataset.w ?? '38';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
