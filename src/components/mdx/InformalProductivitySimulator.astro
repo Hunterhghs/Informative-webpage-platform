@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Informal Sector Productivity.
+ * Models raising informal-to-formal firm productivity (from 25% World Bank WP 8945
+ * baseline), expanding MSME cash-flow credit access (against $4T IFC 2026 finance gap),
+ * voluntary formalization (Brazil MEI fiscal cost model), and closing the 15.2% gender gap.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Informal Sector Productivity Simulator',
+  title = 'Upgrading Frontier: Simplified Fiscal Entry × Digital Cash-Flow Credit × Productive Assets & Security',
+  subtitle = 'Test how lowering formalization tax burdens (Brazil MEI model), pairing digital payments with cash-flow credit, and expanding access to tools, vehicles, and market security lift micro-enterprise productivity.',
+  source = 'Calibration: Anchored to ILO Employment & Social Trends 2026 (2.1B informal workers; ~58% global share), World Bank WP 8945 (informal firms at 25% of formal productivity), World Bank Gender Informality Study (15.2% gender gap), and IFC MSME Finance Gap 2026 ($4.0T gap; $0.5T women-owned).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="isp" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-tax="20" data-cred="25" data-ast="20">Punitive Crackdown / Cash Trap</button>
+    <button type="button" class="pbtn" data-tax="65" data-cred="65" data-ast="55">MEI Fiscal Reform + Digital Rails</button>
+    <button type="button" class="pbtn" data-tax="90" data-cred="90" data-ast="85">Productive Formalization Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="isp-tax">Simplified Tax &amp; Low-Cost Registration (MEI)</label>
+          <span class="sl-val" id="isp-tax-v">65%</span>
+        </div>
+        <input type="range" id="isp-tax" min="15" max="95" step="1" value="65" />
+        <div class="sl-hint">Presumptive micro-tax + low social-security contribution reduces formalization cost (Brazil MEI evidence).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="isp-cred">Digital Payments &amp; Cash-Flow MSME Credit</label>
+          <span class="sl-val" id="isp-cred-v">65%</span>
+        </div>
+        <input type="range" id="isp-cred" min="15" max="95" step="1" value="65" />
+        <div class="sl-hint">Verifiable digital turnover replaces physical collateral, addressing the $4T EMDE MSME finance gap.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="isp-ast">Tools, Vehicles, Skills &amp; Market Security</label>
+          <span class="sl-val" id="isp-ast-v">55%</span>
+        </div>
+        <input type="range" id="isp-ast" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Closing physical-asset, experience, and security deficits boosts output and narrows the 15.2% gender gap.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Relative Firm Productivity</div>
+        <div class="out-v good" id="isp-prod">47%</div>
+        <div class="out-n">% of formal peer (vs. 25% baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cash-Flow Credit Access</div>
+        <div class="out-v good" id="isp-msme">52%</div>
+        <div class="out-n">Micro-firms qualifying via digital turnover</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Voluntary Formalization Rate</div>
+        <div class="out-v good" id="isp-form">49%</div>
+        <div class="out-n">Micro-enterprises registering cleanly</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Gender Gap Closed</div>
+        <div class="out-v good" id="isp-gen">61%</div>
+        <div class="out-n">Share of 15.2% gender productivity gap closed</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slTax = document.getElementById('isp-tax') as HTMLInputElement | null;
+    const slCred = document.getElementById('isp-cred') as HTMLInputElement | null;
+    const slAst = document.getElementById('isp-ast') as HTMLInputElement | null;
+    if (!slTax || !slCred || !slAst) return;
+
+    const update = () => {
+      const tax = parseFloat(slTax.value);
+      const cred = parseFloat(slCred.value);
+      const ast = parseFloat(slAst.value);
+
+      document.getElementById('isp-tax-v')!.textContent = `${tax.toFixed(0)}%`;
+      document.getElementById('isp-cred-v')!.textContent = `${cred.toFixed(0)}%`;
+      document.getElementById('isp-ast-v')!.textContent = `${ast.toFixed(0)}%`;
+
+      const nt = (tax - 15) / 80;
+      const nc = (cred - 15) / 80;
+      const na = (ast - 15) / 80;
+
+      // Informal-to-formal firm productivity ratio (25% baseline up toward 70%)
+      const prod = Math.min(70, Math.max(25, Math.round(25 + na * 21 + nc * 15 + nt * 9)));
+
+      // Micro-firms qualifying for cash-flow MSME credit (%)
+      const msme = Math.min(82, Math.max(12, Math.round(12 + nc * 46 + nt * 14 + na * 10)));
+
+      // Voluntary formalization rate (%)
+      const form = Math.min(78, Math.max(16, Math.round(16 + nt * 36 + nc * 18 + na * 8)));
+
+      // Share of 15.2% gender productivity gap closed (%)
+      const gen = Math.min(92, Math.max(14, Math.round(14 + na * 38 + nc * 22 + nt * 18)));
+
+      const pEl = document.getElementById('isp-prod')!;
+      pEl.textContent = `${prod}%`;
+      pEl.className = 'out-v ' + (prod >= 45 ? 'good' : prod < 32 ? 'warn' : '');
+
+      const mEl = document.getElementById('isp-msme')!;
+      mEl.textContent = `${msme}%`;
+      mEl.className = 'out-v ' + (msme >= 50 ? 'good' : mEl.textContent === '12%' || msme < 25 ? 'warn' : '');
+
+      const fEl = document.getElementById('isp-form')!;
+      fEl.textContent = `${form}%`;
+      fEl.className = 'out-v ' + (form >= 48 ? 'good' : form < 28 ? 'warn' : '');
+
+      const gEl = document.getElementById('isp-gen')!;
+      gEl.textContent = `${gen}%`;
+      gEl.className = 'out-v ' + (gen >= 58 ? 'good' : gen < 28 ? 'warn' : '');
+    };
+
+    [slTax, slCred, slAst].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="isp"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slTax.value = b.dataset.tax ?? '65';
+        slCred.value = b.dataset.cred ?? '65';
+        slAst.value = b.dataset.ast ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
