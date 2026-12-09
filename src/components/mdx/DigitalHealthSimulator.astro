@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Digital Health and Telemedicine.
+ * Models health system cost savings (up to 15% World Bank Digital-in-Health benchmark),
+ * effective clinician capacity multiplier across the 11.1M WHO 2030 worker gap,
+ * avoidable ED/travel reductions, and women/rural inclusion via assisted spokes.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital Health & Telemedicine Simulator',
+  title = 'Digital-in-Health Frontier: Assisted Telemedicine Spokes × Interoperable EHRs × AI Clinical Triage',
+  subtitle = 'Test how connecting rural primary-care clinics via provider-assisted telemedicine, interoperable health records, and AI clinical decision support stretches scarce physicians and lowers health system costs.',
+  source = 'Calibration: Anchored to WHO Health Workforce 2026 (11.1M projected shortfall by 2030; 15% global GDP cost of poor health), World Bank Digital-in-Health (up to 15% health cost savings), and India eSanjeevani (500M+ teleconsultations; 57.14% women; >93% provider-assisted clinic spokes).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dhl" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-sp="20" data-ehr="20" data-ai="15">Fragmented Paper Silos</button>
+    <button type="button" class="pbtn" data-sp="65" data-ehr="55" data-ai="45">Hub-and-Spoke Public Telehealth</button>
+    <button type="button" class="pbtn" data-sp="90" data-ehr="88" data-ai="80">Digital-in-Health Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dhl-sp">Provider-Assisted Telemedicine Spokes</label>
+          <span class="sl-val" id="dhl-sp-v">65%</span>
+        </div>
+        <input type="range" id="dhl-sp" min="15" max="95" step="1" value="65" />
+        <div class="sl-hint">eSanjeevani-style clinic spokes (&gt;93% assisted) bypass household smartphone &amp; literacy barriers.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dhl-ehr">Interoperable EHR, e-Pharmacy &amp; Claims</label>
+          <span class="sl-val" id="dhl-ehr-v">55%</span>
+        </div>
+        <input type="range" id="dhl-ehr" min="15" max="95" step="1" value="55" />
+        <div class="sl-hint">Shared digital health rails cut duplicate diagnostics, administrative waste, and claims fraud.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dhl-ai">AI Clinical Decision Support &amp; Triage</label>
+          <span class="sl-val" id="dhl-ai-v">45%</span>
+        </div>
+        <input type="range" id="dhl-ai" min="10" max="90" step="5" value="45" />
+        <div class="sl-hint">AI intake, antibiotic stewardship, and emergency routing raise frontline worker diagnostic accuracy.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Health System Cost Savings</div>
+        <div class="out-v good" id="dhl-sav">8.9%</div>
+        <div class="out-n">Toward World Bank 15% efficiency ceiling</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clinician Capacity Multiplier</div>
+        <div class="out-v good" id="dhl-cap">1.72x</div>
+        <div class="out-n">Stretches doctors across 11.1M worker gap</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Avoidable ED &amp; Travel Drop</div>
+        <div class="out-v good" id="dhl-ed">-38%</div>
+        <div class="out-n">Fewer unnecessary ER visits &amp; rural trips</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Women &amp; Rural Access Share</div>
+        <div class="out-v good" id="dhl-wom">53%</div>
+        <div class="out-n">Anchored to eSanjeevani 57.1% female share</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slSp = document.getElementById('dhl-sp') as HTMLInputElement | null;
+    const slEhr = document.getElementById('dhl-ehr') as HTMLInputElement | null;
+    const slAi = document.getElementById('dhl-ai') as HTMLInputElement | null;
+    if (!slSp || !slEhr || !slAi) return;
+
+    const update = () => {
+      const sp = parseFloat(slSp.value);
+      const ehr = parseFloat(slEhr.value);
+      const ai = parseFloat(slAi.value);
+
+      document.getElementById('dhl-sp-v')!.textContent = `${sp.toFixed(0)}%`;
+      document.getElementById('dhl-ehr-v')!.textContent = `${ehr.toFixed(0)}%`;
+      document.getElementById('dhl-ai-v')!.textContent = `${ai.toFixed(0)}%`;
+
+      const ns = (sp - 15) / 80;
+      const ne = (ehr - 15) / 80;
+      const na = (ai - 10) / 80;
+
+      // Health system cost savings (%) toward 15% World Bank Digital-in-Health benchmark
+      const sav = Math.min(15.2, Math.max(2.0, 2.0 + ne * 6.5 + ns * 3.8 + na * 2.9));
+
+      // Effective clinician capacity multiplier
+      const cap = Math.min(2.45, Math.max(1.08, 1.08 + ns * 0.65 + na * 0.45 + ne * 0.27));
+
+      // Avoidable ED & rural travel reduction (%)
+      const ed = Math.min(58, Math.max(10, Math.round(10 + ns * 24 + na * 14 + ne * 10)));
+
+      // Women & rural outpatient inclusion share (%) anchored to eSanjeevani 57.14%
+      const wom = Math.min(59, Math.max(36, Math.round(36 + ns * 18 + ne * 3 + na * 2)));
+
+      const sEl = document.getElementById('dhl-sav')!;
+      sEl.textContent = `${sav.toFixed(1)}%`;
+      sEl.className = 'out-v ' + (sav >= 9.0 ? 'good' : sav < 4.5 ? 'warn' : '');
+
+      const cEl = document.getElementById('dhl-cap')!;
+      cEl.textContent = `${cap.toFixed(2)}x`;
+      cEl.className = 'out-v ' + (cap >= 1.7 ? 'good' : cap < 1.25 ? 'warn' : '');
+
+      const eEl = document.getElementById('dhl-ed')!;
+      eEl.textContent = `-${ed}%`;
+      eEl.className = 'out-v ' + (ed >= 35 ? 'good' : ed < 18 ? 'warn' : '');
+
+      const wEl = document.getElementById('dhl-wom')!;
+      wEl.textContent = `${wom}%`;
+      wEl.className = 'out-v ' + (wom >= 50 ? 'good' : wom < 42 ? 'warn' : '');
+    };
+
+    [slSp, slEhr, slAi].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dhl"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slSp.value = b.dataset.sp ?? '65';
+        slEhr.value = b.dataset.ehr ?? '55';
+        slAi.value = b.dataset.ai ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
