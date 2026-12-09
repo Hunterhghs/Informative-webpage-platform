@@ -1,0 +1,282 @@
+---
+/**
+ * Interactive Economist Simulator: Global Energy Access and Economic Development.
+ * Models Modern Energy Minimum (1,000 kWh) attainment, SME/agricultural productive
+ * output lift, utility commercial loss reduction, and private capital crowd-in across
+ * per-capita kWh target, productive load share, and utility/compact reform quality.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Modern Energy Minimum & Productive-Use Simulator',
+  title = 'Energy-Development Frontier: kWh per Capita × Productive Load Share × Utility Reform',
+  subtitle = 'Test how moving beyond basic household lighting toward the 1,000 kWh Modern Energy Minimum—paired with productive non-household loads and National Energy Compacts—lifts SME output and private capital mobilization.',
+  source = 'Calibration: Anchored to Energy for Growth Hub / Rockefeller Foundation Modern Energy Minimum (1,000 kWh = 250 home + 750 productive; SSA avg ~180 kWh), Tracking SDG 7 (Jun 2026: 655M unserved), IEA WEO ACCESS ($27B/yr), and World Bank/AfDB Mission 300 (50M+ connected by Jun 2026; Guinea loss reform 40% → 20%).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ea" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-k="100" data-p="25" data-r="35">Basic Lighting (100 kWh)</button>
+    <button type="button" class="pbtn" data-k="450" data-p="55" data-r="60">Mission 300 Transition (450 kWh)</button>
+    <button type="button" class="pbtn" data-k="1000" data-p="75" data-r="85">Modern Energy Minimum (1,000 kWh)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ea-k">Per-Capita Electricity Target (kWh / yr)</label>
+          <span class="sl-val" id="ea-k-v">450 kWh</span>
+        </div>
+        <input type="range" id="ea-k" min="100" max="1500" step="50" value="450" />
+        <div class="sl-hint">SDG7 urban basic = 100 kWh; Sub-Saharan Africa avg ≈ 180 kWh; Modern Energy Minimum = 1,000 kWh.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ea-p">Productive Non-Household Load Share</label>
+          <span class="sl-val" id="ea-p-v">55%</span>
+        </div>
+        <input type="range" id="ea-p" min="20" max="80" step="5" value="55" />
+        <div class="sl-hint">Share powering irrigation, cold chains, mills, clinics &amp; SMEs (MEM benchmark = 75% non-household).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ea-r">Utility Reform &amp; National Compact Quality</label>
+          <span class="sl-val" id="ea-r-v">60 / 100</span>
+        </div>
+        <input type="range" id="ea-r" min="20" max="95" step="5" value="60" />
+        <div class="sl-hint">Pre-paid metering, cost-reflective tariffs, cross-border power pools, and IFC/MIGA de-risking.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Modern Energy Minimum (MEM)</div>
+        <div class="out-v" id="ea-mem">45%</div>
+        <div class="out-n">Attainment vs. 1,000 kWh/capita/yr threshold</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">SME &amp; Agro Output Lift</div>
+        <div class="out-v good" id="ea-out">+24%</div>
+        <div class="out-n">Productive value-added gain from reliable power</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Utility Commercial Losses</div>
+        <div class="out-v" id="ea-loss">24%</div>
+        <div class="out-n">Down from ~40% un-reformed baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Private Capital Crowd-In</div>
+        <div class="out-v good" id="ea-crowd">2.4×</div>
+        <div class="out-n">Private investment mobilized per $1 concessional</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slK = document.getElementById('ea-k') as HTMLInputElement | null;
+    const slP = document.getElementById('ea-p') as HTMLInputElement | null;
+    const slR = document.getElementById('ea-r') as HTMLInputElement | null;
+    if (!slK || !slP || !slR) return;
+
+    const update = () => {
+      const k = parseFloat(slK.value);
+      const p = parseFloat(slP.value);
+      const r = parseFloat(slR.value);
+
+      document.getElementById('ea-k-v')!.textContent = `${k.toFixed(0)} kWh`;
+      document.getElementById('ea-p-v')!.textContent = `${p.toFixed(0)}%`;
+      document.getElementById('ea-r-v')!.textContent = `${r.toFixed(0)} / 100`;
+
+      const memPct = Math.round((k / 1000) * 100);
+      const productiveKwh = k * (p / 100);
+
+      // Productive output lift scales nonlinearly with non-household kWh and reliability (reform)
+      const outLift = Math.min(85, Math.max(4, Math.round(Math.pow(productiveKwh / 18, 0.72) * (0.62 + (r / 100) * 0.55))));
+
+      // Utility commercial/technical loss rate falls from ~44% down toward ~10% with reform & pre-paid metering
+      const loss = Math.min(44, Math.max(10, Math.round(46 - r * 0.36)));
+
+      // Private capital crowd-in ratio per $1 concessional MDB finance
+      const crowd = Math.min(4.8, Math.max(0.6, 0.45 + (r / 100) * 2.75 + (p / 100) * 1.15));
+
+      const mEl = document.getElementById('ea-mem')!;
+      mEl.textContent = `${memPct}%`;
+      mEl.className = 'out-v ' + (memPct >= 100 ? 'good' : memPct < 30 ? 'warn' : '');
+
+      const oEl = document.getElementById('ea-out')!;
+      oEl.textContent = `+${outLift}%`;
+      oEl.className = 'out-v ' + (outLift >= 35 ? 'good' : outLift < 15 ? 'warn' : '');
+
+      const lEl = document.getElementById('ea-loss')!;
+      lEl.textContent = `${loss}%`;
+      lEl.className = 'out-v ' + (loss <= 18 ? 'good' : loss >= 32 ? 'warn' : '');
+
+      const cEl = document.getElementById('ea-crowd')!;
+      cEl.textContent = `${crowd.toFixed(1)}×`;
+      cEl.className = 'out-v ' + (crowd >= 2.8 ? 'good' : crowd < 1.4 ? 'warn' : '');
+    };
+
+    [slK, slP, slR].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ea"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slK.value = b.dataset.k ?? '450';
+        slP.value = b.dataset.p ?? '55';
+        slR.value = b.dataset.r ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
