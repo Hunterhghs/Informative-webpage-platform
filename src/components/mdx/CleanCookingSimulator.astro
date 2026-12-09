@@ -1,0 +1,282 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Cooking and Human Development.
+ * Models indoor PM2.5 health risk reduction, daily household time freed,
+ * annual household welfare gain, and residential CO2 reduction across exclusive
+ * clean-stove usage (non-stacking), refill/PAYGo financing, and eCooking readiness.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Cooking Transition & Exclusive-Use Simulator',
+  title = 'Clean Kitchen Frontier: Exclusive Usage × Refill/PAYGo Finance × eCooking Readiness',
+  subtitle = 'Test how eliminating fuel stacking, lowering ongoing fuel/refill costs, and expanding electric cooking (induction & EPCs) determine health risk reduction, women’s time savings, and household welfare gains.',
+  source = 'Calibration: Anchored to WHO Household Air Pollution Fact Sheet (Dec 2025: 2.9M deaths, 95M DALYs), IEA Clean Cooking in Africa 2026 (2.0B unserved, 4 hrs/day fuel/cooking, 1.2 Gt CO2-eq, $4B/yr Africa need), World Bank ESMAP ($2.4T/yr cost of inaction), and H Heuristics Digital Report 2026-54.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-x="25" data-f="25" data-e="20">Stove Handout Only (High Stacking)</button>
+    <button type="button" class="pbtn" data-x="55" data-f="55" data-e="45">2026 Transition Baseline</button>
+    <button type="button" class="pbtn" data-x="90" data-f="85" data-e="80">Exclusive Clean Kitchen (2040)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-x">Exclusive Clean-Stove Usage (Non-Stacking)</label>
+          <span class="sl-val" id="cc-x-v">55%</span>
+        </div>
+        <input type="range" id="cc-x" min="20" max="95" step="5" value="55" />
+        <div class="sl-hint">Share of daily meals cooked exclusively on clean fuels; fuel stacking keeps indoor PM2.5 dangerously high.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-f">Refill Support, PAYGo &amp; Results-Based Finance</label>
+          <span class="sl-val" id="cc-f-v">55 / 100</span>
+        </div>
+        <input type="range" id="cc-f" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Targeted LPG refill subsidies, PAYGo smart meters, and carbon-credit finance preventing relapse during shocks.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-e">Grid / Mini-Grid eCooking Readiness</label>
+          <span class="sl-val" id="cc-e-v">45%</span>
+        </div>
+        <input type="range" id="cc-e" min="15" max="90" step="5" value="45" />
+        <div class="sl-hint">Reliable power + affordable induction hobs &amp; electric pressure cookers closing the eCooking gap.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Indoor Health Risk Cut</div>
+        <div class="out-v" id="cc-hp">-46%</div>
+        <div class="out-n">Nonlinear PM2.5 mortality &amp; DALY reduction</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Daily Time Reclaimed</div>
+        <div class="out-v good" id="cc-tm">+1.3 hrs/day</div>
+        <div class="out-n">Freed from 4-hr fuel-collection &amp; cooking burden</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Household Welfare</div>
+        <div class="out-v good" id="cc-wf">+$520 / yr</div>
+        <div class="out-n">Combined health, time &amp; avoided fuel-cost dividend</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cooking Emissions Cut</div>
+        <div class="out-v" id="cc-co2">-48%</div>
+        <div class="out-n">Share of 1.2 Gt CO2-eq &amp; black carbon abated</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slX = document.getElementById('cc-x') as HTMLInputElement | null;
+    const slF = document.getElementById('cc-f') as HTMLInputElement | null;
+    const slE = document.getElementById('cc-e') as HTMLInputElement | null;
+    if (!slX || !slF || !slE) return;
+
+    const update = () => {
+      const x = parseFloat(slX.value);
+      const f = parseFloat(slF.value);
+      const e = parseFloat(slE.value);
+
+      document.getElementById('cc-x-v')!.textContent = `${x.toFixed(0)}%`;
+      document.getElementById('cc-f-v')!.textContent = `${f.toFixed(0)} / 100`;
+      document.getElementById('cc-e-v')!.textContent = `${e.toFixed(0)}%`;
+
+      // WHO exposure-response is strongly nonlinear: true health gains accelerate near exclusive use (>80%)
+      const healthCut = Math.min(92, Math.max(8, Math.round(Math.pow(x / 100, 1.45) * 86 + (e / 100) * 10)));
+
+      // Daily time reclaimed (IEA WEO ACCESS cuts ~1.9 to 2.2 hrs/day from 3.7–4.0 hr baseline)
+      const timeFreed = Math.min(2.3, Math.max(0.3, (x / 100) * 1.55 + (e / 100) * 0.45 + (f / 100) * 0.25));
+
+      // Annual household welfare gain ($) from ESMAP $2.4T / ~2.8B baseline (~$850/yr full potential)
+      const welfare = Math.round(140 + (healthCut / 100) * 440 + (timeFreed / 2.3) * 280 + (f / 100) * 110);
+
+      // Emissions & black carbon abated (%)
+      const co2Cut = Math.min(88, Math.max(12, Math.round(x * 0.68 + e * 0.22 + f * 0.08)));
+
+      const hEl = document.getElementById('cc-hp')!;
+      hEl.textContent = `-${healthCut}%`;
+      hEl.className = 'out-v ' + (healthCut >= 68 ? 'good' : healthCut < 30 ? 'warn' : '');
+
+      const tEl = document.getElementById('cc-tm')!;
+      tEl.textContent = `+${timeFreed.toFixed(1)} hrs/day`;
+      tEl.className = 'out-v ' + (timeFreed >= 1.6 ? 'good' : timeFreed < 0.8 ? 'warn' : '');
+
+      const wEl = document.getElementById('cc-wf')!;
+      wEl.textContent = `+$${welfare} / yr`;
+      wEl.className = 'out-v ' + (welfare >= 680 ? 'good' : welfare < 350 ? 'warn' : '');
+
+      const cEl = document.getElementById('cc-co2')!;
+      cEl.textContent = `-${co2Cut}%`;
+      cEl.className = 'out-v ' + (co2Cut >= 65 ? 'good' : co2Cut < 30 ? 'warn' : '');
+    };
+
+    [slX, slF, slE].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slX.value = b.dataset.x ?? '55';
+        slF.value = b.dataset.f ?? '55';
+        slE.value = b.dataset.e ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
