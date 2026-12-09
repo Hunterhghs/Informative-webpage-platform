@@ -1,0 +1,284 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Technology Absorption.
+ * Models intensive utilization rate, TFP return multiplier (1x–7.5x spread),
+ * 5-year asset uptime lift (up to 2.0x), and 5-year value multiplier (+47–51%)
+ * across management quality, local adaptation, and B-READY infrastructure.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Seven-Dimension Technology Absorption Simulator',
+  title = 'Access-to-Productivity Frontier: Management Quality × Local Adaptation × Enabling Environment',
+  subtitle = 'Simulate how managerial practices, local engineering adaptation, and competitive B-READY infrastructure convert raw technology access into intensive utilization and multiplicative TFP gains.',
+  source = 'Calibration: Anchored to H Heuristics Technology Absorption Economics (Dec 2026: 7.5× TFP spread, 54 pp intensive lag, 2× adaptation uptime lift, 8.9× LIC SME dispersion, +47%–51% 5-yr multiplier), World Bank FAT Survey & B-READY 2025, and OECD Frontier Firms / UK 2026 Survey.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ta" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-m="20" data-l="20" data-c="25">Raw Tech Import</button>
+    <button type="button" class="pbtn" data-m="55" data-l="50" data-c="55">Partial SME Integration</button>
+    <button type="button" class="pbtn" data-m="90" data-l="88" data-c="85">Full 7-Dimension Absorption</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ta-m">Management &amp; Worker Incentive Quality</label>
+          <span class="sl-val" id="ta-m-v">55 / 100</span>
+        </div>
+        <input type="range" id="ta-m" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Structured KPIs, formal worker incentives, and managerial commitment to workflow redesign.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ta-l">Local Engineering Adaptation &amp; O&amp;M</label>
+          <span class="sl-val" id="ta-l-v">50 / 100</span>
+        </div>
+        <input type="range" id="ta-l" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Tailoring imported tech to local grids, climate, language, and certified technician maintenance networks.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ta-c">B-READY Utilities, Credit &amp; Competition</label>
+          <span class="sl-val" id="ta-c-v">55 / 100</span>
+        </div>
+        <input type="range" id="ta-c" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Reliable electricity/broadband, SME working-capital access, and competitive market reallocation.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Intensive Utilization Rate</div>
+        <div class="out-v" id="ta-int">58%</div>
+        <div class="out-n" id="ta-lag">42 pp gap from full frontier use</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">TFP Return Multiplier</div>
+        <div class="out-v good" id="ta-tfp">3.9×</div>
+        <div class="out-n">On identical hardware (1.0× to 7.5× spread)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">5-Year Asset Uptime Lift</div>
+        <div class="out-v good" id="ta-up">1.52×</div>
+        <div class="out-n">Reliability gain vs. unadapted raw import</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">5-Year Value Multiplier</div>
+        <div class="out-v good" id="ta-val">+29%</div>
+        <div class="out-n">Cumulative output lift (up to +51% frontier)</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slM = document.getElementById('ta-m') as HTMLInputElement | null;
+    const slL = document.getElementById('ta-l') as HTMLInputElement | null;
+    const slC = document.getElementById('ta-c') as HTMLInputElement | null;
+    if (!slM || !slL || !slC) return;
+
+    const update = () => {
+      const m = parseFloat(slM.value);
+      const l = parseFloat(slL.value);
+      const c = parseFloat(slC.value);
+
+      document.getElementById('ta-m-v')!.textContent = `${m.toFixed(0)} / 100`;
+      document.getElementById('ta-l-v')!.textContent = `${l.toFixed(0)} / 100`;
+      document.getElementById('ta-c-v')!.textContent = `${c.toFixed(0)} / 100`;
+
+      // Intensive utilization rate (%): rises from ~28% (raw import) to ~92% (full absorption)
+      const intensive = Math.min(96, Math.round(14 + m * 0.36 + l * 0.28 + c * 0.22));
+      const lag = Math.max(0, 100 - intensive);
+
+      // TFP return multiplier across identical technology (1.0x at bottom quartile to 7.5x at top)
+      const tfpMult = 1.0 + Math.pow((m * 0.5 + l * 0.25 + c * 0.25) / 92, 1.35) * 6.5;
+
+      // 5-year uptime lift from local adaptation & reliable utilities (1.0x to 2.05x)
+      const uptime = 1.0 + ((l * 0.65 + c * 0.35) / 95) * 1.05;
+
+      // 5-year value multiplier (+5% to +51%)
+      const valLift = Math.round(4 + Math.pow((m * 0.35 + l * 0.35 + c * 0.3) / 90, 1.1) * 47);
+
+      const intEl = document.getElementById('ta-int')!;
+      intEl.textContent = `${intensive}%`;
+      intEl.className = 'out-v ' + (intensive >= 75 ? 'good' : intensive < 42 ? 'warn' : '');
+      document.getElementById('ta-lag')!.textContent = `${lag} pp gap from full frontier use`;
+
+      const tfpEl = document.getElementById('ta-tfp')!;
+      tfpEl.textContent = `${Math.min(7.5, tfpMult).toFixed(1)}×`;
+      tfpEl.className = 'out-v ' + (tfpMult >= 4.5 ? 'good' : tfpMult < 2.2 ? 'warn' : '');
+
+      const upEl = document.getElementById('ta-up')!;
+      upEl.textContent = `${Math.min(2.05, uptime).toFixed(2)}×`;
+      upEl.className = 'out-v ' + (uptime >= 1.65 ? 'good' : uptime < 1.25 ? 'warn' : '');
+
+      const valEl = document.getElementById('ta-val')!;
+      valEl.textContent = `+${Math.min(51, valLift)}%`;
+      valEl.className = 'out-v ' + (valLift >= 35 ? 'good' : valLift < 15 ? 'warn' : '');
+    };
+
+    [slM, slL, slC].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ta"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slM.value = b.dataset.m ?? '55';
+        slL.value = b.dataset.l ?? '50';
+        slC.value = b.dataset.c ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
