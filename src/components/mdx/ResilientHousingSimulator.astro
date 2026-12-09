@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Affordable Climate-Resilient Housing.
+ * Models the resilience benefit-cost ratio ($4:$1 World Bank benchmark), green mortgage
+ * default reduction (-32% IFC 2025), household utility & disaster-repair savings,
+ * and incremental upfront construction cost (+2% to +5%).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Climate-Resilient Housing Simulator',
+  title = 'Resilient Housing Frontier: Retrofits & Codes × Green Micro-Finance × Tenure Upgrading',
+  subtitle = 'Test how pairing low-cost structural retrofits and cool roofs with IFC EDGE-style green mortgages and secure tenure transforms hazard losses, bank default risk, and household budgets.',
+  source = 'Calibration: Anchored to World Bank Lifelines / WP 8896 ($4:$1 resilience BCR; ~3% incremental cost), IFC Sustainable Buildings Finance Reference Guide (2025: -32% default rate for green borrowers; $1.5T opportunity), and UN-Habitat World Cities Report 2026 (3.4B housing inadequacy; 1.16B in slums).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ach" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-ret="25" data-fin="20" data-ten="25">Informal Hazard Exposure</button>
+    <button type="button" class="pbtn" data-ret="60" data-fin="55" data-ten="60">In-Situ Upgrading + EDGE Finance</button>
+    <button type="button" class="pbtn" data-ret="90" data-fin="85" data-ten="90">Climate-Resilient Housing Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ach-ret">Incremental Retrofits, Cool Roofs &amp; Codes</label>
+          <span class="sl-val" id="ach-ret-v">60%</span>
+        </div>
+        <input type="range" id="ach-ret" min="20" max="95" step="1" value="60" />
+        <div class="sl-hint">Elevated plinths, cyclone straps, cool roofs, and cement-bamboo frames cut heat &amp; flood losses.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ach-fin">Green Mortgages &amp; Incremental Micro-Finance</label>
+          <span class="sl-val" id="ach-fin-v">55%</span>
+        </div>
+        <input type="range" id="ach-fin" min="15" max="95" step="1" value="55" />
+        <div class="sl-hint">EDGE-certified developer lines and self-built home loans lower borrower default rates by 32% (IFC 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ach-ten">Tenure Security &amp; Risk-Informed Upgrading</label>
+          <span class="sl-val" id="ach-ten-v">60%</span>
+        </div>
+        <input type="range" id="ach-ten" min="20" max="95" step="5" value="60" />
+        <div class="sl-hint">Legal tenure unlocks household self-investment and municipal drainage/drain-clearing in informal settlements.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Resilience Benefit-Cost Ratio</div>
+        <div class="out-v good" id="ach-bcr">3.4 : 1</div>
+        <div class="out-n">Avoided loss vs. capex (World Bank $4:$1 benchmark)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Borrower Default Reduction</div>
+        <div class="out-v good" id="ach-def">-21%</div>
+        <div class="out-n">Toward IFC -32% green-mortgage benchmark</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Utility &amp; Repair Savings</div>
+        <div class="out-v good" id="ach-sav">24%</div>
+        <div class="out-n">Cut in low-income energy &amp; post-storm outlays</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Upfront Capex Premium</div>
+        <div class="out-v" id="ach-cap">+3.1%</div>
+        <div class="out-n">Incremental cost via early-stage green design</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slRet = document.getElementById('ach-ret') as HTMLInputElement | null;
+    const slFin = document.getElementById('ach-fin') as HTMLInputElement | null;
+    const slTen = document.getElementById('ach-ten') as HTMLInputElement | null;
+    if (!slRet || !slFin || !slTen) return;
+
+    const update = () => {
+      const ret = parseFloat(slRet.value);
+      const fin = parseFloat(slFin.value);
+      const ten = parseFloat(slTen.value);
+
+      document.getElementById('ach-ret-v')!.textContent = `${ret.toFixed(0)}%`;
+      document.getElementById('ach-fin-v')!.textContent = `${fin.toFixed(0)}%`;
+      document.getElementById('ach-ten-v')!.textContent = `${ten.toFixed(0)}%`;
+
+      const nr = (ret - 20) / 75;
+      const nf = (fin - 15) / 80;
+      const nt = (ten - 20) / 75;
+
+      // Resilience BCR anchored to World Bank $4:$1 median
+      const bcr = Math.min(4.8, Math.max(1.4, 1.4 + nr * 1.8 + nt * 1.1 + nf * 0.5));
+
+      // Borrower default rate reduction (%) anchored to IFC 32%
+      const def = Math.min(34, Math.max(5, Math.round(5 + nf * 19 + nr * 5 + nt * 5)));
+
+      // Utility & disaster-repair household savings (%)
+      const sav = Math.min(38, Math.max(7, Math.round(7 + nr * 17 + nt * 8 + nf * 6)));
+
+      // Incremental upfront construction capex (%)
+      const cap = Math.min(4.5, Math.max(1.8, 1.8 + nr * 1.9 + nt * 0.4 - nf * 0.2));
+
+      const bEl = document.getElementById('ach-bcr')!;
+      bEl.textContent = `${bcr.toFixed(1)} : 1`;
+      bEl.className = 'out-v ' + (bcr >= 3.2 ? 'good' : bcr < 2.0 ? 'warn' : '');
+
+      const dEl = document.getElementById('ach-def')!;
+      dEl.textContent = `-${def}%`;
+      dEl.className = 'out-v ' + (def >= 22 ? 'good' : def < 10 ? 'warn' : '');
+
+      const sEl = document.getElementById('ach-sav')!;
+      sEl.textContent = `${sav}%`;
+      sEl.className = 'out-v ' + (sav >= 22 ? 'good' : sEl.textContent === '7%' ? 'warn' : '');
+
+      const cEl = document.getElementById('ach-cap')!;
+      cEl.textContent = `+${cap.toFixed(1)}%`;
+      cEl.className = 'out-v ' + (cap <= 3.5 ? 'good' : '');
+    };
+
+    [slRet, slFin, slTen].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ach"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slRet.value = b.dataset.ret ?? '60';
+        slFin.value = b.dataset.fin ?? '55';
+        slTen.value = b.dataset.ten ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
