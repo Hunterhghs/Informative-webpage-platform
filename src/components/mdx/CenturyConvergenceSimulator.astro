@@ -1,0 +1,294 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Economic Convergence Through 2100.
+ * Models century-scale 2100 warming, NGFS Phase V chronic GDP damages,
+ * EMDE/OECD income convergence ratio, and net real GDP per capita across
+ * decarbonisation speed, EMDE capital diffusion, and adaptation investment.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Century-Scale Scenario Simulator (2026–2100)',
+  title = '2100 Convergence Frontier: Decarbonisation Pace × EMDE Capital Diffusion × Physical Adaptation',
+  subtitle = 'Compare four benchmark century pathways or adjust long-run policy levers to test how early clean-capital diffusion and avoided physical damages compound into 2100 per-capita prosperity.',
+  source = 'Calibration: Anchored to NGFS Phase V (7%–15% GDP loss by 2050; up to 33% by 2100 under Current Policies), Climate Action Tracker (Nov 2026: +2.7°C Current Policies; +2.1°C Pledges; +1.2°C Paris-aligned), CMIP7 ScenarioMIP (Sep 2026: +3.3°C High), and UN WPP 2024 (10.2B in 2100).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-t="85" data-c="85" data-a="80">Clean Convergence (NZ2050)</button>
+    <button type="button" class="pbtn" data-t="55" data-c="55" data-a="50">Pledges / SSP2 (+2.1°C)</button>
+    <button type="button" class="pbtn" data-t="30" data-c="35" data-a="35">Current Policies (+2.7°C)</button>
+    <button type="button" class="pbtn" data-t="15" data-c="15" data-a="20">Fragmented World (+3.3°C)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-t">Global Decarbonisation &amp; Electrification Pace</label>
+          <span class="sl-val" id="cc-t-v">55 / 100</span>
+        </div>
+        <input type="range" id="cc-t" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">15 = CMIP7 High rollback (+3.3°C); 30 = Current Policies (+2.7°C); 85+ = Net Zero 2050 (~1.4°C–1.5°C).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-c">EMDE Clean-Capital &amp; Tech Diffusion</label>
+          <span class="sl-val" id="cc-c-v">55 / 100</span>
+        </div>
+        <input type="range" id="cc-c" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Depth of cross-border WACC compression, grid buildout, and clean industrial absorption in developing economies.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-a">Physical Adaptation &amp; Resilience Investment</label>
+          <span class="sl-val" id="cc-a-v">50 / 100</span>
+        </div>
+        <input type="range" id="cc-a" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Cooling infrastructure, climate-resilient agriculture, flood defenses, and resilient distribution grids.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2100 Median Warming</div>
+        <div class="out-v" id="cc-w">+2.1°C</div>
+        <div class="out-n" id="cc-w-n">Above pre-industrial baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2100 Net Climate GDP Impact</div>
+        <div class="out-v warn" id="cc-gdp">-17.8%</div>
+        <div class="out-n">Chronic + acute physical drag vs. no-warming</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2100 EMDE / OECD Income</div>
+        <div class="out-v good" id="cc-rat">54%</div>
+        <div class="out-n">Catch-up from ~22% baseline (PPP per capita)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2100 World GDP / Capita</div>
+        <div class="out-v good" id="cc-inc">$52,400</div>
+        <div class="out-n">Real PPP (2025 USD) net of climate damages</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slT = document.getElementById('cc-t') as HTMLInputElement | null;
+    const slC = document.getElementById('cc-c') as HTMLInputElement | null;
+    const slA = document.getElementById('cc-a') as HTMLInputElement | null;
+    if (!slT || !slC || !slA) return;
+
+    const update = () => {
+      const t = parseFloat(slT.value);
+      const c = parseFloat(slC.value);
+      const a = parseFloat(slA.value);
+
+      document.getElementById('cc-t-v')!.textContent = `${t.toFixed(0)} / 100`;
+      document.getElementById('cc-c-v')!.textContent = `${c.toFixed(0)} / 100`;
+      document.getElementById('cc-a-v')!.textContent = `${a.toFixed(0)} / 100`;
+
+      // 2100 median warming: t=15 -> 3.3C, t=30 -> 2.75C, t=55 -> 2.1C, t=85 -> 1.45C
+      const warming = Math.max(1.2, 3.65 - (t / 100) * 2.55 - (c / 100) * 0.15);
+
+      // Chronic + residual physical GDP damage in 2100 (calibrated to NGFS Phase V ~33% at ~2.9C, ~6-8% near 1.5C)
+      const adaptShield = 1 - (a / 100) * 0.24;
+      const rawDamage = (4.5 + Math.pow(Math.max(0, warming - 1.0), 1.78) * 9.8) * adaptShield;
+      const gdpLossPct = Math.min(42, Math.max(4.5, rawDamage));
+
+      // EMDE / OECD per-capita income ratio in 2100 (from ~22% today)
+      // Penalized disproportionately by warming since physical damages hit tropical EMDEs hardest
+      const warmPenalty = Math.max(0, warming - 1.5) * 7.2;
+      const ratio = Math.min(82, Math.max(26, 28 + (c / 100) * 44 + (a / 100) * 11 - warmPenalty));
+
+      // Real 2100 world GDP per capita (2025 PPP USD) net of climate damages
+      const grossBase = 48000 + (c / 100) * 28000 + (t / 100) * 8000;
+      const netIncome = Math.round(grossBase * (1 - gdpLossPct / 100) / 100) * 100;
+
+      const wEl = document.getElementById('cc-w')!;
+      wEl.textContent = `+${warming.toFixed(1)}°C`;
+      wEl.className = 'out-v ' + (warming <= 1.6 ? 'good' : warming >= 2.5 ? 'warn' : '');
+      document.getElementById('cc-w-n')!.textContent =
+        warming <= 1.6
+          ? 'Paris-aligned stabilization zone'
+          : warming >= 2.6
+          ? 'High physical-risk / tipping-point zone'
+          : 'Moderate-to-high warming corridor';
+
+      const gEl = document.getElementById('cc-gdp')!;
+      gEl.textContent = `-${gdpLossPct.toFixed(1)}%`;
+      gEl.className = 'out-v ' + (gdpLossPct <= 10 ? 'good' : gdpLossPct >= 20 ? 'warn' : '');
+
+      const rEl = document.getElementById('cc-rat')!;
+      rEl.textContent = `${Math.round(ratio)}%`;
+      rEl.className = 'out-v ' + (ratio >= 62 ? 'good' : ratio <= 40 ? 'warn' : '');
+
+      const iEl = document.getElementById('cc-inc')!;
+      iEl.textContent = `$${netIncome.toLocaleString()}`;
+      iEl.className = 'out-v ' + (netIncome >= 60000 ? 'good' : netIncome <= 42000 ? 'warn' : '');
+    };
+
+    [slT, slC, slA].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slT.value = b.dataset.t ?? '55';
+        slC.value = b.dataset.c ?? '55';
+        slA.value = b.dataset.a ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
