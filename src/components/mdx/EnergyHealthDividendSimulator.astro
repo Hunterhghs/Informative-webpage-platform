@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Clean Energy-Health-Development Dividend.
+ * Models PM2.5 mortality reduction, cumulative health-economic savings (anchored to
+ * World Bank's $1.9T–$2.4T by 2040 clean-air benchmark and $8.1T PM2.5 global health cost),
+ * LMIC health-facility power reliability (WHO 1B people / $4.9B gap), and recovered
+ * labor capacity (Lancet Countdown 573B heat-lost work hours in 2025).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Energy–Health–Productivity Dividend Simulator',
+  title = 'Co-Benefit Frontier: Clean Grids & Transport × Clean Cooking × Electrified Clinics & Cooling',
+  subtitle = 'Test how accelerating clean power, clean cooking, and decentralized clinic/cooling electrification slashes air-pollution mortality, unlocks trillion-dollar health savings, and protects labor productivity.',
+  source = 'Calibration: Anchored to WHO Air Pollution (Nov 2026: 7M combined annual deaths; 2.1B polluting cooking), World Bank Accelerating Access to Clean Air (2025/2026: 5.7M outdoor PM2.5 deaths, ~5% GDP loss, $1.9T–$2.4T benefits by 2040), World Bank Global Health Cost of PM2.5 ($8.1T / 6.1% GDP), WHO Electricity in Health-Care Facilities (Oct 2026: ~1B served by unpowered/unreliable clinics; $4.9B urgent need), and Lancet Countdown (2026: 573B heat-lost work hours in 2025).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ehd" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-c="25" data-k="40" data-h="38">2026 Stated Policies Baseline</button>
+    <button type="button" class="pbtn" data-c="60" data-k="75" data-h="72">2040 Clean Air Target (Half Exposure)</button>
+    <button type="button" class="pbtn" data-c="88" data-k="95" data-h="96">Full Energy-Health Dividend Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ehd-c">Clean Power, E-Mobility &amp; Industrial Air Control</label>
+          <span class="sl-val" id="ehd-c-v">60%</span>
+        </div>
+        <input type="range" id="ehd-c" min="15" max="92" step="1" value="60" />
+        <div class="sl-hint">World Bank 2025/26: Integrated decarbonization &amp; airshed policies can cut PM2.5 exposure by up to two-thirds by 2040.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ehd-k">Clean Cooking &amp; Household Energy Access</label>
+          <span class="sl-val" id="ehd-k-v">75%</span>
+        </div>
+        <input type="range" id="ehd-k" min="25" max="98" step="1" value="75" />
+        <div class="sl-hint">WHO 2026: 2.1 billion people still cook with polluting biomass, kerosene, or coal stoves.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ehd-h">Clinic Solarization &amp; Clean Cooling Coverage</label>
+          <span class="sl-val" id="ehd-h-v">72%</span>
+        </div>
+        <input type="range" id="ehd-h" min="30" max="98" step="1" value="72" />
+        <div class="sl-hint">WHO Oct 2026: ~1B people rely on unpowered/unreliable clinics ($4.9B urgent fix); 573B work hours lost to heat in 2025.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">PM2.5 Exposure &amp; Death Cut</div>
+        <div class="out-v good" id="ehd-pm">-47%</div>
+        <div class="out-n">Toward World Bank 2040 clean-air target</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2040 Clean-Air Dividend</div>
+        <div class="out-v good" id="ehd-sav">$2.05T</div>
+        <div class="out-n">Monetized health &amp; output gain (vs. $2.4T cap)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Reliable Clinic Power</div>
+        <div class="out-v good" id="ehd-cln">79%</div>
+        <div class="out-n">LMIC facilities with uninterrupted clean power</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Labor Capacity Protected</div>
+        <div class="out-v" id="ehd-lab">+44%</div>
+        <div class="out-n">Avoided smog absenteeism &amp; heat-lost hours</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slC = document.getElementById('ehd-c') as HTMLInputElement | null;
+    const slK = document.getElementById('ehd-k') as HTMLInputElement | null;
+    const slH = document.getElementById('ehd-h') as HTMLInputElement | null;
+    if (!slC || !slK || !slH) return;
+
+    const update = () => {
+      const c = parseFloat(slC.value);
+      const k = parseFloat(slK.value);
+      const h = parseFloat(slH.value);
+
+      document.getElementById('ehd-c-v')!.textContent = `${c.toFixed(0)}%`;
+      document.getElementById('ehd-k-v')!.textContent = `${k.toFixed(0)}%`;
+      document.getElementById('ehd-h-v')!.textContent = `${h.toFixed(0)}%`;
+
+      const nc = (c - 15) / 77;
+      const nk = (k - 25) / 73;
+      const nh = (h - 30) / 68;
+
+      // PM2.5 exposure & premature mortality cut (%) — anchored to World Bank 50% target & ~67% full-policy cap
+      const pm = Math.min(68, Math.max(8, Math.round(8 + nc * 42 + nk * 18)));
+
+      // Monetized 2040 Clean-Air Economic Benefit ($ Trillions, anchored to World Bank $1.9T–$2.4T)
+      const sav = Math.min(2.65, Math.max(0.35, 0.35 + nc * 1.45 + nk * 0.65 + nh * 0.20));
+
+      // Reliable LMIC health-care facility power (%) — baseline ~36% adequate (64% need urgent intervention)
+      const cln = Math.min(99, Math.max(36, Math.round(36 + nh * 55 + nc * 8)));
+
+      // Protected labor capacity (%) from lower PM2.5 cognitive/respiratory drag + clean cooling
+      const lab = Math.min(72, Math.max(10, Math.round(10 + nh * 34 + nc * 18 + nk * 10)));
+
+      const pmEl = document.getElementById('ehd-pm')!;
+      pmEl.textContent = `-${pm}%`;
+      pmEl.className = 'out-v ' + (pm >= 48 ? 'good' : pm < 24 ? 'warn' : '');
+
+      const savEl = document.getElementById('ehd-sav')!;
+      savEl.textContent = `$${sav.toFixed(2)}T`;
+      savEl.className = 'out-v ' + (sav >= 1.9 ? 'good' : sav < 0.9 ? 'warn' : '');
+
+      const clnEl = document.getElementById('ehd-cln')!;
+      clnEl.textContent = `${cln}%`;
+      clnEl.className = 'out-v ' + (cln >= 80 ? 'good' : cln < 52 ? 'warn' : '');
+
+      const labEl = document.getElementById('ehd-lab')!;
+      labEl.textContent = `+${lab}%`;
+      labEl.className = 'out-v ' + (lab >= 48 ? 'good' : lab < 22 ? 'warn' : '');
+    };
+
+    [slC, slK, slH].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ehd"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slC.value = b.dataset.c ?? '60';
+        slK.value = b.dataset.k ?? '75';
+        slH.value = b.dataset.h ?? '72';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
