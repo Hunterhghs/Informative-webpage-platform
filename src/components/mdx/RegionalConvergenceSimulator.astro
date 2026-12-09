@@ -1,0 +1,306 @@
+---
+/**
+ * Interactive Economist Simulator: The Geography of Clean Economic Convergence.
+ * Models how regional resource endowment, grid/WACC readiness, and clean-tech
+ * manufacturing depth shape convergence potential, marginal GDP/access uplift,
+ * 2035 per-capita clean capacity, and the primary binding bottleneck.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Regional Convergence Potential Explorer',
+  title = 'Geographic Convergence Matrix: Resource Endowment × Grid & WACC Readiness × Industrial Depth',
+  subtitle = 'Select a macro-region preset or adjust structural parameters to test how removing financing, grid, or supply-chain bottlenecks unlocks clean convergence potential across geographies.',
+  source = 'Calibration: Anchored to IRENA Renewable Capacity Statistics 2026 (5.1 TW global), Tracking SDG 7 (Jun 2026: 1,249 vs. 405 vs. 43 W/capita), IEA World Energy Investment 2026 ($2.2T clean), and IEA Renewables 2026.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="rc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-r="95" data-g="25" data-m="20">Sub-Saharan Africa</button>
+    <button type="button" class="pbtn" data-r="80" data-g="60" data-m="70">South &amp; SE Asia</button>
+    <button type="button" class="pbtn" data-r="85" data-g="65" data-m="55">Latin America</button>
+    <button type="button" class="pbtn" data-r="60" data-g="90" data-m="95">Advanced OECD / China</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="rc-r">Solar, Wind &amp; Hydro Resource Endowment</label>
+          <span class="sl-val" id="rc-r-v">80 / 100</span>
+        </div>
+        <input type="range" id="rc-r" min="40" max="100" step="5" value="80" />
+        <div class="sl-hint">Irradiance, wind capacity factors, and untapped hydro/geothermal yield (95 = Sahel/Atacama/MENA).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="rc-g">Grid Infrastructure &amp; Low-WACC Readiness</label>
+          <span class="sl-val" id="rc-g-v">60 / 100</span>
+        </div>
+        <input type="range" id="rc-g" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Transmission capacity, utility creditworthiness, FX stability, and blended-finance access.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="rc-m">Clean-Tech Supply Chain &amp; Industrial Depth</label>
+          <span class="sl-val" id="rc-m-v">70 / 100</span>
+        </div>
+        <input type="range" id="rc-m" min="10" max="100" step="5" value="70" />
+        <div class="sl-hint">Domestic battery/EV/module assembly, skilled technician base, and industrial power demand.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Convergence Potential Index</div>
+        <div class="out-v good" id="rc-idx">72 / 100</div>
+        <div class="out-n">Realisable 2027–2035 clean catch-up velocity</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Marginal Uplift / $10B CapEx</div>
+        <div class="out-v good" id="rc-uplift">+1.9% GDP</div>
+        <div class="out-n">Productive &amp; access return on clean capital</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2035 Target Clean Capacity</div>
+        <div class="out-v" id="rc-cap">680 W/cap</div>
+        <div class="out-n" id="rc-cap-n">vs. 405 W EMDE / 1,249 W OECD baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Primary Binding Constraint</div>
+        <div class="out-v" id="rc-bot" style="font-size: 1.02rem; line-height: 1.25;">Grid &amp; WACC Wedge</div>
+        <div class="out-n" id="rc-bot-n">Highest-leverage regional intervention</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slR = document.getElementById('rc-r') as HTMLInputElement | null;
+    const slG = document.getElementById('rc-g') as HTMLInputElement | null;
+    const slM = document.getElementById('rc-m') as HTMLInputElement | null;
+    if (!slR || !slG || !slM) return;
+
+    const update = () => {
+      const r = parseFloat(slR.value);
+      const g = parseFloat(slG.value);
+      const m = parseFloat(slM.value);
+
+      document.getElementById('rc-r-v')!.textContent = `${r.toFixed(0)} / 100`;
+      document.getElementById('rc-g-v')!.textContent = `${g.toFixed(0)} / 100`;
+      document.getElementById('rc-m-v')!.textContent = `${m.toFixed(0)} / 100`;
+
+      // Realisable convergence index rewards strong resource unlocked by grid/WACC & industrial depth
+      const idx = Math.min(98, Math.round(r * 0.34 + g * 0.42 + m * 0.24));
+
+      // Marginal GDP/development uplift per $10B is highest where resource is high & baseline capital is scarce,
+      // moderated by whether grid/WACC allows deployment to execute
+      const scarcityBonus = (100 - m) * 0.016 + (r - 40) * 0.014;
+      const executionFactor = 0.55 + (g / 100) * 0.6;
+      const uplift = Math.max(0.4, (0.65 + scarcityBonus) * executionFactor);
+
+      // Projected 2035 per-capita renewable capacity (W/capita)
+      const cap2035 = Math.round(65 + Math.pow(g / 100, 1.45) * 1150 + (m / 100) * 420 + (r / 100) * 180);
+
+      // Identify primary binding bottleneck
+      let bottleneck = 'Balanced Frontier Scaling';
+      let botNote = 'Focus on grid flexibility, storage & outbound capital';
+      let botTone = 'good';
+      if (g < 45 && g <= m + 10) {
+        bottleneck = 'WACC & Grid Bottleneck';
+        botNote = 'Prioritise MDB guarantees, FX platforms & mini-grids';
+        botTone = 'warn';
+      } else if (m < 45) {
+        bottleneck = 'Industrial Absorption Gap';
+        botNote = 'Scale PAYGo productive appliances & local assembly';
+        botTone = 'warn';
+      } else if (g < 70) {
+        bottleneck = 'Grid & Permitting Pace';
+        botNote = 'Accelerate transmission, BESS & local-currency debt';
+        botTone = '';
+      } else if (r < 68) {
+        bottleneck = 'Resource / Land Density';
+        botNote = 'Deploy offshore wind, interconnectors & efficiency';
+        botTone = '';
+      }
+
+      const idxEl = document.getElementById('rc-idx')!;
+      idxEl.textContent = `${idx} / 100`;
+      idxEl.className = 'out-v ' + (idx >= 70 ? 'good' : idx < 48 ? 'warn' : '');
+
+      const upEl = document.getElementById('rc-uplift')!;
+      upEl.textContent = `+${uplift.toFixed(1)}% GDP`;
+      upEl.className = 'out-v ' + (uplift >= 1.6 ? 'good' : '');
+
+      const capEl = document.getElementById('rc-cap')!;
+      capEl.textContent = `${cap2035.toLocaleString()} W/cap`;
+      capEl.className = 'out-v ' + (cap2035 >= 800 ? 'good' : cap2035 < 350 ? 'warn' : '');
+
+      const botEl = document.getElementById('rc-bot')!;
+      botEl.textContent = bottleneck;
+      botEl.className = 'out-v ' + botTone;
+      document.getElementById('rc-bot-n')!.textContent = botNote;
+    };
+
+    [slR, slG, slM].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="rc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slR.value = b.dataset.r ?? '80';
+        slG.value = b.dataset.g ?? '60';
+        slM.value = b.dataset.m ?? '70';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
