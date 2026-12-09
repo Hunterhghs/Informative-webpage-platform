@@ -1,0 +1,275 @@
+---
+/**
+ * Interactive Economist Calculator: DPI + Frugal AI Unit Economics & MSME Productivity Simulator.
+ * Styled in the H Heuristics monograph exhibit frame.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit · Interactive Economist Simulator',
+  title = 'DPI Rails × Frugal AI: Service Delivery & Inference Cost Simulator',
+  subtitle = 'Test how interoperable Digital Public Infrastructure (ID + fast payments + consent-based data) and Small Language Model (SLM) routing compress public-service delivery costs and MSME credit underwriting.',
+  source = 'Model: Stylized 10-million-citizen digital service cohort. Frontier LLM API benchmark ($18/1M blended tokens + cloud egress) vs. 7B–9B quantized SLM (10–30× lower inference cost per NVIDIA Research 2025), paired with paper vs. DPI-verified KYC & G2P rails.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-d="15" data-s="10" data-l="8">Paper Baseline + Frontier API</button>
+    <button type="button" class="pbtn" data-d="65" data-s="70" data-l="4">Emerging DPI + Hybrid SLM</button>
+    <button type="button" class="pbtn" data-d="92" data-s="90" data-l="1.5">Full Stack DPI + Edge SLM</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dpi-cov">Population on Interoperable DPI</label>
+          <span class="sl-val" id="dpi-cov-v">65%</span>
+        </div>
+        <input type="range" id="dpi-cov" min="10" max="98" step="1" value="65" />
+        <div class="sl-hint">Share of adults with verifiable digital ID + fast payment rail (World Bank ID4D/G2Px).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dpi-slm">Workloads Routed to Frugal SLMs (&lt;10B)</label>
+          <span class="sl-val" id="dpi-slm-v">70%</span>
+        </div>
+        <input type="range" id="dpi-slm" min="0" max="95" step="5" value="70" />
+        <div class="sl-hint">Share of routine translation, triage, and form-extraction routed to compact SLMs vs. frontier LLMs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dpi-leak">Administrative &amp; G2P Leakage Rate</label>
+          <span class="sl-val" id="dpi-leak-v">4.0%</span>
+        </div>
+        <input type="range" id="dpi-leak" min="0.5" max="15.0" step="0.5" value="4.0" />
+        <div class="sl-hint">Residual ghost-beneficiary, duplicate-subsidy, and cash-handling loss rate.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">KYC &amp; Onboarding Cost</div>
+        <div class="out-v" id="dpi-kyc">$1.42</div>
+        <div class="out-n">USD per citizen / MSME (paper ~$12–$18 vs. DPI &lt;$0.25)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">AI Cost / 1k Queries</div>
+        <div class="out-v" id="dpi-ai">$2.18</div>
+        <div class="out-n">Blended inference cost across local-language queries</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fiscal Savings / 10M Users</div>
+        <div class="out-v good" id="dpi-save">$142M</div>
+        <div class="out-n" id="dpi-save-n">Annualised leakage + onboarding savings</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Inference Cost Drop</div>
+        <div class="out-v good" id="dpi-drop">67%</div>
+        <div class="out-n">Savings vs. 100% frontier LLM baseline</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slD = document.getElementById('dpi-cov') as HTMLInputElement | null;
+    const slS = document.getElementById('dpi-slm') as HTMLInputElement | null;
+    const slL = document.getElementById('dpi-leak') as HTMLInputElement | null;
+    if (!slD || !slS || !slL) return;
+
+    const update = () => {
+      const cov = parseFloat(slD.value);
+      const slmShare = parseFloat(slS.value);
+      const leak = parseFloat(slL.value);
+
+      document.getElementById('dpi-cov-v')!.textContent = `${cov.toFixed(0)}%`;
+      document.getElementById('dpi-slm-v')!.textContent = `${slmShare.toFixed(0)}%`;
+      document.getElementById('dpi-leak-v')!.textContent = `${leak.toFixed(1)}%`;
+
+      // Paper KYC ~$14 vs DPI e-KYC $0.18
+      const kyc = (cov / 100) * 0.18 + (1 - cov / 100) * 14.0;
+      // Frontier LLM ~$6.50 / 1k structured queries vs SLM ~$0.32 / 1k queries (~20x cheaper)
+      const aiCost = (slmShare / 100) * 0.32 + (1 - slmShare / 100) * 6.5;
+      const aiDrop = ((6.5 - aiCost) / 6.5) * 100;
+
+      // Stylized 10M user cohort: $180/yr per-user G2P/credit flow + 2M annual onboardings
+      const onboardingSave = 2_000_000 * (14.0 - kyc);
+      const baseLeakLoss = 10_000_000 * 180 * 0.12;
+      const currentLeakLoss = 10_000_000 * 180 * (leak / 100);
+      const totalSaveM = Math.max(0, (onboardingSave + (baseLeakLoss - currentLeakLoss)) / 1_000_000);
+
+      const kycEl = document.getElementById('dpi-kyc')!;
+      kycEl.textContent = `$${kyc.toFixed(2)}`;
+      kycEl.className = 'out-v ' + (kyc <= 1.5 ? 'good' : kyc >= 8 ? 'warn' : '');
+
+      const aiEl = document.getElementById('dpi-ai')!;
+      aiEl.textContent = `$${aiCost.toFixed(2)}`;
+      aiEl.className = 'out-v ' + (aiCost <= 1.5 ? 'good' : aiCost >= 4.5 ? 'warn' : '');
+
+      document.getElementById('dpi-save')!.textContent = `$${totalSaveM.toFixed(0)}M`;
+      document.getElementById('dpi-drop')!.textContent = `${aiDrop.toFixed(0)}%`;
+    };
+
+    [slD, slS, slL].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slD.value = b.dataset.d ?? '65';
+        slS.value = b.dataset.s ?? '70';
+        slL.value = b.dataset.l ?? '4.0';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.3125rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>

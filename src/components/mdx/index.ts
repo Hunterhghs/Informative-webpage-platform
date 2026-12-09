@@ -10,5 +10,6 @@ import Timeline from './Timeline.astro';
 import FAQ from './FAQ.astro';
 import Glossary from './Glossary.astro';
 import TransitionSimulator from './TransitionSimulator.astro';
+import DpiProductivitySimulator from './DpiProductivitySimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator };
