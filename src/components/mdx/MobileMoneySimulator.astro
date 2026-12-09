@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Mobile Money and Instant Payments Dividend.
+ * Models digital-value retention (vs. 76% immediate cash-out), cross-border remittance
+ * fees (from 8.69% bank cost toward <3% SDG target), formal savings rate (Global Findex 40%
+ * LMIC baseline), and women's financial account parity uplift.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Mobile Money & Instant Payments Simulator',
+  title = 'Digital Circulation Frontier: Mobile Access × Instant Payment Interoperability × Merchant Acceptance',
+  subtitle = 'Test how expanding mobile phone access for women, connecting wallets to central-bank instant payment switches, and scaling merchant QR acceptance keep value digital, lower remittance fees, and lift formal savings.',
+  source = 'Calibration: Anchored to GSMA State of the Industry Report on Mobile Money 2026 ($2.1T value; $155B merchant payments; 76¢/$1 cash-out baseline), World Bank Global Findex 2025 (40% LMIC formal savers; 73% LMIC women account access), Central Bank of Brazil Pix (170M+ users), and World Bank Remittance Prices Worldwide Q3 2025 (5.29% mobile money vs. 8.69% bank).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="mmy" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-mob="35" data-sw="25" data-mer="20">Cash-Out Dominated Wallet</button>
+    <button type="button" class="pbtn" data-mob="70" data-sw="65" data-mer="55">Interoperable Mobile + Merchant Rail</button>
+    <button type="button" class="pbtn" data-mob="92" data-sw="90" data-mer="88">Full Digital Circulation Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="mmy-mob">Mobile Money &amp; Women's Phone Access</label>
+          <span class="sl-val" id="mmy-mob-v">70%</span>
+        </div>
+        <input type="range" id="mmy-mob" min="25" max="95" step="1" value="70" />
+        <div class="sl-hint">Closing the 400M women's phone gap in LMICs unlocks independent wallet ownership &amp; G2P/wage deposits.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="mmy-sw">Instant Payment Switch Interoperability (Pix / UPI)</label>
+          <span class="sl-val" id="mmy-sw-v">65%</span>
+        </div>
+        <input type="range" id="mmy-sw" min="15" max="95" step="1" value="65" />
+        <div class="sl-hint">Real-time wallet-to-bank switches eliminate siloed transfer markups and slash cross-border corridors.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="mmy-mer">Merchant QR, Utility &amp; Wage Acceptance</label>
+          <span class="sl-val" id="mmy-mer-v">55%</span>
+        </div>
+        <input type="range" id="mmy-mer" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Merchant payments ($155B, +42% YoY) prevent users from cashing out 76¢ of every dollar deposited.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Digital Ecosystem Retention</div>
+        <div class="out-v good" id="mmy-ret">56%</div>
+        <div class="out-n">Share kept digital (vs. 24% cash-out baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Remittance Transfer Cost</div>
+        <div class="out-v" id="mmy-rem">4.4%</div>
+        <div class="out-n">From 8.69% bank cost toward &lt;3% SDG goal</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">LMIC Formal Saving Rate</div>
+        <div class="out-v good" id="mmy-sav">51%</div>
+        <div class="out-n">Up from 40% Global Findex 2025 baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Gender Account Gap Closed</div>
+        <div class="out-v good" id="mmy-gen">+8.4 pp</div>
+        <div class="out-n">Women's independent wallet parity uplift</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slMob = document.getElementById('mmy-mob') as HTMLInputElement | null;
+    const slSw = document.getElementById('mmy-sw') as HTMLInputElement | null;
+    const slMer = document.getElementById('mmy-mer') as HTMLInputElement | null;
+    if (!slMob || !slSw || !slMer) return;
+
+    const update = () => {
+      const mob = parseFloat(slMob.value);
+      const sw = parseFloat(slSw.value);
+      const mer = parseFloat(slMer.value);
+
+      document.getElementById('mmy-mob-v')!.textContent = `${mob.toFixed(0)}%`;
+      document.getElementById('mmy-sw-v')!.textContent = `${sw.toFixed(0)}%`;
+      document.getElementById('mmy-mer-v')!.textContent = `${mer.toFixed(0)}%`;
+
+      const nm = (mob - 25) / 70;
+      const ns = (sw - 15) / 80;
+      const nr = (mer - 15) / 80;
+
+      // Digital value retention (%) vs 24% baseline (when 76c/$1 is cashed out)
+      const ret = Math.min(86, Math.max(22, Math.round(22 + nr * 38 + ns * 18 + nm * 8)));
+
+      // Cross-border remittance cost (% of amount sent, 8.69% bank down toward ~2.6%)
+      const rem = Math.min(8.6, Math.max(2.6, 8.6 - ns * 3.8 - nm * 1.4 - nr * 0.8));
+
+      // Developing economy formal saving rate (40% Global Findex baseline up to ~66%)
+      const sav = Math.min(66, Math.max(32, Math.round(32 + nm * 14 + nr * 12 + ns * 8)));
+
+      // Gender account gap narrowing (+pp)
+      const gen = Math.min(13.5, Math.max(1.8, 1.8 + nm * 8.2 + ns * 2.0 + nr * 1.5));
+
+      const rEl = document.getElementById('mmy-ret')!;
+      rEl.textContent = `${ret}%`;
+      rEl.className = 'out-v ' + (ret >= 55 ? 'good' : ret < 35 ? 'warn' : '');
+
+      const remEl = document.getElementById('mmy-rem')!;
+      remEl.textContent = `${rem.toFixed(1)}%`;
+      remEl.className = 'out-v ' + (rem <= 3.5 ? 'good' : rem >= 6.5 ? 'warn' : '');
+
+      const sEl = document.getElementById('mmy-sav')!;
+      sEl.textContent = `${sav}%`;
+      sEl.className = 'out-v ' + (sav >= 50 ? 'good' : sav < 38 ? 'warn' : '');
+
+      const gEl = document.getElementById('mmy-gen')!;
+      gEl.textContent = `+${gen.toFixed(1)} pp`;
+      gEl.className = 'out-v ' + (gen >= 8.0 ? 'good' : gen < 4.0 ? 'warn' : '');
+    };
+
+    [slMob, slSw, slMer].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="mmy"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slMob.value = b.dataset.mob ?? '70';
+        slSw.value = b.dataset.sw ?? '65';
+        slMer.value = b.dataset.mer ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
