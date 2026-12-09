@@ -1,0 +1,296 @@
+---
+/**
+ * Interactive Economist Simulator: Blended Finance Leverage & WACC Compression.
+ * Models a $100M concessional tranche structured across guarantees, FX hedging,
+ * and standardized national investment platforms.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Blended-Finance & WACC Simulator',
+  title = 'Capital Stack Engineering: Guarantee Share × Baseline WACC × Platform Standardisation',
+  subtitle = 'Simulate how shifting a $100M concessional tranche from bespoke direct loans into first-loss guarantees and standardized FX-hedged platforms alters private leverage, effective WACC, and delivered clean power cost.',
+  source = 'Calibration: Anchored to Convergence State of Blended Finance 2026 ($5.33 commercial / $2.57 private mobilized per $1 concessional; historical avg $1.15), IEA Cost of Capital Observatory (2025), and H Heuristics Clean Finance Economics (10.5281/zenodo.24850930).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-g="15" data-w="14.5" data-p="1">Bespoke Direct Loan</button>
+    <button type="button" class="pbtn" data-g="45" data-w="12.5" data-p="2">2025 Market Avg ($2.57×)</button>
+    <button type="button" class="pbtn" data-g="80" data-w="13.0" data-p="3">Guarantee + FX Platform</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="bf-g">Guarantee &amp; First-Loss Share of Tranche</label>
+          <span class="sl-val" id="bf-g-v">45%</span>
+        </div>
+        <input type="range" id="bf-g" min="0" max="90" step="5" value="45" />
+        <div class="sl-hint">0% = direct concessional lending; 80%+ = risk-wrapping guarantees unlocking local/commercial banks.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="bf-w">Unmitigated Baseline EMDE WACC</label>
+          <span class="sl-val" id="bf-w-v">12.5%</span>
+        </div>
+        <input type="range" id="bf-w" min="8.0" max="16.5" step="0.5" value="12.5" />
+        <div class="sl-hint">Nominal post-tax project WACC prior to MDB de-risking and FX hedging.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="bf-p">Platform Standardisation &amp; FX Hedging Tier</label>
+          <span class="sl-val" id="bf-p-v">Tier 2 · Blended Fund</span>
+        </div>
+        <input type="range" id="bf-p" min="1" max="3" step="1" value="2" />
+        <div class="sl-hint">Tier 1: One-off deal · Tier 2: Regional fund · Tier 3: National FX-hedged platform (e.g. Eco Invest).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Total Capital Mobilized</div>
+        <div class="out-v good" id="bf-tot">$485M</div>
+        <div class="out-n">Per $100M concessional capital deployed</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Private Leverage Ratio</div>
+        <div class="out-v" id="bf-lev">$2.57 : $1</div>
+        <div class="out-n">Private commercial dollars per $1 concessional</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Post-Blend Effective WACC</div>
+        <div class="out-v good" id="bf-eff">8.4%</div>
+        <div class="out-n" id="bf-bps">-410 bps financing compression</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clean LCOE Reduction</div>
+        <div class="out-v good" id="bf-lcoe">-23%</div>
+        <div class="out-n">Delivered tariff drop from lower cost of capital</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slG = document.getElementById('bf-g') as HTMLInputElement | null;
+    const slW = document.getElementById('bf-w') as HTMLInputElement | null;
+    const slP = document.getElementById('bf-p') as HTMLInputElement | null;
+    if (!slG || !slW || !slP) return;
+
+    const tierLabels: Record<number, string> = {
+      1: 'Tier 1 · Bespoke Deal',
+      2: 'Tier 2 · Blended Fund',
+      3: 'Tier 3 · National FX Platform',
+    };
+
+    const update = () => {
+      const g = parseFloat(slG.value);
+      const w0 = parseFloat(slW.value);
+      const p = parseInt(slP.value, 10);
+
+      document.getElementById('bf-g-v')!.textContent = `${g.toFixed(0)}%`;
+      document.getElementById('bf-w-v')!.textContent = `${w0.toFixed(1)}%`;
+      document.getElementById('bf-p-v')!.textContent = tierLabels[p] ?? 'Tier 2';
+
+      // Private leverage ratio: ~1.0x bespoke -> ~2.57x market avg -> ~4.8x+ guarantee+FX platform
+      const tierMult = p === 1 ? 0.72 : p === 2 ? 1.0 : 1.38;
+      const privLev = Math.max(0.85, (1.05 + (g / 100) * 3.38) * tierMult);
+      const totalCommLev = privLev * 1.65 + 0.6;
+      const totalCapM = 100 * (1 + totalCommLev);
+
+      // WACC compression (percentage points) from guarantee wrapping + FX platform
+      const fxCompress = p === 1 ? 0.7 : p === 2 ? 1.8 : 3.2;
+      const gCompress = (g / 100) * 4.4;
+      const maxDrop = Math.max(0, w0 - 5.2);
+      const drop = Math.min(maxDrop, fxCompress + gCompress);
+      const wEff = w0 - drop;
+
+      // Stylized 20-yr solar+storage LCOE sensitivity to WACC (80% CapEx weight)
+      const crf = (rate: number) => {
+        const r = rate / 100;
+        return (r * Math.pow(1 + r, 20)) / (Math.pow(1 + r, 20) - 1);
+      };
+      const lcoe0 = 0.8 * crf(w0) + 0.2 * 0.08;
+      const lcoe1 = 0.8 * crf(wEff) + 0.2 * 0.08;
+      const lcoeDropPct = ((lcoe1 - lcoe0) / lcoe0) * 100;
+
+      document.getElementById('bf-tot')!.textContent = `$${totalCapM.toFixed(0)}M`;
+
+      const levEl = document.getElementById('bf-lev')!;
+      levEl.textContent = `$${privLev.toFixed(2)} : $1`;
+      levEl.className = 'out-v ' + (privLev >= 2.5 ? 'good' : privLev < 1.4 ? 'warn' : '');
+
+      const effEl = document.getElementById('bf-eff')!;
+      effEl.textContent = `${wEff.toFixed(1)}%`;
+      effEl.className = 'out-v ' + (wEff <= 7.8 ? 'good' : wEff >= 11.0 ? 'warn' : '');
+      document.getElementById('bf-bps')!.textContent = `-${Math.round(drop * 100)} bps financing compression`;
+
+      const lEl = document.getElementById('bf-lcoe')!;
+      lEl.textContent = `${lcoeDropPct.toFixed(0)}%`;
+      lEl.className = 'out-v ' + (lcoeDropPct <= -20 ? 'good' : '');
+    };
+
+    [slG, slW, slP].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slG.value = b.dataset.g ?? '45';
+        slW.value = b.dataset.w ?? '12.5';
+        slP.value = b.dataset.p ?? '2';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
