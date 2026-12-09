@@ -1,0 +1,283 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Improving Global Living Standards.
+ * Models years to double real per-capita income, annual HDI progression rate,
+ * 10-year graduation above the $8.30/day upper-middle-income security line, and
+ * shock-relapse risk reduction across productivity growth, basic infrastructure,
+ * and targeted safety-net coverage.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Living Standards & Income-Convergence Simulator',
+  title = 'Prosperity Frontier: Per-Capita Growth × Basic Infrastructure × Shock-Resilient Safety Nets',
+  subtitle = 'Test how accelerating formal job-creating productivity growth, expanding foundational infrastructure and human capital, and strengthening targeted safety nets move households across the $3.00 and $8.30/day thresholds.',
+  source = 'Calibration: Anchored to World Bank Poverty, Prosperity, and Planet Report 2026 (Oct 2026: 811M <$3.00/day; 3.7B <$8.30/day; $28.00 prosperity standard), UNDP Human Development Report 2026 (Dec 2026: +0.001 HDI gain in 2025 vs. +0.005 pre-2020), and World Bank GEP (Jun 2026: 1.3% per-capita growth ex-China/India).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ls" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-g="1.3" data-i="35" data-s="25">2026 Stalled Convergence (1.3%)</button>
+    <button type="button" class="pbtn" data-g="2.6" data-i="55" data-s="45">Baseline Recovery (2.6%)</button>
+    <button type="button" class="pbtn" data-g="4.8" data-i="88" data-s="85">2030s High-Convergence Frontier (4.8%)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ls-g">Per-Capita Income &amp; Formal Job Growth</label>
+          <span class="sl-val" id="ls-g-v">2.6% / yr</span>
+        </div>
+        <input type="range" id="ls-g" min="1.0" max="5.5" step="0.1" value="2.6" />
+        <div class="sl-hint">2026 EMDE per-capita growth ex-China/India ≈ 1.3%; East Asian catch-up era ≈ 4.5%–5.5%/yr.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ls-i">Basic Infrastructure &amp; Human Capital Index</label>
+          <span class="sl-val" id="ls-i-v">55 / 100</span>
+        </div>
+        <input type="range" id="ls-i" min="25" max="95" step="5" value="55" />
+        <div class="sl-hint">Reliable power, safely managed water, clean cooking, broadband DPI, and primary/secondary schooling.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ls-s">Targeted Safety-Net &amp; Shock-Buffer Coverage</label>
+          <span class="sl-val" id="ls-s-v">45%</span>
+        </div>
+        <input type="range" id="ls-s" min="15" max="90" step="5" value="45" />
+        <div class="sl-hint">DPI cash transfers, health insurance &amp; low inflation protecting the $3–$8.30 vulnerable band from relapse.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Time to Double Real Income</div>
+        <div class="out-v" id="ls-dbl">27.0 yrs</div>
+        <div class="out-n">Compounding horizon (Rule of 70)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual HDI Progress Rate</div>
+        <div class="out-v good" id="ls-hdi">+0.0042 / yr</div>
+        <div class="out-n">vs. +0.001 (2025 stall) &amp; +0.005 (pre-2020)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">10-Yr Graduation &gt;$8.30/Day</div>
+        <div class="out-v good" id="ls-grad">+31%</div>
+        <div class="out-n">Vulnerable households reaching middle-class security</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Poverty-Relapse Risk Cut</div>
+        <div class="out-v" id="ls-rel">-42%</div>
+        <div class="out-n">Avoided fallbacks below $3.00/day during shocks</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slG = document.getElementById('ls-g') as HTMLInputElement | null;
+    const slI = document.getElementById('ls-i') as HTMLInputElement | null;
+    const slS = document.getElementById('ls-s') as HTMLInputElement | null;
+    if (!slG || !slI || !slS) return;
+
+    const update = () => {
+      const g = parseFloat(slG.value);
+      const i = parseFloat(slI.value);
+      const s = parseFloat(slS.value);
+
+      document.getElementById('ls-g-v')!.textContent = `${g.toFixed(1)}% / yr`;
+      document.getElementById('ls-i-v')!.textContent = `${i.toFixed(0)} / 100`;
+      document.getElementById('ls-s-v')!.textContent = `${s.toFixed(0)}%`;
+
+      // Years to double real per-capita income
+      const dbl = Math.log(2) / Math.log(1 + g / 100);
+
+      // Annual HDI gain (anchored to 0.001 stall at low values up to ~0.0075 at high convergence)
+      const hdi = Math.min(0.0085, Math.max(0.001, 0.0004 + (g / 5.5) * 0.0036 + (i / 100) * 0.0032 + (s / 100) * 0.0010));
+
+      // 10-year graduation share out of the vulnerable $3.00-$8.30/day band into economic security
+      const grad = Math.min(82, Math.max(8, Math.round(g * 9.5 + (i / 100) * 14 + (s / 100) * 10)));
+
+      // Shock-relapse risk reduction (%)
+      const rel = Math.min(84, Math.max(12, Math.round(s * 0.68 + i * 0.20 + g * 1.4)));
+
+      const dEl = document.getElementById('ls-dbl')!;
+      dEl.textContent = `${dbl.toFixed(1)} yrs`;
+      dEl.className = 'out-v ' + (dbl <= 18 ? 'good' : dbl >= 40 ? 'warn' : '');
+
+      const hEl = document.getElementById('ls-hdi')!;
+      hEl.textContent = `+${hdi.toFixed(4)} / yr`;
+      hEl.className = 'out-v ' + (hdi >= 0.005 ? 'good' : hdi <= 0.0025 ? 'warn' : '');
+
+      const gEl = document.getElementById('ls-grad')!;
+      gEl.textContent = `+${grad}%`;
+      gEl.className = 'out-v ' + (grad >= 48 ? 'good' : grad < 20 ? 'warn' : '');
+
+      const rEl = document.getElementById('ls-rel')!;
+      rEl.textContent = `-${rel}%`;
+      rEl.className = 'out-v ' + (rel >= 60 ? 'good' : rel < 30 ? 'warn' : '');
+    };
+
+    [slG, slI, slS].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ls"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slG.value = b.dataset.g ?? '2.6';
+        slI.value = b.dataset.i ?? '55';
+        slS.value = b.dataset.s ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
