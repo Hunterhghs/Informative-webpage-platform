@@ -24,5 +24,6 @@ import AiDiffusionSimulator from './AiDiffusionSimulator.astro';
 import ProductivityGapSimulator from './ProductivityGapSimulator.astro';
 import TechnologyAbsorptionSimulator from './TechnologyAbsorptionSimulator.astro';
 import DigitalInfraMultiplierSimulator from './DigitalInfraMultiplierSimulator.astro';
+import InnovationDiffusionSimulator from './InnovationDiffusionSimulator.astro';
 
-export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator, BlendedFinanceSimulator, ProductivityAdoptionSimulator, RegionalConvergenceSimulator, CenturyConvergenceSimulator, HumanDevelopmentSimulator, AiDiffusionSimulator, ProductivityGapSimulator, TechnologyAbsorptionSimulator, DigitalInfraMultiplierSimulator };
+export const mdxComponents = { BarChart, LineChart, KeyStats, Callout, PullQuote, Figure, Cards, Timeline, FAQ, Glossary, TransitionSimulator, DpiProductivitySimulator, Exhibit, DualEngineSimulator, ConvergenceSimulator, MultiplierSimulator, BlendedFinanceSimulator, ProductivityAdoptionSimulator, RegionalConvergenceSimulator, CenturyConvergenceSimulator, HumanDevelopmentSimulator, AiDiffusionSimulator, ProductivityGapSimulator, TechnologyAbsorptionSimulator, DigitalInfraMultiplierSimulator, InnovationDiffusionSimulator };

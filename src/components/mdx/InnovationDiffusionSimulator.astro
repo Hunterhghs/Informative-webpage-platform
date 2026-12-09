@@ -1,0 +1,284 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Innovation Diffusion.
+ * Models friction-adjusted logistic S-curve time to 50% penetration,
+ * 10-year Wright's Law cost compression, intensive saturation ceiling,
+ * and annual diffusion growth contribution across learning rate, HDRI, and friction.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Friction-Adjusted S-Curve & HDRI Simulator',
+  title = 'Innovation Diffusion Frontier: Wright’s Law Learning Rate × Six-Pillar HDRI × Institutional Friction',
+  subtitle = 'Adjust technology learning rate, national Six-Pillar Diffusion Capacity (HDRI), and regulatory/institutional friction to simulate S-curve penetration speed, cost deflation, and long-run catch-up growth.',
+  source = 'Calibration: Anchored to H Heuristics Technology Diffusion Economics (Dec 2026: Six-Pillar HDRI, ~45-yr historical lag), Comin & Mestieri (AEJ: Macro: 80% of Great Divergence, 0.75 pp/yr growth gap), WIPO WIPI 2026 (3.9M patents), and RMI / OWID (~20% Wright’s Law learning rate).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="id" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-l="10" data-h="30" data-f="75">High-Friction / Legacy</button>
+    <button type="button" class="pbtn" data-l="18" data-h="58" data-f="45">2026 Global Median</button>
+    <button type="button" class="pbtn" data-l="22" data-h="88" data-f="15">Wright’s Law + High HDRI</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="id-l">Technology Learning Rate (Wright’s Law)</label>
+          <span class="sl-val" id="id-l-v">18% / doubling</span>
+        </div>
+        <input type="range" id="id-l" min="5" max="25" step="1" value="18" />
+        <div class="sl-hint">Cost drop per doubling of cumulative deployment (bespoke civil works ≈ 6%; solar PV / batteries ≈ 20%).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="id-h">Six-Pillar Diffusion Capacity (HDRI Score)</label>
+          <span class="sl-val" id="id-h-v">58 / 100</span>
+        </div>
+        <input type="range" id="id-h" min="15" max="95" step="5" value="58" />
+        <div class="sl-hint">Composite of infrastructure, capital, human capital, institutional quality, competition &amp; interoperability.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="id-f">Institutional &amp; Regulatory Friction</label>
+          <span class="sl-val" id="id-f-v">45 / 100</span>
+        </div>
+        <input type="range" id="id-f" min="10" max="90" step="5" value="45" />
+        <div class="sl-hint">Permitting bottlenecks, incumbent protection, capital-goods tariffs, and fragmented technical standards.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Time to 50% Penetration</div>
+        <div class="out-v" id="id-t50">11.4 yrs</div>
+        <div class="out-n">Logistic S-curve midpoint (vs. ~45-yr hist. lag)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">10-Year Cost Compression</div>
+        <div class="out-v good" id="id-cost">-58%</div>
+        <div class="out-n">Compounding Wright’s Law deflation over decade</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Intensive Saturation Ceiling</div>
+        <div class="out-v good" id="id-sat">66%</div>
+        <div class="out-n">Max productive share across domestic firms</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Diffusion Growth Dividend</div>
+        <div class="out-v good" id="id-gr">+0.68 pp/yr</div>
+        <div class="out-n">Annual TFP catch-up (Comin–Mestieri benchmark)</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slL = document.getElementById('id-l') as HTMLInputElement | null;
+    const slH = document.getElementById('id-h') as HTMLInputElement | null;
+    const slF = document.getElementById('id-f') as HTMLInputElement | null;
+    if (!slL || !slH || !slF) return;
+
+    const update = () => {
+      const l = parseFloat(slL.value);
+      const h = parseFloat(slH.value);
+      const f = parseFloat(slF.value);
+
+      document.getElementById('id-l-v')!.textContent = `${l.toFixed(0)}% / doubling`;
+      document.getElementById('id-h-v')!.textContent = `${h.toFixed(0)} / 100`;
+      document.getElementById('id-f-v')!.textContent = `${f.toFixed(0)} / 100`;
+
+      // Effective logistic diffusion speed k
+      const speed = Math.max(0.08, (0.14 + (l / 25) * 0.34 + (h / 100) * 0.42) * (1.28 - (f / 100) * 0.82));
+      const t50 = Math.min(42, Math.max(3.2, 7.2 / speed));
+
+      // Number of cumulative doublings over 10 years scales with speed
+      const doublings10yr = Math.min(6.0, Math.max(0.8, speed * 5.2));
+      const costDrop = Math.min(86, Math.round((1 - Math.pow(1 - l / 100, doublings10yr)) * 100));
+
+      // Intensive saturation ceiling governed by HDRI minus institutional friction
+      const sat = Math.min(95, Math.max(18, Math.round(22 + h * 0.78 - f * 0.28)));
+
+      // Annual productivity growth contribution (pp/yr)
+      const gr = Math.max(0.12, (sat / 100) * (0.32 + speed * 0.95));
+
+      const tEl = document.getElementById('id-t50')!;
+      tEl.textContent = `${t50.toFixed(1)} yrs`;
+      tEl.className = 'out-v ' + (t50 <= 8.5 ? 'good' : t50 >= 18 ? 'warn' : '');
+
+      const cEl = document.getElementById('id-cost')!;
+      cEl.textContent = `-${costDrop}%`;
+      cEl.className = 'out-v ' + (costDrop >= 55 ? 'good' : costDrop < 25 ? 'warn' : '');
+
+      const sEl = document.getElementById('id-sat')!;
+      sEl.textContent = `${sat}%`;
+      sEl.className = 'out-v ' + (sat >= 72 ? 'good' : sat < 40 ? 'warn' : '');
+
+      const gEl = document.getElementById('id-gr')!;
+      gEl.textContent = `+${gr.toFixed(2)} pp/yr`;
+      gEl.className = 'out-v ' + (gr >= 0.75 ? 'good' : gr < 0.35 ? 'warn' : '');
+    };
+
+    [slL, slH, slF].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="id"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slL.value = b.dataset.l ?? '18';
+        slH.value = b.dataset.h ?? '58';
+        slF.value = b.dataset.f ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
