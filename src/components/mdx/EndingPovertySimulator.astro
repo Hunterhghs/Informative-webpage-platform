@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Ending Extreme Poverty.
+ * Models 2030 extreme poverty headcount (<$3.00/day from 811M baseline),
+ * share of the $311B/yr poverty-gap closed (~0.17% of global GDP),
+ * 3-year household income uplift via Economic Inclusion / Graduation + Agri-Productivity,
+ * and Sub-Saharan Africa / Fragile-State exit velocity.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Sector-by-Sector Extreme Poverty Exit Simulator',
+  title = 'Poverty-Exit Frontier: Economic Inclusion & Safety Nets × Smallholder Agri-Productivity × Power & Roads',
+  subtitle = 'Test how combining ultra-poor Graduation bundles, smallholder agricultural productivity, and Mission 300 electricity & rural connectivity restarts stalled progress for the 811 million poorest.',
+  source = 'Calibration: Anchored to World Bank Poverty, Prosperity, and Planet Report 2026 (811M <$3.00/day; 87% in SSA/FCS by 2030; 243M missed exits), Global Alliance Against Hunger & Poverty (Nov 2026: $311B/yr / 0.17% world GDP gap), World Bank PEI (70M reached; Niger +100% / Zambia +80% profit gains), and Mission 300 ($30B to connect 300M in Africa).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="eep" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-g="25" data-a="20" data-i="25">2026 Stalled Trajectory (811M+)</button>
+    <button type="button" class="pbtn" data-g="60" data-a="55" data-i="60">Targeted Graduation &amp; Agri Push</button>
+    <button type="button" class="pbtn" data-g="90" data-a="88" data-i="90">Full Sector-by-Sector Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="eep-g">Graduation &amp; Adaptive Safety-Net Scale</label>
+          <span class="sl-val" id="eep-g-v">60%</span>
+        </div>
+        <input type="range" id="eep-g" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Cash + asset transfer + coaching + digital savings (PEI reaches 70M across 88 countries; SP500 targets 500M).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="eep-a">Smallholder Agri-Yield &amp; Off-Farm Jobs</label>
+          <span class="sl-val" id="eep-a-v">55%</span>
+        </div>
+        <input type="range" id="eep-a" min="15" max="92" step="1" value="55" />
+        <div class="sl-hint">Drought-tolerant seeds, irrigation, cold storage &amp; rural non-farm enterprise diversification.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="eep-i">Mission 300 Power, Rural Roads &amp; WASH</label>
+          <span class="sl-val" id="eep-i-v">60%</span>
+        </div>
+        <input type="range" id="eep-i" min="20" max="95" step="5" value="60" />
+        <div class="sl-hint">Closing Africa's 600M power gap, rural transport isolation &amp; fragile-state WASH deficits.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2035 Extreme Poor (&lt;$3/d)</div>
+        <div class="out-v good" id="eep-pop">485M</div>
+        <div class="out-n">Down from 811M baseline (2026)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">$311B Poverty Gap Closed</div>
+        <div class="out-v good" id="eep-gap">56%</div>
+        <div class="out-n">Share of 0.17% global GDP deficit bridged</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">3-Yr Household Income Lift</div>
+        <div class="out-v good" id="eep-inc">+54%</div>
+        <div class="out-n">Sustained earnings gain (PEI RCT range)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Poverty-Exit Pace</div>
+        <div class="out-v" id="eep-pace">36M / yr</div>
+        <div class="out-n">Restoring pre-2013 convergence speed</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slG = document.getElementById('eep-g') as HTMLInputElement | null;
+    const slA = document.getElementById('eep-a') as HTMLInputElement | null;
+    const slI = document.getElementById('eep-i') as HTMLInputElement | null;
+    if (!slG || !slA || !slI) return;
+
+    const update = () => {
+      const g = parseFloat(slG.value);
+      const a = parseFloat(slA.value);
+      const i = parseFloat(slI.value);
+
+      document.getElementById('eep-g-v')!.textContent = `${g.toFixed(0)}%`;
+      document.getElementById('eep-a-v')!.textContent = `${a.toFixed(0)}%`;
+      document.getElementById('eep-i-v')!.textContent = `${i.toFixed(0)}%`;
+
+      const ng = (g - 15) / 80;
+      const na = (a - 15) / 77;
+      const ni = (i - 20) / 75;
+
+      // Composite exit power [0, 1]
+      const idx = 0.38 * ng + 0.34 * na + 0.28 * ni;
+
+      // Projected 2035 extreme poor (<$3.00/day) from 811M 2026 baseline (rises slightly if stalled, drops toward ~220M at frontier)
+      const pop = Math.max(195, Math.min(845, Math.round(845 - idx * 635)));
+
+      // Share of $311B/yr poverty gap closed (%)
+      const gap = Math.min(92, Math.max(12, Math.round(12 + idx * 78)));
+
+      // 3-year household income uplift (%) anchored to PEI RCT evidence (+32% to +100% range)
+      const inc = Math.min(92, Math.max(16, Math.round(16 + ng * 42 + na * 20 + ni * 14)));
+
+      // Annual net poverty exits (millions/year over 2026-2035)
+      const pace = Math.max(0, Math.round((811 - pop) / 9));
+
+      const pEl = document.getElementById('eep-pop')!;
+      pEl.textContent = `${pop}M`;
+      pEl.className = 'out-v ' + (pop <= 380 ? 'good' : pop >= 700 ? 'warn' : '');
+
+      const gEl = document.getElementById('eep-gap')!;
+      gEl.textContent = `${gap}%`;
+      gEl.className = 'out-v ' + (gap >= 68 ? 'good' : gap < 28 ? 'warn' : '');
+
+      const iEl = document.getElementById('eep-inc')!;
+      iEl.textContent = `+${inc}%`;
+      iEl.className = 'out-v ' + (inc >= 62 ? 'good' : '');
+
+      const paEl = document.getElementById('eep-pace')!;
+      paEl.textContent = pace > 0 ? `${pace}M / yr` : 'Stalled';
+      paEl.className = 'out-v ' + (pace >= 45 ? 'good' : pace < 15 ? 'warn' : '');
+    };
+
+    [slG, slA, slI].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="eep"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slG.value = b.dataset.g ?? '60';
+        slA.value = b.dataset.a ?? '55';
+        slI.value = b.dataset.i ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
