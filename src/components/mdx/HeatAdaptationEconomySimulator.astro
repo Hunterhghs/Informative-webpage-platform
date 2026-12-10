@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Heat Adaptation Economy.
+ * Models how urban passive-first design (-2.2°C / -29% cooling energy), workplace heat
+ * protocols & shaded outdoor/indoor cooling (preserving $1.07T/yr in heat-lost earnings),
+ * and sustainable cooling infrastructure ($600B/yr market; $26T avoided grid capex)
+ * reduce human exposure and protect global productivity.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Heat Adaptation Economy Simulator',
+  title = 'Heat-Adaptation Frontier: Urban Thermal Design × Workplace Protection × Cooling Infrastructure',
+  subtitle = 'Test how scaling passive urban infrastructure, chronic workplace heat protection, and high-efficiency cooling markets preserves global earnings, cuts grid capex, and lowers heat exposure.',
+  source = 'Calibration: Anchored to Lancet Countdown 2026 ($1.07T / 0.91% GDP lost earnings; 573B work hours lost; 710,000 heat deaths), ILO (2026; 2.41B workers exposed; 90% outside official heatwaves), UNEP Global Cooling Watch 2025 ($17T energy savings; up to $26T avoided grid capex; -2.2°C passive), and World Bank/IFC ($600B+/yr market by 2050).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="hae" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-urb="20" data-wrk="20" data-inf="25">Unadapted BAU Heat Stress</button>
+    <button type="button" class="pbtn" data-urb="60" data-wrk="55" data-inf="60">National Cooling &amp; OSH Reform</button>
+    <button type="button" class="pbtn" data-urb="90" data-wrk="85" data-inf="90">Sustainable Cooling Pathway (2050)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hae-urb">Urban Passive Design, Cool Roofs &amp; Tree Canopy</label>
+          <span class="sl-val" id="hae-urb-v">60%</span>
+        </div>
+        <input type="range" id="hae-urb" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Passive design cuts indoor heat by ~2.2°C and cooling energy by 29% across unbuilt developing-city stock (UNEP 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hae-wrk">Workplace Heat Protocols, Shift Flexibility &amp; Shading</label>
+          <span class="sl-val" id="hae-wrk-v">55%</span>
+        </div>
+        <input type="range" id="hae-wrk" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Protects the 2.41B heat-exposed workforce where 90% of exposures occur outside official heatwaves (ILO 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hae-inf">District Cooling, Solar Cold Chains &amp; High-Efficiency AC</label>
+          <span class="sl-val" id="hae-inf-v">60%</span>
+        </div>
+        <input type="range" id="hae-inf" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Captures the $600B+/yr developing-economy sustainable cooling market while avoiding up to $26T in peak-grid capex.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Earnings Preserved</div>
+        <div class="out-v good" id="hae-earn">$460B/yr</div>
+        <div class="out-n">Of $1.07T/yr heat-lost labor earnings</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Avoided Grid &amp; Energy Cost</div>
+        <div class="out-v good" id="hae-sav">$24.2T</div>
+        <div class="out-n">Cumulative 2025–2050 savings (max $43T)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Urban Peak Heat Drop</div>
+        <div class="out-v good" id="hae-temp">-1.9°C</div>
+        <div class="out-n">Effective indoor/microclimate cooling</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Severe Exposure Reduced</div>
+        <div class="out-v good" id="hae-exp">-54%</div>
+        <div class="out-n">Drop in extreme heat &amp; injury risk</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slUrb = document.getElementById('hae-urb') as HTMLInputElement | null;
+    const slWrk = document.getElementById('hae-wrk') as HTMLInputElement | null;
+    const slInf = document.getElementById('hae-inf') as HTMLInputElement | null;
+    if (!slUrb || !slWrk || !slInf) return;
+
+    const update = () => {
+      const urb = parseFloat(slUrb.value);
+      const wrk = parseFloat(slWrk.value);
+      const inf = parseFloat(slInf.value);
+
+      document.getElementById('hae-urb-v')!.textContent = `${urb.toFixed(0)}%`;
+      document.getElementById('hae-wrk-v')!.textContent = `${wrk.toFixed(0)}%`;
+      document.getElementById('hae-inf-v')!.textContent = `${inf.toFixed(0)}%`;
+
+      const nu = (urb - 15) / 80;
+      const nw = (wrk - 15) / 80;
+      const ni = (inf - 15) / 80;
+
+      // Annual labor earnings preserved ($B/yr out of $1,070B Lancet 2026 baseline)
+      const earn = Math.round(95 + nw * 360 + nu * 175 + ni * 170);
+
+      // Cumulative 2025–2050 energy + avoided grid capex savings ($T; UNEP max $17T + $26T = $43T)
+      const sav = 4.5 + nu * 16.5 + ni * 18.0 + nw * 2.5;
+
+      // Effective urban/indoor peak heat reduction (°C)
+      const temp = 0.4 + nu * 1.9 + ni * 0.7 + nw * 0.2;
+
+      // Severe human heat-exposure & occupational injury reduction (%)
+      const exp = Math.min(82, Math.max(12, Math.round(12 + nu * 26 + nw * 26 + ni * 18)));
+
+      const eEl = document.getElementById('hae-earn')!;
+      eEl.textContent = `$${earn}B/yr`;
+      eEl.className = 'out-v ' + (earn >= 420 ? 'good' : earn < 240 ? 'warn' : '');
+
+      const sEl = document.getElementById('hae-sav')!;
+      sEl.textContent = `$${sav.toFixed(1)}T`;
+      sEl.className = 'out-v ' + (sav >= 22 ? 'good' : sav < 12 ? 'warn' : '');
+
+      const tEl = document.getElementById('hae-temp')!;
+      tEl.textContent = `-${temp.toFixed(1)}°C`;
+      tEl.className = 'out-v ' + (temp >= 1.8 ? 'good' : temp < 1.0 ? 'warn' : '');
+
+      const xEl = document.getElementById('hae-exp')!;
+      xEl.textContent = `-${exp}%`;
+      xEl.className = 'out-v ' + (exp >= 50 ? 'good' : exp < 28 ? 'warn' : '');
+    };
+
+    [slUrb, slWrk, slInf].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="hae"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slUrb.value = b.dataset.urb ?? '60';
+        slWrk.value = b.dataset.wrk ?? '55';
+        slInf.value = b.dataset.inf ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
