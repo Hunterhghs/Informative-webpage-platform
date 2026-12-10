@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Housing Development Dividend.
+ * Models how combining (1) Elastic Urban Land-Use & Transit-Oriented Supply, (2) Long-Term
+ * Mortgage, Refinancing & Incremental Housing Finance, and (3) Secure Tenure & Slum-Upgrading
+ * Infrastructure unlocks spatial labor-mobility GDP gains, construction job multipliers,
+ * and household cost-of-living savings.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Housing Supply, Labor Mobility & Jobs Dividend Simulator',
+  title = 'Quantifying the Housing Dividend: Elastic Land Supply × Mortgage Finance × Tenure & Services',
+  subtitle = 'Test how relaxing supply bottlenecks in jobs-rich cities, expanding long-term housing finance, and upgrading informal settlements lift GDP, jobs, and affordability.',
+  source = 'Calibration: Anchored to UN-Habitat World Cities Report 2026 (3.4B inadequate housing; 1.16B slum dwellers; 288M unit deficit), Hsieh & Moretti (2019: 36% US growth drag & 3.7% GDP level lift from spatial mobility), IFC ($16T financing gap; 100,000 homes/day; 1–2 indirect jobs per construction job; 30% self-build cost penalty), and OECD Brick by Brick.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="housdiv" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-sup="20" data-fin="20" data-ten="25">Constrained Status Quo (Spatial Lock-Out)</button>
+    <button type="button" class="pbtn" data-sup="55" data-fin="55" data-ten="55">Targeted Urban Reform Package</button>
+    <button type="button" class="pbtn" data-sup="90" data-fin="85" data-ten="88">Full Housing Development Dividend</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-sup">Elastic Urban Zoning &amp; Transit-Oriented Supply</label>
+          <span class="sl-val" id="hd-sup-v">55%</span>
+        </div>
+        <input type="range" id="hd-sup" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Allows multifamily density near jobs hubs and replaces transaction levies with split-rate land taxes (OECD / Hsieh-Moretti).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-fin">Long-Term Mortgage, Refinancing &amp; Green Housing Finance</label>
+          <span class="sl-val" id="hd-fin-v">55%</span>
+        </div>
+        <input type="range" id="hd-fin" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Closes IFC's $16T gap via Mortgage Refinancing Companies, covered bonds, and incremental loans—eliminating the 30% self-build penalty.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-ten">Secure Land Tenure &amp; Serviced Settlement Upgrading</label>
+          <span class="sl-val" id="hd-ten-v">55%</span>
+        </div>
+        <input type="range" id="hd-ten" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Formalizes tenure and connects water, power, and transit for the 1.16B residents of informal settlements.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Spatial Mobility GDP Lift</div>
+        <div class="out-v good" id="hd-gdp">+2.4%</div>
+        <div class="out-n">Aggregate output from labor reallocation</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Value-Chain Jobs Multiplier</div>
+        <div class="out-v good" id="hd-jobs">2.4×</div>
+        <div class="out-n">Direct + indirect jobs per site worker (IFC)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Household Cost Reduction</div>
+        <div class="out-v good" id="hd-cost">-18%</div>
+        <div class="out-n">Rent/self-build cost &amp; commute savings</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Urban Opportunity Regime</div>
+        <div class="out-v good" id="hd-reg">Expanding Access</div>
+        <div class="out-n">Labor mobility &amp; youth-jobs absorption</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slSup = document.getElementById('hd-sup') as HTMLInputElement | null;
+    const slFin = document.getElementById('hd-fin') as HTMLInputElement | null;
+    const slTen = document.getElementById('hd-ten') as HTMLInputElement | null;
+    if (!slSup || !slFin || !slTen) return;
+
+    const update = () => {
+      const sup = parseFloat(slSup.value);
+      const fin = parseFloat(slFin.value);
+      const ten = parseFloat(slTen.value);
+
+      document.getElementById('hd-sup-v')!.textContent = `${sup.toFixed(0)}%`;
+      document.getElementById('hd-fin-v')!.textContent = `${fin.toFixed(0)}%`;
+      document.getElementById('hd-ten-v')!.textContent = `${ten.toFixed(0)}%`;
+
+      const ns = (sup - 10) / 85;
+      const nf = (fin - 10) / 85;
+      const nt = (ten - 10) / 85;
+
+      // Aggregate GDP level lift from spatial reallocation + construction/tenure productivity (%): 0.3% up to ~4.8%
+      const gdp = 0.3 + ns * 2.4 + nf * 1.0 + nt * 0.75 + ns * nf * 0.45;
+
+      // Jobs multiplier (IFC range: 1 direct + 1-2 indirect = 2.0x to 3.0x when local materials & finance scale)
+      const jobs = 1.65 + nf * 0.65 + ns * 0.42 + nt * 0.28;
+
+      // Effective housing & commute cost reduction (%): 3% up to ~32% (reflecting 30% self-build penalty elimination + rent moderation)
+      const cost = Math.round(3 + ns * 12 + nf * 11 + nt * 6);
+
+      const regLabel =
+        gdp >= 3.2 ? 'High-Mobility Boom' : gdp >= 1.7 ? 'Expanding Access' : 'Spatial Lock-Out';
+
+      const gEl = document.getElementById('hd-gdp')!;
+      gEl.textContent = `+${gdp.toFixed(1)}%`;
+      gEl.className = 'out-v ' + (gdp >= 2.8 ? 'good' : gdp < 1.3 ? 'warn' : '');
+
+      const jEl = document.getElementById('hd-jobs')!;
+      jEl.textContent = `${jobs.toFixed(2)}×`;
+      jEl.className = 'out-v ' + (jobs >= 2.5 ? 'good' : jobs < 2.0 ? 'warn' : '');
+
+      const cEl = document.getElementById('hd-cost')!;
+      cEl.textContent = `-${cost}%`;
+      cEl.className = 'out-v ' + (cost >= 22 ? 'good' : cost < 11 ? 'warn' : '');
+
+      const rEl = document.getElementById('hd-reg')!;
+      rEl.textContent = regLabel;
+      rEl.className = 'out-v ' + (regLabel === 'High-Mobility Boom' ? 'good' : regLabel === 'Spatial Lock-Out' ? 'warn' : '');
+    };
+
+    [slSup, slFin, slTen].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="housdiv"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slSup.value = b.dataset.sup ?? '55';
+        slFin.value = b.dataset.fin ?? '55';
+        slTen.value = b.dataset.ten ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
