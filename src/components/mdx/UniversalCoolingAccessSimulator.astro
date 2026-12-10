@@ -1,0 +1,289 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Universal Cooling Access.
+ * Models how scaling UNEP's 4-Step Sustainable Cooling Hierarchy—(1) Passive Design & Urban
+ * Canopy, (2) Low-Energy Fans, Hybrid & High-Efficiency Inverter AC + Cold Chains, and
+ * (3) Clean Power Decarbonization & HFC Phase-Down—protects workers, reduces the $1.07T/yr
+ * heat-productivity drag, and slashes 2050–2100 cooling emissions by up to 97%.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Universal Cooling Access & Heat-Productivity Simulator (Through 2100)',
+  title = 'Balancing Access, Productivity & Emissions: Passive Design × High-Efficiency Cooling × Clean Grids',
+  subtitle = 'Test how deploying UNEP’s Sustainable Cooling Hierarchy closes the 1B high-risk / 2.83B medium-risk access gap while preserving labor hours and preventing a 7.2 Gt CO2e surge.',
+  source = 'Calibration: Anchored to Lancet Countdown 2026 (573B work hours & $1.07T / 0.91% GDP lost in 2025; 710K heat deaths in 2023), UNEP Global Cooling Watch 2025 (4.1 → 7.2 Gt CO2e BAU vs. 64%–97% cuts; 3B more people cooled by 2050), SEforALL Chilling Prospects 2025 (1.0B high-risk + 2.83B medium-risk), and ILO Heat at Work (2.41B exposed workers; $361B OSH savings).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="unicool" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-pas="20" data-eff="25" data-grd="25">Business-as-Usual (7.2 Gt CO2e by 2050)</button>
+    <button type="button" class="pbtn" data-pas="60" data-eff="60" data-grd="55">Partial Efficiency &amp; Urban Cooling</button>
+    <button type="button" class="pbtn" data-pas="90" data-eff="90" data-grd="90">UNEP Sustainable Cooling Pathway (-97%)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uc-pas">Passive Building Design, Cool Roofs &amp; Urban Shade</label>
+          <span class="sl-val" id="uc-pas-v">60%</span>
+        </div>
+        <input type="range" id="uc-pas" min="10" max="95" step="5" value="60" />
+        <div class="sl-hint">Step 1 of UNEP’s Hierarchy: cuts indoor heat loads at lowest cost and delivers nearly two-thirds of sustainable cooling savings.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uc-eff">Low-Energy Hybrids, High-Efficiency AC &amp; Cold Chains</label>
+          <span class="sl-val" id="uc-eff-v">60%</span>
+        </div>
+        <input type="range" id="uc-eff" min="10" max="95" step="5" value="60" />
+        <div class="sl-hint">Steps 2–3: pairs fans with inverter ACs, workplace OSH cooling, and off-grid solar cold chains for the 1B high-risk poor.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uc-grd">Clean Grid Decarbonization &amp; Kigali HFC Phase-Down</label>
+          <span class="sl-val" id="uc-grd-v">55%</span>
+        </div>
+        <input type="range" id="uc-grd" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Step 4 + solar/storage grids: aligns midday solar peaks with peak cooling loads and eliminates high-GWP refrigerants.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Labor Income Preserved</div>
+        <div class="out-v good" id="uc-inc">$520B/yr</div>
+        <div class="out-n">Of $1.07T/yr heat-loss drag (2025)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2050 Cooling Emissions</div>
+        <div class="out-v good" id="uc-co2">2.7 Gt CO2e</div>
+        <div class="out-n">BAU: 7.2 Gt · Full Pathway: ~0.2 Gt</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Newly Protected Population</div>
+        <div class="out-v good" id="uc-pop">2.1B People</div>
+        <div class="out-n">Target: 3.0B more cooled by 2050</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Peak Grid Relief</div>
+        <div class="out-v good" id="uc-grid">-34% Peak</div>
+        <div class="out-n">Avoided power capex &amp; blackout risk</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPas = document.getElementById('uc-pas') as HTMLInputElement | null;
+    const slEff = document.getElementById('uc-eff') as HTMLInputElement | null;
+    const slGrd = document.getElementById('uc-grd') as HTMLInputElement | null;
+    if (!slPas || !slEff || !slGrd) return;
+
+    const update = () => {
+      const pas = parseFloat(slPas.value);
+      const eff = parseFloat(slEff.value);
+      const grd = parseFloat(slGrd.value);
+
+      document.getElementById('uc-pas-v')!.textContent = `${pas.toFixed(0)}%`;
+      document.getElementById('uc-eff-v')!.textContent = `${eff.toFixed(0)}%`;
+      document.getElementById('uc-grd-v')!.textContent = `${grd.toFixed(0)}%`;
+
+      const np = (pas - 10) / 85;
+      const ne = (eff - 10) / 85;
+      const ng = (grd - 10) / 85;
+
+      // Annual labor & OSH income preserved ($B/yr): $110B baseline up to ~$860B/yr (anchored to $1.07T heat drag + $361B OSH)
+      const inc = Math.round(110 + np * 310 + ne * 340 + ng * 60 + np * ne * 60);
+
+      // 2050 cooling emissions (Gt CO2e): 7.2 Gt BAU down to ~0.22 Gt (-97% full pathway)
+      const demandCut = np * 0.42 + ne * 0.24; // up to ~66% from passive + efficiency/HFC
+      const afterDemand = 7.2 * (1 - demandCut);
+      const co2 = Math.max(0.2, afterDemand * (1 - ng * 0.91));
+
+      // Newly protected people by 2050 (billions): 0.5B baseline up to 3.1B
+      const pop = 0.5 + np * 1.35 + ne * 1.05 + ng * 0.25;
+
+      // Peak grid load shaved (%): 6% baseline up to ~56%
+      const grid = Math.round(6 + np * 28 + ne * 18 + ng * 6);
+
+      const iEl = document.getElementById('uc-inc')!;
+      iEl.textContent = `$${inc}B/yr`;
+      iEl.className = 'out-v ' + (inc >= 580 ? 'good' : inc < 300 ? 'warn' : '');
+
+      const cEl = document.getElementById('uc-co2')!;
+      cEl.textContent = `${co2.toFixed(1)} Gt CO2e`;
+      cEl.className = 'out-v ' + (co2 <= 2.2 ? 'good' : co2 >= 5.0 ? 'warn' : '');
+
+      const pEl = document.getElementById('uc-pop')!;
+      pEl.textContent = `${pop.toFixed(1)}B People`;
+      pEl.className = 'out-v ' + (pop >= 2.4 ? 'good' : pop < 1.2 ? 'warn' : '');
+
+      const gEl = document.getElementById('uc-grid')!;
+      gEl.textContent = `-${grid}% Peak`;
+      gEl.className = 'out-v ' + (grid >= 38 ? 'good' : grid < 18 ? 'warn' : '');
+    };
+
+    [slPas, slEff, slGrd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="unicool"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPas.value = b.dataset.pas ?? '60';
+        slEff.value = b.dataset.eff ?? '60';
+        slGrd.value = b.dataset.grd ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
