@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: The Clean Economic Convergence Financing Gap.
+ * Models how combining (1) Domestic Resource & Local Capital Mobilization, (2) MDB Reform,
+ * SDR Hybrid Capital & Concessional Guarantees, and (3) Innovative Instruments (Debt-for-Climate
+ * Swaps, CRDCs, Solidarity Levies, Carbon Markets) closes the IHLEG $2.4T (2030) / $3.2T (2035)
+ * EMDE ex-China financing gap and UNEP's $305B/yr adaptation gap.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Convergence Financing Gap & Innovative Finance Simulator',
+  title = 'Closing the $2.4T–$3.2T Gap: Domestic Mobilization × MDB/SDR Leverage × Innovative Instruments',
+  subtitle = 'Test how scaling domestic capital, MDB/SDR hybrid capital, and debt-swap/solidarity-levy instruments closes the 2030–2035 EMDE (ex-China) mitigation and adaptation financing gaps.',
+  source = 'Calibration: Anchored to IHLEG / CPI ($2.4T/yr EMDE need by 2030 incl. $1.0T external; $3.2T/yr by 2035 incl. $1.3T external; 14% EMDE & 2% LDC share today), UNEP Adaptation Gap Report 2026 ($305B/yr need vs. $28.2B–$31.7B actual; $2.8B vs. $342M Loss & Damage), and OECD/4P Coalition (debt swaps, CRDCs, SDR hybrid capital).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cfgap" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-dom="25" data-mdb="20" data-inn="20">2026 Status Quo (14% EMDE / 2% LDC)</button>
+    <button type="button" class="pbtn" data-dom="60" data-mdb="60" data-inn="55">2030 IHLEG $2.4T Pathway</button>
+    <button type="button" class="pbtn" data-dom="88" data-mdb="90" data-inn="85">2035 Full $3.2T Convergence Stack</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cfgap-dom">Domestic Tax, Bond &amp; Local Bank Mobilization</label>
+          <span class="sl-val" id="cfgap-dom-v">60%</span>
+        </div>
+        <input type="range" id="cfgap-dom" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Supplies the domestic share (~$1.4T by 2030 / ~$1.9T by 2035) via partial credit enhancements &amp; local pensions.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cfgap-mdb">MDB Tripling, SDR Hybrid Capital &amp; Private Guarantees</label>
+          <span class="sl-val" id="cfgap-mdb-v">60%</span>
+        </div>
+        <input type="range" id="cfgap-mdb" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Targets IHLEG's 3× MDB, 5× concessional, and 15× private external-finance expansion.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cfgap-inn">Innovative Finance: Debt Swaps, CRDCs &amp; Solidarity Levies</label>
+          <span class="sl-val" id="cfgap-inn-v">55%</span>
+        </div>
+        <input type="range" id="cfgap-inn" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Unlocks non-debt fiscal space for adaptation ($305B/yr need) and loss &amp; damage without deepening debt distress.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Total EMDE Finance Mobilized</div>
+        <div class="out-v good" id="cfgap-tot">$2.28T/yr</div>
+        <div class="out-n">Target: $2.4T (2030) / $3.2T (2035)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">External Finance Unlocked</div>
+        <div class="out-v good" id="cfgap-ext">$0.96T/yr</div>
+        <div class="out-n">Target: $1.0T (2030) / $1.3T (2035)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Adaptation Gap Closed</div>
+        <div class="out-v good" id="cfgap-adp">58%</div>
+        <div class="out-n">Of UNEP's $305B/yr need (vs. ~10% now)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Debt-Distress Relief</div>
+        <div class="out-v good" id="cfgap-rel">High</div>
+        <div class="out-n">Non-debt &amp; pause-clause shock buffer</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slDom = document.getElementById('cfgap-dom') as HTMLInputElement | null;
+    const slMdb = document.getElementById('cfgap-mdb') as HTMLInputElement | null;
+    const slInn = document.getElementById('cfgap-inn') as HTMLInputElement | null;
+    if (!slDom || !slMdb || !slInn) return;
+
+    const update = () => {
+      const dom = parseFloat(slDom.value);
+      const mdb = parseFloat(slMdb.value);
+      const inn = parseFloat(slInn.value);
+
+      document.getElementById('cfgap-dom-v')!.textContent = `${dom.toFixed(0)}%`;
+      document.getElementById('cfgap-mdb-v')!.textContent = `${mdb.toFixed(0)}%`;
+      document.getElementById('cfgap-inn-v')!.textContent = `${inn.toFixed(0)}%`;
+
+      const nd = (dom - 15) / 80;
+      const nm = (mdb - 15) / 80;
+      const ni = (inn - 15) / 80;
+
+      // Domestic mobilization ($T/yr): 0.45T baseline up to 1.95T
+      const domestic = 0.45 + nd * 1.50;
+
+      // External mobilization ($T/yr): 0.25T baseline up to 1.38T
+      const external = 0.25 + nm * 0.78 + ni * 0.35;
+
+      const total = domestic + external;
+
+      // Share of UNEP's $305B/yr adaptation need closed (%): ~10% baseline up to 92%
+      const adp = Math.min(94, Math.round(10 + ni * 42 + nm * 26 + nd * 16));
+
+      // Debt-distress protection tier
+      const relScore = ni * 0.65 + nm * 0.35;
+      const relLabel = relScore >= 0.7 ? 'Strong' : relScore >= 0.42 ? 'Moderate' : 'Fragile';
+
+      const tEl = document.getElementById('cfgap-tot')!;
+      tEl.textContent = `$${total.toFixed(2)}T/yr`;
+      tEl.className = 'out-v ' + (total >= 2.2 ? 'good' : total < 1.3 ? 'warn' : '');
+
+      const eEl = document.getElementById('cfgap-ext')!;
+      eEl.textContent = `$${external.toFixed(2)}T/yr`;
+      eEl.className = 'out-v ' + (external >= 0.9 ? 'good' : external < 0.5 ? 'warn' : '');
+
+      const aEl = document.getElementById('cfgap-adp')!;
+      aEl.textContent = `${adp}%`;
+      aEl.className = 'out-v ' + (adp >= 55 ? 'good' : adp < 30 ? 'warn' : '');
+
+      const rEl = document.getElementById('cfgap-rel')!;
+      rEl.textContent = relLabel;
+      rEl.className = 'out-v ' + (relLabel === 'Strong' ? 'good' : relLabel === 'Fragile' ? 'warn' : '');
+    };
+
+    [slDom, slMdb, slInn].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cfgap"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slDom.value = b.dataset.dom ?? '60';
+        slMdb.value = b.dataset.mdb ?? '60';
+        slInn.value = b.dataset.inn ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
