@@ -1,0 +1,300 @@
+---
+/**
+ * Interactive Economist Simulator: The Future of Emerging Economies (2026–2075).
+ * Models how (1) World Bank 3i Strategy Execution (Investment → Infusion → Innovation),
+ * (2) Services & Digitally Deliverable Trade Integration (UNCTAD Sept 2026), and
+ * (3) Connector-Economy Positioning & Institutional Discipline (IMF Oct 2026; GS 2075)
+ * shape long-term EMDE growth, income convergence (% of US GDP/cap), and global GDP share.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Emerging Economies 2026–2075 Scenario Simulator',
+  title = 'Breaking the 10%-of-US Ceiling: 3i Strategy × Digital Services Trade × Connector Positioning',
+  subtitle = 'Adjust policy execution across three structural levers to project 2050 relative income, annual EMDE growth, and global PPP GDP share.',
+  source = 'Calibration: Anchored to World Bank WDR 2024 (108 MICs; median income <10% of US since 1970; MIC growth slowing from >6% to ~4%; 3i strategy), IMF WEO Oct/July 2026 (EMDEs at 60.88% of world PPP GDP, $136.52T PPP, 3.7%–4.5% growth, 76.2% debt-to-GDP), UNCTAD Global Trade Update Sept 2026 (7.1%/yr digital services growth; 61% developing intermediate services share), and Goldman Sachs The Path to 2075 (104 countries; top-5 economies in 2050).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="emerge" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-i3="25" data-sv="25" data-cn="25">Middle-Income Trap (~10% US)</button>
+    <button type="button" class="pbtn" data-i3="55" data-sv="50" data-cn="50">2026 Baseline Path (3.7%–4.5%)</button>
+    <button type="button" class="pbtn" data-i3="90" data-sv="88" data-cn="88">3i Connector Frontier (2075)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="em-i3">3i Strategy Execution (Investment → Infusion → Innovation)</label>
+          <span class="sl-val" id="em-i3-v">55%</span>
+        </div>
+        <input type="range" id="em-i3" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Transitions from capital accumulation (1i) to global tech infusion (2i) and domestic frontier innovation (3i) while disciplining incumbents.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="em-sv">Services &amp; Digitally Deliverable Trade Integration</label>
+          <span class="sl-val" id="em-sv-v">50%</span>
+        </div>
+        <input type="range" id="em-sv" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Captures 7.1%/yr digitally deliverable services growth and raises services inputs in industrial exports from 13%–27% toward 33%.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="em-cn">Connector-Economy Positioning &amp; Institutional Discipline</label>
+          <span class="sl-val" id="em-cn-v">50%</span>
+        </div>
+        <input type="range" id="em-cn" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Converts geoeconomic supply-chain shifts into FDI, manages 76.2% public debt-to-GDP, and avoids protectionist nationalism.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2050 Median MIC Income</div>
+        <div class="out-v" id="em-inc">24% of US</div>
+        <div class="out-n">Historical ceiling since 1970: &lt;10% of US</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Projected EMDE Growth</div>
+        <div class="out-v good" id="em-grw">4.2% / yr</div>
+        <div class="out-n">2026 IMF baseline: 3.7%–3.8% → 4.5% (2027)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2050 EMDE Global GDP (PPP)</div>
+        <div class="out-v good" id="em-shr">67.4%</div>
+        <div class="out-n">2026 baseline: 60.9% ($136.5T PPP)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Long-Term Scenario Regime</div>
+        <div class="out-v" id="em-reg">Gradual Convergence</div>
+        <div class="out-n">Tracks 34 post-1990 high-income graduates</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slI3 = document.getElementById('em-i3') as HTMLInputElement | null;
+    const slSv = document.getElementById('em-sv') as HTMLInputElement | null;
+    const slCn = document.getElementById('em-cn') as HTMLInputElement | null;
+    if (!slI3 || !slSv || !slCn) return;
+
+    const update = () => {
+      const i3 = parseFloat(slI3.value);
+      const sv = parseFloat(slSv.value);
+      const cn = parseFloat(slCn.value);
+
+      document.getElementById('em-i3-v')!.textContent = `${i3.toFixed(0)}%`;
+      document.getElementById('em-sv-v')!.textContent = `${sv.toFixed(0)}%`;
+      document.getElementById('em-cn-v')!.textContent = `${cn.toFixed(0)}%`;
+
+      const ni = (i3 - 10) / 85;
+      const ns = (sv - 10) / 85;
+      const nc = (cn - 10) / 85;
+
+      // Synergy bonus when all three structural pillars align
+      const synergy = ni * ns * nc;
+
+      // 2050 median MIC income (% of US GDP/cap): ~9% trap floor up to ~56% frontier
+      const incPct = Math.round(9 + ni * 21 + ns * 11 + nc * 9 + synergy * 9);
+
+      // Average annual EMDE real GDP growth (2026–2050): ~2.5% trap to ~5.7% frontier
+      const growth = 2.5 + ni * 1.45 + ns * 0.75 + nc * 0.65 + synergy * 0.45;
+
+      // 2050 EMDE share of world PPP GDP (2026 baseline = 60.9%): ~61.5% to ~74.5%
+      const share = 61.5 + ni * 5.2 + ns * 3.4 + nc * 2.8 + synergy * 1.8;
+
+      const regLabel =
+        incPct >= 38
+          ? '3i Frontier Breakout'
+          : incPct >= 20
+            ? 'Gradual Convergence'
+            : 'Middle-Income Trap';
+
+      const incEl = document.getElementById('em-inc')!;
+      incEl.textContent = `${incPct}% of US`;
+      incEl.className = 'out-v ' + (incPct >= 35 ? 'good' : incPct <= 16 ? 'warn' : '');
+
+      const grwEl = document.getElementById('em-grw')!;
+      grwEl.textContent = `${growth.toFixed(1)}% / yr`;
+      grwEl.className = 'out-v ' + (growth >= 4.5 ? 'good' : growth < 3.4 ? 'warn' : '');
+
+      const shrEl = document.getElementById('em-shr')!;
+      shrEl.textContent = `${share.toFixed(1)}%`;
+      shrEl.className = 'out-v ' + (share >= 68 ? 'good' : share < 64 ? 'warn' : '');
+
+      const regEl = document.getElementById('em-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === '3i Frontier Breakout'
+          ? 'good'
+          : regLabel === 'Middle-Income Trap'
+            ? 'warn'
+            : '');
+    };
+
+    [slI3, slSv, slCn].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="emerge"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slI3.value = b.dataset.i3 ?? '55';
+        slSv.value = b.dataset.sv ?? '50';
+        slCn.value = b.dataset.cn ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
