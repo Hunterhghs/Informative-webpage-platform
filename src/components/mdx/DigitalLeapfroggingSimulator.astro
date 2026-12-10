@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: Digital Leapfrogging Economics.
+ * Models how mobile-first connectivity, open DPI rails (digital ID + instant payments),
+ * and frugal AI-first service delivery skip legacy copper, branch, and paper infrastructure
+ * while managing compute/server concentration and governance risks.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital Leapfrogging Simulator',
+  title = 'Leapfrogging Stack: Mobile-First Access × Open DPI & Governance × AI-First Local Adaptation',
+  subtitle = 'Test how expanding mobile internet usage, interoperable digital public infrastructure, and locally adapted frugal AI tools skip legacy service bottlenecks and raise GDP value-add.',
+  source = 'Calibration: Anchored to GSMA Mobile Economy 2025 & Africa 2026 (5.8% global GDP / 7.8% Africa GDP), NASSCOM/Arthur DPI GDP estimates (2.9–4.2% by 2030), IFC Accelerating AI Investment in Emerging Markets (2026), and World Bank WDR 2026 Concept Note (5% HPC / 12% secure servers in developing countries).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dle" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-mob="30" data-dpi="25" data-ai="20">Legacy Debt / Siloed Pilots</button>
+    <button type="button" class="pbtn" data-mob="65" data-dpi="65" data-ai="55">Mobile + Open DPI Core</button>
+    <button type="button" class="pbtn" data-mob="90" data-dpi="90" data-ai="85">Full AI-First Leapfrog Stack</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dle-mob">Mobile-First Broadband &amp; Device Access</label>
+          <span class="sl-val" id="dle-mob-v">65%</span>
+        </div>
+        <input type="range" id="dle-mob" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Skips fixed copper/branch networks; closes the gap beyond 28% mobile internet penetration (GSMA Africa 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dle-dpi">Open DPI Rails &amp; Institutional Governance</label>
+          <span class="sl-val" id="dle-dpi-v">65%</span>
+        </div>
+        <input type="range" id="dle-dpi" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Interoperable ID + zero-marginal-cost instant payments backed by strong data/privacy governance.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dle-ai">Frugal AI-First Delivery &amp; Local Data/Compute</label>
+          <span class="sl-val" id="dle-ai-v">55%</span>
+        </div>
+        <input type="range" id="dle-ai" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Multilingual voice/agentic AI + local server capacity avoids vendor lock-in (World Bank WDR 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Legacy Capex Avoided</div>
+        <div class="out-v good" id="dle-cap">58%</div>
+        <div class="out-n">Physical branch/paper overhead skipped</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Service Reach Multiplier</div>
+        <div class="out-v good" id="dle-rch">3.1×</div>
+        <div class="out-n">Health, finance &amp; gov reach vs. analogue</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Digital GDP Value-Add</div>
+        <div class="out-v good" id="dle-gdp">+7.4%</div>
+        <div class="out-n">Combined mobile + DPI + AI GDP share</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Lock-In &amp; Exclusion Risk</div>
+        <div class="out-v good" id="dle-rsk">Low</div>
+        <div class="out-n">Vendor/governance capture exposure</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slMob = document.getElementById('dle-mob') as HTMLInputElement | null;
+    const slDpi = document.getElementById('dle-dpi') as HTMLInputElement | null;
+    const slAi = document.getElementById('dle-ai') as HTMLInputElement | null;
+    if (!slMob || !slDpi || !slAi) return;
+
+    const update = () => {
+      const mob = parseFloat(slMob.value);
+      const dpi = parseFloat(slDpi.value);
+      const ai = parseFloat(slAi.value);
+
+      document.getElementById('dle-mob-v')!.textContent = `${mob.toFixed(0)}%`;
+      document.getElementById('dle-dpi-v')!.textContent = `${dpi.toFixed(0)}%`;
+      document.getElementById('dle-ai-v')!.textContent = `${ai.toFixed(0)}%`;
+
+      const nm = (mob - 15) / 80;
+      const nd = (dpi - 15) / 80;
+      const na = (ai - 15) / 80;
+
+      // Legacy capex avoided (%)
+      const cap = Math.min(82, Math.max(18, Math.round(18 + nm * 24 + nd * 26 + na * 14)));
+
+      // Service reach multiplier (x analogue baseline)
+      const rch = 1.2 + nm * 1.1 + nd * 1.2 + na * 0.9;
+
+      // Combined mobile + DPI + AI GDP value-add (% of GDP)
+      const gdp = 3.2 + nm * 2.8 + nd * 2.4 + na * 1.8;
+
+      // Lock-in & exclusion risk based on governance + local AI readiness
+      const resilience = (nd * 0.55 + na * 0.45);
+      const riskLabel = resilience >= 0.55 ? 'Low' : resilience >= 0.30 ? 'Moderate' : 'High';
+
+      const cEl = document.getElementById('dle-cap')!;
+      cEl.textContent = `${cap}%`;
+      cEl.className = 'out-v ' + (cap >= 55 ? 'good' : cap < 32 ? 'warn' : '');
+
+      const rEl = document.getElementById('dle-rch')!;
+      rEl.textContent = `${rch.toFixed(1)}×`;
+      rEl.className = 'out-v ' + (rch >= 2.8 ? 'good' : rch < 1.9 ? 'warn' : '');
+
+      const gEl = document.getElementById('dle-gdp')!;
+      gEl.textContent = `+${gdp.toFixed(1)}%`;
+      gEl.className = 'out-v ' + (gdp >= 7.0 ? 'good' : gdp < 4.8 ? 'warn' : '');
+
+      const kEl = document.getElementById('dle-rsk')!;
+      kEl.textContent = riskLabel;
+      kEl.className = 'out-v ' + (riskLabel === 'Low' ? 'good' : riskLabel === 'High' ? 'warn' : '');
+    };
+
+    [slMob, slDpi, slAi].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dle"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slMob.value = b.dataset.mob ?? '65';
+        slDpi.value = b.dataset.dpi ?? '65';
+        slAi.value = b.dataset.ai ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
