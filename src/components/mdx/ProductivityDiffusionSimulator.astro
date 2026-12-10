@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: Productivity Diffusion Economics.
+ * Models how frontier turnover & competition, laggard digital/ICT capabilities,
+ * and labor reallocation & managerial upgrading lift the laggard firm tail
+ * (closing the 4x–8x frontier-laggard gap) and drive aggregate productivity growth.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Productivity Diffusion & Laggard Catch-Up Simulator',
+  title = 'Diffusion Frontier: Frontier Dynamism × Digital/ICT Capabilities × Labor Reallocation & Management',
+  subtitle = 'Test how lowering frontier entrenchment, building SME digital/ICT capabilities, and unlocking labor mobility accelerate knowledge spillovers from frontier firms to the laggard tail.',
+  source = 'Calibration: Anchored to IMF WP 2026/178 (4x–8x frontier-to-laggard gap; +20% frontier vs. -12% laggard trajectory in Finland), OECD Compendium of Productivity Indicators 2026, OECD Foundations for Growth 2026, and Oxford ICC (Oct 2026) digital-capability AI diffusion.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="pde" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-dyn="25" data-dig="25" data-mob="25">Entrenched Frontier / Slow Diffusion</button>
+    <button type="button" class="pbtn" data-dyn="60" data-dig="60" data-mob="55">Balanced Capability &amp; Entry Reform</button>
+    <button type="button" class="pbtn" data-dyn="90" data-dig="90" data-mob="85">High-Diffusion Convergence Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pde-dyn">Frontier Dynamism, Entry &amp; Competition</label>
+          <span class="sl-val" id="pde-dyn-v">60%</span>
+        </div>
+        <input type="range" id="pde-dyn" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Reduces frontier entrenchment &amp; zombie-firm drag, reviving creative destruction (IMF WP 2026/178; OECD 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pde-dig">Laggard Digital, Cloud &amp; ICT Specialist Depth</label>
+          <span class="sl-val" id="pde-dig-v">60%</span>
+        </div>
+        <input type="range" id="pde-dig" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Avoids polarized AI adoption where only large frontier firms capture productivity gains (Oxford ICC Oct 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pde-mob">Labor Reallocation &amp; Managerial Practices</label>
+          <span class="sl-val" id="pde-mob-v">55%</span>
+        </div>
+        <input type="range" id="pde-mob" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Job-to-job mobility, licensing reform, and structured management spread frontier tacit knowledge to SMEs.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Frontier-to-Laggard Ratio</div>
+        <div class="out-v good" id="pde-ratio">3.6×</div>
+        <div class="out-n">Productivity gap (vs. 4×–8× entrenched)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Laggard Productivity Growth</div>
+        <div class="out-v good" id="pde-lag">+1.6%/yr</div>
+        <div class="out-n">Annual catch-up in non-frontier tail</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">AI &amp; Digital Tail Adoption</div>
+        <div class="out-v good" id="pde-ai">54%</div>
+        <div class="out-n">SMEs deploying productivity-enhancing tools</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Aggregate Productivity Lift</div>
+        <div class="out-v good" id="pde-agg">+1.9%/yr</div>
+        <div class="out-n">Economy-wide labor productivity growth</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slDyn = document.getElementById('pde-dyn') as HTMLInputElement | null;
+    const slDig = document.getElementById('pde-dig') as HTMLInputElement | null;
+    const slMob = document.getElementById('pde-mob') as HTMLInputElement | null;
+    if (!slDyn || !slDig || !slMob) return;
+
+    const update = () => {
+      const dyn = parseFloat(slDyn.value);
+      const dig = parseFloat(slDig.value);
+      const mob = parseFloat(slMob.value);
+
+      document.getElementById('pde-dyn-v')!.textContent = `${dyn.toFixed(0)}%`;
+      document.getElementById('pde-dig-v')!.textContent = `${dig.toFixed(0)}%`;
+      document.getElementById('pde-mob-v')!.textContent = `${mob.toFixed(0)}%`;
+
+      const nd = (dyn - 15) / 80;
+      const ng = (dig - 15) / 80;
+      const nm = (mob - 15) / 80;
+
+      // Frontier-to-laggard ratio: 6.8x at worst down to ~2.2x at high diffusion
+      const ratio = Math.max(2.1, Math.min(7.2, 6.8 - nd * 1.8 - ng * 1.5 - nm * 1.3));
+
+      // Laggard productivity growth: -0.4%/yr when entrenched up to +2.8%/yr
+      const lag = -0.4 + ng * 1.2 + nm * 1.1 + nd * 0.9;
+
+      // SME digital/AI tail adoption (%)
+      const ai = Math.min(86, Math.max(14, Math.round(14 + ng * 42 + nm * 16 + nd * 14)));
+
+      // Aggregate productivity growth (%/yr)
+      const agg = 0.4 + nd * 0.9 + ng * 0.9 + nm * 0.8;
+
+      const rEl = document.getElementById('pde-ratio')!;
+      rEl.textContent = `${ratio.toFixed(1)}×`;
+      rEl.className = 'out-v ' + (ratio <= 3.8 ? 'good' : ratio >= 5.2 ? 'warn' : '');
+
+      const lEl = document.getElementById('pde-lag')!;
+      lEl.textContent = `${lag >= 0 ? '+' : ''}${lag.toFixed(1)}%/yr`;
+      lEl.className = 'out-v ' + (lag >= 1.4 ? 'good' : lag < 0.4 ? 'warn' : '');
+
+      const aEl = document.getElementById('pde-ai')!;
+      aEl.textContent = `${ai}%`;
+      aEl.className = 'out-v ' + (ai >= 50 ? 'good' : ai < 28 ? 'warn' : '');
+
+      const gEl = document.getElementById('pde-agg')!;
+      gEl.textContent = `+${agg.toFixed(1)}%/yr`;
+      gEl.className = 'out-v ' + (agg >= 1.8 ? 'good' : agg < 1.0 ? 'warn' : '');
+    };
+
+    [slDyn, slDig, slMob].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="pde"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slDyn.value = b.dataset.dyn ?? '60';
+        slDig.value = b.dataset.dig ?? '60';
+        slMob.value = b.dataset.mob ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
