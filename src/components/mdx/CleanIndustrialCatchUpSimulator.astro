@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Clean Industrial Catch-Up.
+ * Models how emerging economies build competitive industrial capacity through:
+ * (1) Low-Cost Clean Industrial Power (turning renewable abundance into CBAM-free export edge),
+ * (2) Strategic Value-Chain Entry (midstream/downstream clean-tech & green materials),
+ * (3) Industrial Infrastructure, Skills & Regional Trade Corridors (attracting strategic FDI).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Industrial Catch-Up Simulator',
+  title = 'Green Industrial Competitiveness: Clean Power Cost × Value-Chain Entry × Regional Trade & Skills',
+  subtitle = 'Test how pairing low-carbon industrial power with targeted supply-chain specialization and regional trade corridors shifts CBAM export margins, strategic greenfield FDI, and manufacturing value-add.',
+  source = 'Calibration: Anchored to IEA Energy Technology Perspectives 2026 (Q2 2025 record clean-tech trade; ~$200B/yr global manufacturing capex), UNCTAD World Investment Report 2026 ($1.6T global FDI; +11% AE vs. +2% EMDE), World Bank CBAM Exposure Indices (2025/2026), and UNIDO IDR 2026.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cicu" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-pwr="25" data-val="25" data-reg="25">Raw-Commodity / High-Carbon Trap</button>
+    <button type="button" class="pbtn" data-pwr="65" data-val="55" data-reg="60">Targeted Clean-Export Hub</button>
+    <button type="button" class="pbtn" data-pwr="90" data-val="85" data-reg="88">Integrated Green Industrial Catch-Up</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cicu-pwr">Dedicated Clean Industrial Power &amp; Storage Parks</label>
+          <span class="sl-val" id="cicu-pwr-v">65%</span>
+        </div>
+        <input type="range" id="cicu-pwr" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Delivers low-carbon, sub-$45/MWh electricity to aluminum, steel, fertilizer, and clean-tech plants.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cicu-val">Strategic Value-Chain Entry &amp; Development Finance</label>
+          <span class="sl-val" id="cicu-val-v">55%</span>
+        </div>
+        <input type="range" id="cicu-val" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Targets realistic midstream/assembly niches (e.g., wind towers/blades, battery precursors, green ammonia) via BNDES-style credit.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cicu-reg">Regional Market Scale, Ports &amp; Technical Skills</label>
+          <span class="sl-val" id="cicu-reg-v">60%</span>
+        </div>
+        <input type="range" id="cicu-reg" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Offsets wealthy-nation subsidy wars by pooling regional demand and reliable export logistics (UNCTAD WIR 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">CBAM Export Cost Edge</div>
+        <div class="out-v good" id="cicu-cbam">+7.8%</div>
+        <div class="out-n">Net margin vs. carbon-intensive rivals</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Strategic Greenfield FDI</div>
+        <div class="out-v good" id="cicu-fdi">2.1×</div>
+        <div class="out-n">Multiplier vs. +2% EMDE 2026 baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Domestic Value-Add Share</div>
+        <div class="out-v good" id="cicu-mva">54%</div>
+        <div class="out-n">Up from ~18% raw-ore export baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Industrial Jobs Growth</div>
+        <div class="out-v good" id="cicu-jobs">+5.4%/yr</div>
+        <div class="out-n">Formal clean-manufacturing employment</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPwr = document.getElementById('cicu-pwr') as HTMLInputElement | null;
+    const slVal = document.getElementById('cicu-val') as HTMLInputElement | null;
+    const slReg = document.getElementById('cicu-reg') as HTMLInputElement | null;
+    if (!slPwr || !slVal || !slReg) return;
+
+    const update = () => {
+      const pwr = parseFloat(slPwr.value);
+      const val = parseFloat(slVal.value);
+      const reg = parseFloat(slReg.value);
+
+      document.getElementById('cicu-pwr-v')!.textContent = `${pwr.toFixed(0)}%`;
+      document.getElementById('cicu-val-v')!.textContent = `${val.toFixed(0)}%`;
+      document.getElementById('cicu-reg-v')!.textContent = `${reg.toFixed(0)}%`;
+
+      const np = (pwr - 15) / 80;
+      const nv = (val - 15) / 80;
+      const nr = (reg - 15) / 80;
+
+      // Net CBAM / green-export cost edge (%): -4.5% penalty at coal baseline up to +14% green-power advantage
+      const cbam = -4.5 + np * 12.5 + nv * 3.5 + nr * 2.5;
+
+      // Strategic greenfield FDI multiplier vs. +2% EMDE baseline
+      const fdi = 0.8 + np * 0.9 + nv * 0.8 + nr * 1.1;
+
+      // Domestic value-add share in clean & green-material exports (%): 18% raw ore up to 80% (Brazil wind benchmark)
+      const mva = Math.min(82, Math.round(18 + nv * 32 + nr * 18 + np * 14));
+
+      // Formal clean-manufacturing employment growth (%/yr)
+      const jobs = 1.2 + np * 2.1 + nv * 2.4 + nr * 2.3;
+
+      const cEl = document.getElementById('cicu-cbam')!;
+      cEl.textContent = `${cbam >= 0 ? '+' : ''}${cbam.toFixed(1)}%`;
+      cEl.className = 'out-v ' + (cbam >= 5 ? 'good' : cbam < 0 ? 'warn' : '');
+
+      const fEl = document.getElementById('cicu-fdi')!;
+      fEl.textContent = `${fdi.toFixed(1)}×`;
+      fEl.className = 'out-v ' + (fdi >= 1.9 ? 'good' : fdi < 1.2 ? 'warn' : '');
+
+      const mEl = document.getElementById('cicu-mva')!;
+      mEl.textContent = `${mva}%`;
+      mEl.className = 'out-v ' + (mva >= 50 ? 'good' : mva < 32 ? 'warn' : '');
+
+      const jEl = document.getElementById('cicu-jobs')!;
+      jEl.textContent = `+${jobs.toFixed(1)}%/yr`;
+      jEl.className = 'out-v ' + (jobs >= 4.8 ? 'good' : jobs < 2.8 ? 'warn' : '');
+    };
+
+    [slPwr, slVal, slReg].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cicu"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPwr.value = b.dataset.pwr ?? '65';
+        slVal.value = b.dataset.val ?? '55';
+        slReg.value = b.dataset.reg ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
