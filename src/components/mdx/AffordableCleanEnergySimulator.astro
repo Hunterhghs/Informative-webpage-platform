@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Affordable Clean Energy.
+ * Models how competitive renewable procurement (SRMI / power pools), grid reliability
+ * & diesel-generator displacement (11 GW/yr baseline), and productive-use industrial
+ * corridors lower effective industrial tariffs and accelerate economic convergence.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Affordable Clean Energy & Industrial Convergence Simulator',
+  title = 'Industrial Power Frontier: Competitive Clean Tenders × Grid Reliability × Productive-Use Corridors',
+  subtitle = 'Test how competitive solar+storage auctions, cutting commercial losses and outages, and pairing clean power with industrial zones lower firm energy costs and speed convergence.',
+  source = 'Calibration: Anchored to IEA Africa Electricity Access Commentary (Nov 12, 2026; >300 MW solar mini-grids; ~11 GW/yr diesel generator plateau), World Bank/AfDB Mission 300 (35 National Energy Compacts; $30B WBG + $6B partner pledges), ESMAP SRMI, and IRENA 2025/2026 solar LCOE.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ace" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-tnd="25" data-rel="25" data-ind="25">Diesel-Backup / Outage Trap</button>
+    <button type="button" class="pbtn" data-tnd="60" data-rel="60" data-ind="55">National Energy Compact Reform</button>
+    <button type="button" class="pbtn" data-tnd="90" data-rel="90" data-ind="85">Green Industrial Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ace-tnd">Competitive Clean Tenders &amp; Regional Power Pools (SRMI)</label>
+          <span class="sl-val" id="ace-tnd-v">60%</span>
+        </div>
+        <input type="range" id="ace-tnd" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Competitive auctions &amp; cross-border interconnects pull bulk power toward $0.04–$0.06/kWh.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ace-rel">Grid Reliability, Storage &amp; Commercial Loss Reduction</label>
+          <span class="sl-val" id="ace-rel-v">60%</span>
+        </div>
+        <input type="range" id="ace-rel" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Eliminates outages that force firms onto costly backup diesel generators (~11 GW/yr in SSA; IEA 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ace-ind">Productive-Use Financing &amp; Clean Industrial Zones</label>
+          <span class="sl-val" id="ace-ind-v">55%</span>
+        </div>
+        <input type="range" id="ace-ind" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Connects affordable clean power to agro-processing, cold chains, and light manufacturing (BGFA/REEEP).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Effective Firm Power Cost</div>
+        <div class="out-v good" id="ace-cost">$0.09/kWh</div>
+        <div class="out-n">Blended grid + backup (vs. $0.28+ diesel)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Diesel Backup Displaced</div>
+        <div class="out-v good" id="ace-dsl">58%</div>
+        <div class="out-n">Share of costly generator load replaced</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Manufacturing Output Lift</div>
+        <div class="out-v good" id="ace-mfg">+22%</div>
+        <div class="out-n">SME &amp; industrial value-add gain</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Convergence Acceleration</div>
+        <div class="out-v good" id="ace-cnv">+1.4 pp/yr</div>
+        <div class="out-n">Extra annual GDP/capita catch-up pace</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slTnd = document.getElementById('ace-tnd') as HTMLInputElement | null;
+    const slRel = document.getElementById('ace-rel') as HTMLInputElement | null;
+    const slInd = document.getElementById('ace-ind') as HTMLInputElement | null;
+    if (!slTnd || !slRel || !slInd) return;
+
+    const update = () => {
+      const tnd = parseFloat(slTnd.value);
+      const rel = parseFloat(slRel.value);
+      const ind = parseFloat(slInd.value);
+
+      document.getElementById('ace-tnd-v')!.textContent = `${tnd.toFixed(0)}%`;
+      document.getElementById('ace-rel-v')!.textContent = `${rel.toFixed(0)}%`;
+      document.getElementById('ace-ind-v')!.textContent = `${ind.toFixed(0)}%`;
+
+      const nt = (tnd - 15) / 80;
+      const nr = (rel - 15) / 80;
+      const ni = (ind - 15) / 80;
+
+      // Effective firm power cost ($/kWh): $0.24/kWh outage/diesel trap down to $0.05/kWh frontier
+      const cost = Math.max(0.05, 0.24 - nt * 0.08 - nr * 0.08 - ni * 0.03);
+
+      // Diesel backup displaced (%)
+      const dsl = Math.min(92, Math.max(12, Math.round(12 + nr * 48 + nt * 22 + ni * 10)));
+
+      // SME & manufacturing output lift (%)
+      const mfg = Math.min(44, Math.max(5, Math.round(5 + ni * 18 + nr * 13 + nt * 8)));
+
+      // Convergence acceleration (+pp/yr)
+      const cnv = 0.3 + nt * 0.6 + nr * 0.7 + ni * 0.7;
+
+      const cEl = document.getElementById('ace-cost')!;
+      cEl.textContent = `$${cost.toFixed(2)}/kWh`;
+      cEl.className = 'out-v ' + (cost <= 0.11 ? 'good' : cost >= 0.17 ? 'warn' : '');
+
+      const dEl = document.getElementById('ace-dsl')!;
+      dEl.textContent = `${dsl}%`;
+      dEl.className = 'out-v ' + (dsl >= 55 ? 'good' : dsl < 30 ? 'warn' : '');
+
+      const mEl = document.getElementById('ace-mfg')!;
+      mEl.textContent = `+${mfg}%`;
+      mEl.className = 'out-v ' + (mfg >= 20 ? 'good' : mfg < 11 ? 'warn' : '');
+
+      const vEl = document.getElementById('ace-cnv')!;
+      vEl.textContent = `+${cnv.toFixed(1)} pp/yr`;
+      vEl.className = 'out-v ' + (cnv >= 1.3 ? 'good' : cnv < 0.8 ? 'warn' : '');
+    };
+
+    [slTnd, slRel, slInd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ace"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slTnd.value = b.dataset.tnd ?? '60';
+        slRel.value = b.dataset.rel ?? '60';
+        slInd.value = b.dataset.ind ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
