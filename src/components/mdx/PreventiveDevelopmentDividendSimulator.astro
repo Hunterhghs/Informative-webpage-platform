@@ -1,0 +1,288 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Preventive Development Dividend.
+ * Models how reallocating public and concessional capital from reactive post-crisis recovery
+ * into three preventive pillars—(1) Preventive Health & NCD Best Buys ($7–$14:$1 ROI),
+ * (2) Multi-Hazard Early Warning & Nature-Based Environmental Defense (up to 30% damage cut),
+ * and (3) Climate-Resilient Infrastructure ($4:$1 BCR)—avoids cascading disaster/health losses
+ * and unlocks multi-trillion-dollar fiscal savings.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Preventive Development Dividend Simulator',
+  title = 'Prevention vs. Recovery: Preventive Health × Early Warning & Ecosystems × Resilient Infrastructure',
+  subtitle = 'Adjust upfront preventive investment across health, environmental risk, and infrastructure resilience to quantify avoided cascading losses, portfolio ROI, and fiscal space protected.',
+  source = 'Calibration: Anchored to UNDRR GAR 2025 (>$2.3T/yr true disaster costs vs. $202B direct), WMO/UNDRR EW4All (24-hr warning cuts damage 30%; $800M → $3B–$16B/yr avoided), Global Commission on Adaptation ($1.8T → $7.1T net benefits), WHO/NCD Alliance ($7:$1 average NCD ROI; >$2T/yr NCD drag; 1%–2% aid share), and World Bank Resilience ($4:$1 BCR; $4.2T net benefit).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="prevdiv" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-hlt="15" data-env="25" data-inf="20">Reactive Crisis-Recovery Baseline</button>
+    <button type="button" class="pbtn" data-hlt="55" data-env="60" data-inf="55">Balanced Prevention Transition</button>
+    <button type="button" class="pbtn" data-hlt="90" data-env="90" data-inf="88">Full Preventive Development Dividend</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-hlt">Preventive Health &amp; WHO NCD Best Buys Coverage</label>
+          <span class="sl-val" id="pd-hlt-v">55%</span>
+        </div>
+        <input type="range" id="pd-hlt" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Scales $1.27–$3/capita/yr NCD prevention, hypertension care &amp; immunization ($7:$1 avg ROI; vs. 1%–2% aid today).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-env">Multi-Hazard Early Warnings &amp; Ecosystem Defense</label>
+          <span class="sl-val" id="pd-env-v">60%</span>
+        </div>
+        <input type="range" id="pd-env" min="10" max="95" step="5" value="60" />
+        <div class="sl-hint">Completes all 4 EW4All pillars (only 64 countries today) + mangroves &amp; watersheds to cut storm/flood damage up to 30%.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-inf">Climate-Resilient Infrastructure &amp; Lifecycle O&amp;M</label>
+          <span class="sl-val" id="pd-inf-v">55%</span>
+        </div>
+        <input type="range" id="pd-inf" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Hardens power, transport, and water networks upfront ($4:$1 World Bank BCR; prevents cascading blackout/supply shocks).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Cascading Loss Avoided</div>
+        <div class="out-v good" id="pd-loss">$1.42T/yr</div>
+        <div class="out-n">Of &gt;$4.3T/yr combined disaster + NCD drag</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Blended Preventive ROI</div>
+        <div class="out-v good" id="pd-roi">6.4 : 1</div>
+        <div class="out-n">Weighted return per $1 invested upfront</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">10-Year Net Economic Gain</div>
+        <div class="out-v good" id="pd-net">$7.6T</div>
+        <div class="out-n">GCA benchmark: $7.1T across 5 areas</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fiscal &amp; Insurance Stability</div>
+        <div class="out-v good" id="pd-reg">Resilient</div>
+        <div class="out-n">Breaks disaster-debt-uninsurability loop</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slHlt = document.getElementById('pd-hlt') as HTMLInputElement | null;
+    const slEnv = document.getElementById('pd-env') as HTMLInputElement | null;
+    const slInf = document.getElementById('pd-inf') as HTMLInputElement | null;
+    if (!slHlt || !slEnv || !slInf) return;
+
+    const update = () => {
+      const hlt = parseFloat(slHlt.value);
+      const env = parseFloat(slEnv.value);
+      const inf = parseFloat(slInf.value);
+
+      document.getElementById('pd-hlt-v')!.textContent = `${hlt.toFixed(0)}%`;
+      document.getElementById('pd-env-v')!.textContent = `${env.toFixed(0)}%`;
+      document.getElementById('pd-inf-v')!.textContent = `${inf.toFixed(0)}%`;
+
+      const nh = (hlt - 10) / 85;
+      const ne = (env - 10) / 85;
+      const ni = (inf - 10) / 85;
+
+      // Annual avoided cascading losses ($T/yr): from $0.25T baseline up to ~$2.65T/yr (against >$2.3T disasters + >$2T NCDs)
+      const loss = 0.24 + nh * 0.85 + ne * 0.72 + ni * 0.70 + ne * ni * 0.22;
+
+      // Weighted preventive ROI ($ returned per $1 invested): ~3.6:1 up to ~9.2:1
+      const roi = 3.5 + nh * 2.4 + ne * 2.1 + ni * 0.8 + nh * ne * 0.5;
+
+      // 10-year cumulative net economic benefit ($T): $1.4T up to ~$13.2T
+      const net = 1.4 + nh * 3.8 + ne * 3.5 + ni * 3.8 + ne * ni * 1.1;
+
+      const regLabel =
+        loss >= 1.9 ? 'Self-Insuring' : loss >= 1.05 ? 'Resilient' : 'Debt-Fragile';
+
+      const lEl = document.getElementById('pd-loss')!;
+      lEl.textContent = `$${loss.toFixed(2)}T/yr`;
+      lEl.className = 'out-v ' + (loss >= 1.7 ? 'good' : loss < 0.8 ? 'warn' : '');
+
+      const rEl = document.getElementById('pd-roi')!;
+      rEl.textContent = `${roi.toFixed(1)} : 1`;
+      rEl.className = 'out-v ' + (roi >= 6.8 ? 'good' : roi < 4.5 ? 'warn' : '');
+
+      const nEl = document.getElementById('pd-net')!;
+      nEl.textContent = `$${net.toFixed(1)}T`;
+      nEl.className = 'out-v ' + (net >= 8.5 ? 'good' : net < 4.0 ? 'warn' : '');
+
+      const sEl = document.getElementById('pd-reg')!;
+      sEl.textContent = regLabel;
+      sEl.className = 'out-v ' + (regLabel === 'Self-Insuring' ? 'good' : regLabel === 'Debt-Fragile' ? 'warn' : '');
+    };
+
+    [slHlt, slEnv, slInf].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="prevdiv"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slHlt.value = b.dataset.hlt ?? '55';
+        slEnv.value = b.dataset.env ?? '60';
+        slInf.value = b.dataset.inf ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
