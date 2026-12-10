@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Innovation Diffusion Outlook.
+ * Models how vertical FDI supplier linkages (UNIDO 2026), open high-tech & GVC trade
+ * corridors (WTO WTR 2026), and regional R&D + diaspora knowledge transfer lift
+ * regional labor productivity, high-tech export share, and innovation catch-up.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Regional Knowledge Transfer & Innovation Outlook Simulator',
+  title = 'Regional Catch-Up Frontier: Vertical FDI Linkages × Open Trade Corridors × Local R&D & Diaspora',
+  subtitle = 'Test how strengthening vertical supplier linkages, preserving MFN/paperless trade openness, and investing in domestic R&D and diaspora networks accelerate regional productivity convergence.',
+  source = 'Calibration: Anchored to WIPO Global Innovation Index 2026 ($1.5T corporate R&D; ~2% global R&D/GDP; $5T high-tech exports; +2.7% 2025 labor productivity), UNIDO International Technology Transfer (Jul 2026), and WTO World Trade Report 2026 (MFN trade share down from 80% to 72%).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="rit" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-fdi="25" data-trd="25" data-rd="20">Fragmented Trade / Enclave FDI</button>
+    <button type="button" class="pbtn" data-fdi="60" data-trd="60" data-rd="55">GVC Corridor + Supplier Upgrading</button>
+    <button type="button" class="pbtn" data-fdi="90" data-trd="85" data-rd="85">Innovation Overperformer Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="rit-fdi">Vertical FDI Supplier Linkages &amp; Licensing</label>
+          <span class="sl-val" id="rit-fdi-v">60%</span>
+        </div>
+        <input type="range" id="rit-fdi" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Domestic suppliers linked to foreign subsidiaries drive the most consistent productivity spillovers (UNIDO 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="rit-trd">Open MFN Trade, Paperless Borders &amp; ETG Access</label>
+          <span class="sl-val" id="rit-trd-v">60%</span>
+        </div>
+        <input type="range" id="rit-trd" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Counters MFN erosion (80% &rarr; 72%) and unlocks the $5T high-tech &amp; clean-goods export wave (WTO/WIPO 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="rit-rd">Domestic R&amp;D Intensity &amp; Diaspora Knowledge Networks</label>
+          <span class="sl-val" id="rit-rd-v">55%</span>
+        </div>
+        <input type="range" id="rit-rd" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Absorptive R&amp;D + diaspora matchmaking turn imported IP into indigenous industrial upgrading (UNCTAD/WIPO).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Regional Productivity Growth</div>
+        <div class="out-v good" id="rit-prod">+3.4%/yr</div>
+        <div class="out-n">Output per hour (vs. 2.7% global 2025 avg)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">High-Tech Export Velocity</div>
+        <div class="out-v good" id="rit-exp">+11.2%/yr</div>
+        <div class="out-n">Annual growth in tech &amp; ETG exports</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Domestic Supplier Spillover</div>
+        <div class="out-v good" id="rit-sup">56%</div>
+        <div class="out-n">Local SMEs upgrading to GVC standards</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Catch-Up Horizon (Halving Gap)</div>
+        <div class="out-v good" id="rit-yrs">16 yrs</div>
+        <div class="out-n">Years to halve gap to frontier cluster</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slFdi = document.getElementById('rit-fdi') as HTMLInputElement | null;
+    const slTrd = document.getElementById('rit-trd') as HTMLInputElement | null;
+    const slRd = document.getElementById('rit-rd') as HTMLInputElement | null;
+    if (!slFdi || !slTrd || !slRd) return;
+
+    const update = () => {
+      const fdi = parseFloat(slFdi.value);
+      const trd = parseFloat(slTrd.value);
+      const rd = parseFloat(slRd.value);
+
+      document.getElementById('rit-fdi-v')!.textContent = `${fdi.toFixed(0)}%`;
+      document.getElementById('rit-trd-v')!.textContent = `${trd.toFixed(0)}%`;
+      document.getElementById('rit-rd-v')!.textContent = `${rd.toFixed(0)}%`;
+
+      const nf = (fdi - 15) / 80;
+      const nt = (trd - 15) / 80;
+      const nr = (rd - 15) / 80;
+
+      // Regional labor productivity growth (%/yr): 1.2% stagnant up to 4.9%/yr
+      const prod = 1.2 + nf * 1.4 + nt * 1.1 + nr * 1.2;
+
+      // High-tech export growth (%/yr): 3% fragmented up to 16% dynamic
+      const exp = 3.0 + nt * 6.0 + nf * 4.2 + nr * 2.8;
+
+      // Share of domestic SMEs upgrading to GVC standards (%)
+      const sup = Math.min(88, Math.max(14, Math.round(14 + nf * 38 + nr * 20 + nt * 16)));
+
+      // Years to halve productivity gap to frontier cluster (34 yrs slow down to 9 yrs fast)
+      const yrs = Math.max(9, Math.min(34, Math.round(34 - nf * 9 - nt * 8 - nr * 8)));
+
+      const pEl = document.getElementById('rit-prod')!;
+      pEl.textContent = `+${prod.toFixed(1)}%/yr`;
+      pEl.className = 'out-v ' + (prod >= 3.0 ? 'good' : prod < 2.0 ? 'warn' : '');
+
+      const eEl = document.getElementById('rit-exp')!;
+      eEl.textContent = `+${exp.toFixed(1)}%/yr`;
+      eEl.className = 'out-v ' + (exp >= 10.0 ? 'good' : exp < 6.0 ? 'warn' : '');
+
+      const sEl = document.getElementById('rit-sup')!;
+      sEl.textContent = `${sup}%`;
+      sEl.className = 'out-v ' + (sup >= 52 ? 'good' : sup < 30 ? 'warn' : '');
+
+      const yEl = document.getElementById('rit-yrs')!;
+      yEl.textContent = `${yrs} yrs`;
+      yEl.className = 'out-v ' + (yrs <= 18 ? 'good' : yrs >= 26 ? 'warn' : '');
+    };
+
+    [slFdi, slTrd, slRd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="rit"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slFdi.value = b.dataset.fdi ?? '60';
+        slTrd.value = b.dataset.trd ?? '60';
+        slRd.value = b.dataset.rd ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
