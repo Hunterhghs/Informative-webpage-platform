@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Clean Economic Convergence Frontier.
+ * Models the three binding conditions for accelerated sustainable catch-up:
+ * (1) Technological Frontier Absorption (solar $44/MWh, wind $33/MWh, 4-hr BESS $140/kWh),
+ * (2) Financial & Fiscal Space (closing UNCTAD's $500B/yr sovereign borrowing-cost gap),
+ * (3) Institutional 2i/3i Capability (World Bank Infusion+Innovation & UNIDO green industry).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Economic Convergence Frontier Simulator',
+  title = 'Frontier Catch-Up Model: Clean Tech Absorption × Fiscal Space × 2i/3i Institutional Capability',
+  subtitle = 'Test how aligning technological, financial, and institutional frontier conditions breaks the 11%-of-US-GDP middle-income stall and accelerates sustainable convergence.',
+  source = 'Calibration: Anchored to IRENA Renewable Power Generation Costs in 2025 (Jul 2026; >90% cheaper; $480B avoided fuel; $140/kWh 4-hr BESS), UNCTAD A World of Debt 2026 (Oct 2026; ~$1T interest; $500B/yr spread savings; 3.7B in 51 countries), World Bank WDR/GEP 2026 (1i→2i→3i sequence), and UNIDO IDR 2026 (525M lifted from poverty by 2050).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ccfr" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-tech="30" data-fin="20" data-inst="25">Debt-Squeezed Middle-Income Stall</button>
+    <button type="button" class="pbtn" data-tech="65" data-fin="55" data-inst="55">2i Clean-Infusion Transition</button>
+    <button type="button" class="pbtn" data-tech="90" data-fin="85" data-inst="88">3i Frontier Convergence Breakout</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccfr-tech">Technological Condition: Clean Tech &amp; AI Infusion</label>
+          <span class="sl-val" id="ccfr-tech-v">65%</span>
+        </div>
+        <input type="range" id="ccfr-tech" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Absorbs $33–$44/MWh wind/solar, $140/kWh batteries (IRENA 2026), and digital industrial processes.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccfr-fin">Financial Condition: Debt-Spread &amp; WACC Compression</label>
+          <span class="sl-val" id="ccfr-fin-v">55%</span>
+        </div>
+        <input type="range" id="ccfr-fin" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Captures UNCTAD's $500B/yr sovereign interest-savings gap and crowds in long-tenor green capital.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccfr-inst">Institutional Condition: 2i/3i Competition &amp; State Capacity</label>
+          <span class="sl-val" id="ccfr-inst-v">55%</span>
+        </div>
+        <input type="range" id="ccfr-inst" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Shifts from incumbent preservation to creative entry, predictable regulation, and industrial policy (World Bank / UNIDO).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Per-Capita Catch-Up Pace</div>
+        <div class="out-v good" id="ccfr-pace">+3.6%/yr</div>
+        <div class="out-n">Sustained EMDE real per-capita growth</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2050 Frontier Ratio vs. US</div>
+        <div class="out-v good" id="ccfr-ratio">31%</div>
+        <div class="out-n">Up from ~11% historical middle-income stall</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fiscal Space Unlocked</div>
+        <div class="out-v good" id="ccfr-fisc">$250B/yr</div>
+        <div class="out-n">Developing-world interest savings reinvested</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Poverty Reduction (2050)</div>
+        <div class="out-v good" id="ccfr-pov">340M</div>
+        <div class="out-n">People lifted out of poverty (UNIDO max 525M)</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slTech = document.getElementById('ccfr-tech') as HTMLInputElement | null;
+    const slFin = document.getElementById('ccfr-fin') as HTMLInputElement | null;
+    const slInst = document.getElementById('ccfr-inst') as HTMLInputElement | null;
+    if (!slTech || !slFin || !slInst) return;
+
+    const update = () => {
+      const tech = parseFloat(slTech.value);
+      const fin = parseFloat(slFin.value);
+      const inst = parseFloat(slInst.value);
+
+      document.getElementById('ccfr-tech-v')!.textContent = `${tech.toFixed(0)}%`;
+      document.getElementById('ccfr-fin-v')!.textContent = `${fin.toFixed(0)}%`;
+      document.getElementById('ccfr-inst-v')!.textContent = `${inst.toFixed(0)}%`;
+
+      const nt = (tech - 15) / 80;
+      const nf = (fin - 15) / 80;
+      const ni = (inst - 15) / 80;
+
+      // Weakest-link complementarity: frontier breakout requires all three conditions
+      const bottleneck = Math.min(nt, nf, ni);
+
+      // Sustained real per-capita GDP growth (%/yr): 1.4% stall up to 5.6% East-Asian-style clean breakout
+      const pace = 1.4 + nt * 1.1 + nf * 1.1 + ni * 1.2 + bottleneck * 0.8;
+
+      // 2050 median middle-income GDP/capita as % of US frontier (from 11% stall up to ~48%)
+      const ratio = Math.min(52, Math.round(11 + nt * 9 + nf * 10 + ni * 12 + bottleneck * 8));
+
+      // Annual fiscal space unlocked via borrowing-cost compression ($B/yr; UNCTAD $500B benchmark)
+      const fisc = Math.round(25 + nf * 425 + ni * 50);
+
+      // People lifted from poverty by 2050 via green industrialization (M; UNIDO IDR 2026 max 525M)
+      const pov = Math.min(525, Math.round(75 + nt * 145 + nf * 135 + ni * 170));
+
+      const pEl = document.getElementById('ccfr-pace')!;
+      pEl.textContent = `+${pace.toFixed(1)}%/yr`;
+      pEl.className = 'out-v ' + (pace >= 3.5 ? 'good' : pace < 2.4 ? 'warn' : '');
+
+      const rEl = document.getElementById('ccfr-ratio')!;
+      rEl.textContent = `${ratio}%`;
+      rEl.className = 'out-v ' + (ratio >= 30 ? 'good' : ratio < 19 ? 'warn' : '');
+
+      const fEl = document.getElementById('ccfr-fisc')!;
+      fEl.textContent = `$${fisc}B/yr`;
+      fEl.className = 'out-v ' + (fisc >= 240 ? 'good' : fisc < 120 ? 'warn' : '');
+
+      const vEl = document.getElementById('ccfr-pov')!;
+      vEl.textContent = `${pov}M`;
+      vEl.className = 'out-v ' + (pov >= 320 ? 'good' : pov < 190 ? 'warn' : '');
+    };
+
+    [slTech, slFin, slInst].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ccfr"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slTech.value = b.dataset.tech ?? '65';
+        slFin.value = b.dataset.fin ?? '55';
+        slInst.value = b.dataset.inst ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
