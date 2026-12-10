@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Infrastructure Economics.
+ * Models how closing the $2.5T/yr infrastructure gap, deploying grid-enhancing technologies
+ * & resilient upgrades (<10% asset value), and modernizing electric transit & water utilities
+ * raise 2050 GDP (+3–5%), cut commute times, and protect LMIC jobs & output ($390B/yr hazard drag).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Infrastructure Modernization Simulator',
+  title = 'Modernization Frontier: Grid & GETs × Electric Transit & Water × Resilience & Project Prep',
+  subtitle = 'Test how modernizing electricity grids, electrifying urban transit, upgrading water utilities, and embedding <10% resilience capex lift 2050 GDP and protect jobs.',
+  source = 'Calibration: Anchored to OECD Accelerating Sustainable Infrastructure (Jun 2026; $6.9T/yr need vs. $4.4T spend; +3–5% G20 GDP by 2050), World Bank/IFC/AXA Climate (Jun 2026; $390B/yr LMIC hazard cost; 43M jobs at risk), IEA Modernising Grids (330 GW / $100B GETs savings; $600B/yr grid need), and GIF 2026 (Dakar e-BRT 95 -> 45 min).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cie" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-grd="25" data-urb="25" data-res="20">Deferred Maintenance / High Loss</button>
+    <button type="button" class="pbtn" data-grd="60" data-urb="60" data-res="60">Balanced Grid, Transit &amp; Water</button>
+    <button type="button" class="pbtn" data-grd="90" data-urb="85" data-res="90">Full Resilient Clean Infra Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cie-grd">Grid Expansion &amp; Grid-Enhancing Tech (GETs)</label>
+          <span class="sl-val" id="cie-grd-v">60%</span>
+        </div>
+        <input type="range" id="cie-grd" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Clears 2,500+ GW connection queues; GETs unlock up to 330 GW &amp; save ~$100B in capex (IEA 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cie-urb">Electric Urban Transit &amp; Modern Water Systems</label>
+          <span class="sl-val" id="cie-urb-v">60%</span>
+        </div>
+        <input type="range" id="cie-urb" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Scales e-BRT (cutting commutes up to 53% in Dakar) and $1.04T safe water/sanitation upgrades.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cie-res">Climate Resilience (&lt;10% Capex) &amp; Project Prep</label>
+          <span class="sl-val" id="cie-res-v">60%</span>
+        </div>
+        <input type="range" id="cie-res" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Mitigates $390B/yr LMIC hazard losses and unlocks green-bond &amp; PPP capital (IFC/GIF 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2050 GDP Lift (incl. Damages)</div>
+        <div class="out-v good" id="cie-gdp">+3.4%</div>
+        <div class="out-n">Up to ~5% with reforms &amp; avoided shocks</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Hazard Loss Avoided</div>
+        <div class="out-v good" id="cie-haz">$215B/yr</div>
+        <div class="out-n">Share of $390B/yr LMIC hazard drag saved</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Peak Urban Commute Cut</div>
+        <div class="out-v good" id="cie-com">-34%</div>
+        <div class="out-n">Labor-market access lift (Dakar: -53%)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">LMIC Jobs Protected (2050)</div>
+        <div class="out-v good" id="cie-job">26M</div>
+        <div class="out-n">Out of 43M jobs at risk (World Bank/IFC)</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slGrd = document.getElementById('cie-grd') as HTMLInputElement | null;
+    const slUrb = document.getElementById('cie-urb') as HTMLInputElement | null;
+    const slRes = document.getElementById('cie-res') as HTMLInputElement | null;
+    if (!slGrd || !slUrb || !slRes) return;
+
+    const update = () => {
+      const grd = parseFloat(slGrd.value);
+      const urb = parseFloat(slUrb.value);
+      const res = parseFloat(slRes.value);
+
+      document.getElementById('cie-grd-v')!.textContent = `${grd.toFixed(0)}%`;
+      document.getElementById('cie-urb-v')!.textContent = `${urb.toFixed(0)}%`;
+      document.getElementById('cie-res-v')!.textContent = `${res.toFixed(0)}%`;
+
+      const ng = (grd - 15) / 80;
+      const nu = (urb - 15) / 80;
+      const nr = (res - 15) / 80;
+
+      // 2050 GDP lift incl avoided climate damages (OECD up to ~5%)
+      const gdp = 1.0 + ng * 1.4 + nu * 1.3 + nr * 1.4;
+
+      // Annual LMIC hazard loss avoided ($B/yr out of $390B)
+      const haz = Math.round(55 + nr * 195 + ng * 50 + nu * 50);
+
+      // Peak urban commute time reduction (%)
+      const com = Math.round(10 + nu * 34 + nr * 9);
+
+      // Jobs protected out of 43M at risk by 2050
+      const job = Math.min(41, Math.max(6, Math.round(6 + nr * 21 + ng * 7 + nu * 7)));
+
+      const gEl = document.getElementById('cie-gdp')!;
+      gEl.textContent = `+${gdp.toFixed(1)}%`;
+      gEl.className = 'out-v ' + (gdp >= 3.2 ? 'good' : gdp < 2.0 ? 'warn' : '');
+
+      const hEl = document.getElementById('cie-haz')!;
+      hEl.textContent = `$${haz}B/yr`;
+      hEl.className = 'out-v ' + (haz >= 200 ? 'good' : haz < 120 ? 'warn' : '');
+
+      const cEl = document.getElementById('cie-com')!;
+      cEl.textContent = `-${com}%`;
+      cEl.className = 'out-v ' + (com >= 32 ? 'good' : com < 18 ? 'warn' : '');
+
+      const jEl = document.getElementById('cie-job')!;
+      jEl.textContent = `${job}M`;
+      jEl.className = 'out-v ' + (job >= 24 ? 'good' : job < 14 ? 'warn' : '');
+    };
+
+    [slGrd, slUrb, slRes].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cie"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slGrd.value = b.dataset.grd ?? '60';
+        slUrb.value = b.dataset.urb ?? '60';
+        slRes.value = b.dataset.res ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
