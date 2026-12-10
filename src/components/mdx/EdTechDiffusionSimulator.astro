@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Educational Technology Diffusion.
+ * Models how combining (1) School Connectivity & Shared-Device Access, (2) Teacher Coaching &
+ * Structured Pedagogy Alignment, and (3) Curriculum-Aligned Adaptive & AI Tutoring shifts
+ * learning gains (standard deviations & equivalent schooling years) and LAYS per $100 spent.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive EdTech Diffusion & Learning Cost-Effectiveness Simulator',
+  title = 'From Hardware Traps to Smart Buys: Connectivity × Teacher Pedagogy × Adaptive AI Tutoring',
+  subtitle = 'Test how pairing shared-device access and teacher-guided structured pedagogy with curriculum-aligned AI tutoring transforms learning gains and cost-effectiveness per $100.',
+  source = 'Calibration: Anchored to World Bank PRWP 11125 (Nigeria 6-week GPT-4 tutoring RCT: 0.31 SD overall / 0.23 SD English = 1.5–2 yrs schooling), GEEAP Smart Buys (2023/2025: structured pedagogy vs. hardware-only Bad Buys), EIDU Kenya benchmark ($5.80/child/yr; ~7 LAYS per $100), ITU Facts & Figures 2026 (93% HIC vs. 32% LIC online), and OECD Digital Education Outlook 2026.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="edtech" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-con="65" data-ped="15" data-ait="20">Unguided Hardware Drop ("Bad Buy")</button>
+    <button type="button" class="pbtn" data-con="60" data-ped="75" data-ait="55">Shared-Device Structured Pedagogy</button>
+    <button type="button" class="pbtn" data-con="85" data-ped="90" data-ait="90">Teacher-Guided AI Tutoring Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ed-con">School Connectivity &amp; Shared-Device Infrastructure</label>
+          <span class="sl-val" id="ed-con-v">60%</span>
+        </div>
+        <input type="range" id="ed-con" min="10" max="95" step="5" value="60" />
+        <div class="sl-hint">Bridges ITU’s 32% LIC vs. 93% HIC gap via school broadband (Giga) and low-cost shared devices ($5.80/child/yr).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ed-ped">Teacher Coaching &amp; Structured Pedagogy Alignment</label>
+          <span class="sl-val" id="ed-ped-v">75%</span>
+        </div>
+        <input type="range" id="ed-ped" min="10" max="95" step="5" value="75" />
+        <div class="sl-hint">Integrates lesson plans, teacher guidance, and coaching—the decisive factor separating Smart Buys from unused tablets.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ed-ait">Curriculum-Aligned Adaptive &amp; Generative AI Tutoring</label>
+          <span class="sl-val" id="ed-ait-v">55%</span>
+        </div>
+        <input type="range" id="ed-ait" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Personalizes instruction to each learner’s level in local curricula and languages (World Bank Nigeria RCT benchmark).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Learning Gain (Effect Size)</div>
+        <div class="out-v good" id="ed-sd">+0.22 SD</div>
+        <div class="out-n">Nigeria AI RCT benchmark: +0.31 SD</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Equivalent Schooling Years</div>
+        <div class="out-v good" id="ed-yrs">+1.25 yrs</div>
+        <div class="out-n">Of business-as-usual schooling</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cost-Effectiveness (LAYS/$100)</div>
+        <div class="out-v good" id="ed-lays">4.8 LAYS</div>
+        <div class="out-n">Shared-device frontier: ~7 LAYS/$100</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">GEEAP Evidence Tier</div>
+        <div class="out-v good" id="ed-tier">Good Buy</div>
+        <div class="out-n">Return per education budget dollar</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCon = document.getElementById('ed-con') as HTMLInputElement | null;
+    const slPed = document.getElementById('ed-ped') as HTMLInputElement | null;
+    const slAit = document.getElementById('ed-ait') as HTMLInputElement | null;
+    if (!slCon || !slPed || !slAit) return;
+
+    const update = () => {
+      const con = parseFloat(slCon.value);
+      const ped = parseFloat(slPed.value);
+      const ait = parseFloat(slAit.value);
+
+      document.getElementById('ed-con-v')!.textContent = `${con.toFixed(0)}%`;
+      document.getElementById('ed-ped-v')!.textContent = `${ped.toFixed(0)}%`;
+      document.getElementById('ed-ait-v')!.textContent = `${ait.toFixed(0)}%`;
+
+      const nc = (con - 10) / 85;
+      const np = (ped - 10) / 85;
+      const na = (ait - 10) / 85;
+
+      // Strong pedagogical complementarity: hardware/AI without teacher-guided pedagogy produces tiny gains
+      const sd = Math.max(0.03, 0.02 + np * 0.12 + na * 0.05 + nc * 0.03 + np * na * 0.11 + np * nc * 0.04);
+
+      // Equivalent business-as-usual schooling years (~0.31 SD ≈ 1.75 yrs)
+      const yrs = sd * 5.65;
+
+      // LAYS per $100 spent: ~0.4 in hardware trap up to ~7.5 in high-pedagogy shared-device AI frontier
+      const lays = Math.max(0.3, 0.3 + np * 3.1 + na * 1.4 + np * na * 2.1 + nc * 0.7);
+
+      const tier =
+        lays >= 5.2 && sd >= 0.24 ? 'Smart Buy' : lays >= 2.6 ? 'Good Buy' : 'Bad Buy Trap';
+
+      const sEl = document.getElementById('ed-sd')!;
+      sEl.textContent = `+${sd.toFixed(2)} SD`;
+      sEl.className = 'out-v ' + (sd >= 0.24 ? 'good' : sd < 0.12 ? 'warn' : '');
+
+      const yEl = document.getElementById('ed-yrs')!;
+      yEl.textContent = `+${yrs.toFixed(2)} yrs`;
+      yEl.className = 'out-v ' + (yrs >= 1.35 ? 'good' : yrs < 0.65 ? 'warn' : '');
+
+      const lEl = document.getElementById('ed-lays')!;
+      lEl.textContent = `${lays.toFixed(1)} LAYS`;
+      lEl.className = 'out-v ' + (lays >= 5.0 ? 'good' : lays < 2.2 ? 'warn' : '');
+
+      const tEl = document.getElementById('ed-tier')!;
+      tEl.textContent = tier;
+      tEl.className = 'out-v ' + (tier === 'Smart Buy' ? 'good' : tier === 'Bad Buy Trap' ? 'warn' : '');
+    };
+
+    [slCon, slPed, slAit].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="edtech"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCon.value = b.dataset.con ?? '60';
+        slPed.value = b.dataset.ped ?? '75';
+        slAit.value = b.dataset.ait ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
