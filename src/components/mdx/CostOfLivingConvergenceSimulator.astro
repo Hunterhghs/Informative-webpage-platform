@@ -1,0 +1,300 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Cost-of-Living Convergence Outlook.
+ * Models how supply-side cost deflation across Housing, Clean Energy, Agrifood Cold Chains,
+ * and Essential Services (Prepaid Healthcare & Broadband) compresses the household essentials
+ * burden (% of income) and expands real disposable living standards across developing economies.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Cost-of-Living Convergence Simulator',
+  title = 'Household Affordability Frontier: Housing × Food Logistics × Clean Energy × Essential Services',
+  subtitle = 'Adjust supply-side reform intensity across the four essential household budget pillars to model real-income relief and global cost-of-living convergence.',
+  source = 'Calibration: Anchored to UN-Habitat World Cities Report 2026 (44% spending >30% on housing; 11.2 global price-to-income ratio), FAO SOFI 2026 ($4.28 PPP/day healthy diet; 32.7% unaffordable globally / 66.6% Africa), WHO UHC (Dec 2026; 26% facing financial hardship), and ITU 2025 ICT Affordability (22x mobile burden in LICs).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="colc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-hsg="20" data-food="20" data-eng="25" data-svc="20">2026 Scarcity Baseline</button>
+    <button type="button" class="pbtn" data-hsg="55" data-food="60" data-eng="65" data-svc="55">Targeted Supply Reform</button>
+    <button type="button" class="pbtn" data-hsg="85" data-food="90" data-eng="90" data-svc="85">2050 Abundance Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="colc-hsg">Housing Supply, Zoning &amp; Modular Finance</label>
+          <span class="sl-val" id="colc-hsg-v">55%</span>
+        </div>
+        <input type="range" id="colc-hsg" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Addresses the 268M–288M global housing deficit and 44% household rent-burden share (UN-Habitat 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="colc-food">Agrifood Cold Chains, Rural Roads &amp; Trade</label>
+          <span class="sl-val" id="colc-food-v">60%</span>
+        </div>
+        <input type="range" id="colc-food" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Cuts perishable spoilage and lowers the $4.28 PPP/day healthy-diet cost barrier (FAO SOFI 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="colc-eng">Clean Power, Batteries &amp; E-Cooking Deflation</label>
+          <span class="sl-val" id="colc-eng-v">65%</span>
+        </div>
+        <input type="range" id="colc-eng" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Replaces costly diesel backup, charcoal, and kerosene with low-marginal-cost solar+storage.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="colc-svc">Prepaid Health (UHC) &amp; Affordable Broadband</label>
+          <span class="sl-val" id="colc-svc-v">55%</span>
+        </div>
+        <input type="range" id="colc-svc" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Reduces out-of-pocket medical shocks (2.1B people; WHO) and 22× low-income mobile-data burdens (ITU).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Essentials Share of Income</div>
+        <div class="out-v good" id="colc-share">56%</div>
+        <div class="out-n">Low/middle-income household basket (vs. 76% base)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Real Disposable Income Lift</div>
+        <div class="out-v good" id="colc-disp">+26%</div>
+        <div class="out-n">Purchasing power freed for savings &amp; education</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Healthy-Diet Affordability Gap</div>
+        <div class="out-v good" id="colc-diet">19.4%</div>
+        <div class="out-n">Global share unable to afford (vs. 32.7% in 2025)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Health Financial Hardship</div>
+        <div class="out-v good" id="colc-uhc">16.2%</div>
+        <div class="out-n">Global population hit by OOP costs (vs. 26% base)</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slHsg = document.getElementById('colc-hsg') as HTMLInputElement | null;
+    const slFood = document.getElementById('colc-food') as HTMLInputElement | null;
+    const slEng = document.getElementById('colc-eng') as HTMLInputElement | null;
+    const slSvc = document.getElementById('colc-svc') as HTMLInputElement | null;
+    if (!slHsg || !slFood || !slEng || !slSvc) return;
+
+    const update = () => {
+      const hsg = parseFloat(slHsg.value);
+      const food = parseFloat(slFood.value);
+      const eng = parseFloat(slEng.value);
+      const svc = parseFloat(slSvc.value);
+
+      document.getElementById('colc-hsg-v')!.textContent = `${hsg.toFixed(0)}%`;
+      document.getElementById('colc-food-v')!.textContent = `${food.toFixed(0)}%`;
+      document.getElementById('colc-eng-v')!.textContent = `${eng.toFixed(0)}%`;
+      document.getElementById('colc-svc-v')!.textContent = `${svc.toFixed(0)}%`;
+
+      const nh = (hsg - 15) / 80;
+      const nf = (food - 15) / 80;
+      const ne = (eng - 15) / 80;
+      const ns = (svc - 15) / 80;
+
+      // Combined household essentials burden (% of income): 76% scarcity baseline down to 40% abundance
+      const share = Math.max(39, Math.round(76 - nh * 12 - nf * 10 - ne * 7 - ns * 8));
+
+      // Effective real disposable income lift (%)
+      const disp = Math.max(3, Math.round(((76 - share) / 76) * 100));
+
+      // Global share unable to afford a healthy diet (%): 32.7% baseline down to ~9%
+      const diet = Math.max(8.5, 32.7 - nf * 15.5 - ne * 4.0 - nh * 3.5);
+
+      // Global share facing OOP health financial hardship (%): 26.0% baseline down to ~8%
+      const uhc = Math.max(7.5, 26.0 - ns * 14.5 - nf * 2.0 - ne * 1.5);
+
+      const shEl = document.getElementById('colc-share')!;
+      shEl.textContent = `${share}%`;
+      shEl.className = 'out-v ' + (share <= 58 ? 'good' : share >= 68 ? 'warn' : '');
+
+      const dpEl = document.getElementById('colc-disp')!;
+      dpEl.textContent = `+${disp}%`;
+      dpEl.className = 'out-v ' + (disp >= 24 ? 'good' : disp < 12 ? 'warn' : '');
+
+      const dtEl = document.getElementById('colc-diet')!;
+      dtEl.textContent = `${diet.toFixed(1)}%`;
+      dtEl.className = 'out-v ' + (diet <= 20 ? 'good' : diet >= 28 ? 'warn' : '');
+
+      const uEl = document.getElementById('colc-uhc')!;
+      uEl.textContent = `${uhc.toFixed(1)}%`;
+      uEl.className = 'out-v ' + (uhc <= 17 ? 'good' : uhc >= 23 ? 'warn' : '');
+    };
+
+    [slHsg, slFood, slEng, slSvc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="colc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slHsg.value = b.dataset.hsg ?? '55';
+        slFood.value = b.dataset.food ?? '60';
+        slEng.value = b.dataset.eng ?? '65';
+        slSvc.value = b.dataset.svc ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
