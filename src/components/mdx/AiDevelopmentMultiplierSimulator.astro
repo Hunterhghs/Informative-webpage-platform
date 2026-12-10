@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: AI as a Global Development Multiplier (Through 2100).
+ * Models how the World Bank WDR 2026 Adopt -> Adapt -> Advance sequence, analog/digital
+ * complements (power, broadband, local-language data), and workforce reskilling shift
+ * developing-economy productivity, convergence velocity, and distributional equity through 2100.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive AI Development Multiplier & 2100 Convergence Simulator',
+  title = 'AI Convergence Frontier: Analog & Digital Complements × Local Adaptation × Reskilling & Governance',
+  subtitle = 'Adjust emerging-market infrastructure readiness, local-context AI adaptation (health, agriculture, SMEs), and workforce/governance guardrails to project 2026–2100 convergence.',
+  source = 'Calibration: Anchored to World Bank WDR 2026: The Promise of Artificial Intelligence (5.6B people in LMICs), IMF 2026 Annual Report & AIPI (174 countries; $2T+ 2026 AI investment), OECD Long-Run Scenarios (1.25% baseline per-capita growth by 2050), and Chicago Fed WP 2026-07.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="adm" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-inf="25" data-adp="25" data-gov="25">Polarized Enclave / Divergence</button>
+    <button type="button" class="pbtn" data-inf="60" data-adp="65" data-gov="60">WDR 2026 Adopt &amp; Adapt</button>
+    <button type="button" class="pbtn" data-inf="90" data-adp="90" data-gov="85">Century Convergence Multiplier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="adm-inf">Analog &amp; Digital Complements (Power, Broadband, Compute)</label>
+          <span class="sl-val" id="adm-inf-v">60%</span>
+        </div>
+        <input type="range" id="adm-inf" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Reliable electricity, fast internet, and regional compute determine whether AI scales beyond capital cities.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="adm-adp">Local Adaptation (Health, Agri, SMEs &amp; Local Languages)</label>
+          <span class="sl-val" id="adm-adp-v">65%</span>
+        </div>
+        <input type="range" id="adm-adp" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Adapting AI to local context solves scarcity bottlenecks across 5.6B LMIC residents (WDR 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="adm-gov">Workforce Reskilling, Competition &amp; AI Governance</label>
+          <span class="sl-val" id="adm-gov-v">60%</span>
+        </div>
+        <input type="range" id="adm-gov" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Mitigates middle-skill and entry-level displacement while preventing vendor lock-in and wealth concentration.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">LMIC Per-Capita Growth</div>
+        <div class="out-v good" id="adm-grw">+2.9%/yr</div>
+        <div class="out-n">2026–2050 avg (vs. 1.25% OECD 2050 base)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2100 Income Parity Index</div>
+        <div class="out-v good" id="adm-par">68%</div>
+        <div class="out-n">LMIC income as % of frontier economy</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">SME &amp; Public Service Lift</div>
+        <div class="out-v good" id="adm-sme">+34%</div>
+        <div class="out-n">Productivity gain in health, agri &amp; SMEs</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Displacement &amp; Lock-In Risk</div>
+        <div class="out-v good" id="adm-rsk">Moderate</div>
+        <div class="out-n">Exposure to polarized labor &amp; vendor capture</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slInf = document.getElementById('adm-inf') as HTMLInputElement | null;
+    const slAdp = document.getElementById('adm-adp') as HTMLInputElement | null;
+    const slGov = document.getElementById('adm-gov') as HTMLInputElement | null;
+    if (!slInf || !slAdp || !slGov) return;
+
+    const update = () => {
+      const inf = parseFloat(slInf.value);
+      const adp = parseFloat(slAdp.value);
+      const gov = parseFloat(slGov.value);
+
+      document.getElementById('adm-inf-v')!.textContent = `${inf.toFixed(0)}%`;
+      document.getElementById('adm-adp-v')!.textContent = `${adp.toFixed(0)}%`;
+      document.getElementById('adm-gov-v')!.textContent = `${gov.toFixed(0)}%`;
+
+      const ni = (inf - 15) / 80;
+      const na = (adp - 15) / 80;
+      const ng = (gov - 15) / 80;
+
+      // LMIC per-capita annual growth (1.3% baseline up to 4.1%/yr)
+      const grw = 1.3 + ni * 1.1 + na * 1.1 + ng * 0.6;
+
+      // 2100 LMIC income parity (% of frontier): 32% divergence up to 88% convergence
+      const par = Math.min(88, Math.max(30, Math.round(30 + ni * 22 + na * 22 + ng * 14)));
+
+      // SME & public-service productivity lift (%)
+      const sme = Math.min(58, Math.max(8, Math.round(8 + na * 24 + ni * 16 + ng * 10)));
+
+      // Risk profile
+      const safeguard = ng * 0.6 + na * 0.4;
+      const riskLabel = safeguard >= 0.62 ? 'Low' : safeguard >= 0.35 ? 'Moderate' : 'High';
+
+      const gEl = document.getElementById('adm-grw')!;
+      gEl.textContent = `+${grw.toFixed(1)}%/yr`;
+      gEl.className = 'out-v ' + (grw >= 2.7 ? 'good' : grw < 1.9 ? 'warn' : '');
+
+      const pEl = document.getElementById('adm-par')!;
+      pEl.textContent = `${par}%`;
+      pEl.className = 'out-v ' + (par >= 65 ? 'good' : par < 45 ? 'warn' : '');
+
+      const sEl = document.getElementById('adm-sme')!;
+      sEl.textContent = `+${sme}%`;
+      sEl.className = 'out-v ' + (sme >= 30 ? 'good' : sme < 18 ? 'warn' : '');
+
+      const rEl = document.getElementById('adm-rsk')!;
+      rEl.textContent = riskLabel;
+      rEl.className = 'out-v ' + (riskLabel === 'Low' ? 'good' : riskLabel === 'High' ? 'warn' : '');
+    };
+
+    [slInf, slAdp, slGov].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="adm"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slInf.value = b.dataset.inf ?? '60';
+        slAdp.value = b.dataset.adp ?? '65';
+        slGov.value = b.dataset.gov ?? '60';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
