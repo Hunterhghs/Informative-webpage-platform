@@ -1,0 +1,287 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Clean Capital Formation Outlook.
+ * Models how mobilizing (1) Public Development Banks ($23T asset base), (2) Emerging-Market
+ * Sustainable Bond Rollovers ($371B 2026–2028 maturity wall & $186.8B/yr issuance), and
+ * (3) Sovereign Wealth & Pension Principal Capital ($58.7T by 2030) reverses the 2.7% EMDE
+ * private investment slowdown and triples EMDE ex-China clean capex ($310B → $950B/yr).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Clean Capital Formation Simulator',
+  title = 'Capital Formation Frontier: PDB Balance Sheets × EM Sustainable Bonds × Principal Institutional Pools',
+  subtitle = 'Test how activating public development banks, refinancing and expanding EM green bonds, and channeling sovereign/pension principal capital revive EMDE fixed-capital formation.',
+  source = 'Calibration: Anchored to World Bank GEP (Jun 2026; 2.7% EMDE private investment growth vs. 7.0% 2010s / 10.8% 2000s; 1.2B youth wave), IFC–Amundi 2026 ($186.8B EM GSSS bonds; $371B 2026–2028 maturity wall; $310B→$950B/yr EMDE ex-China clean capex), Finance in Common ($23T PDB assets), and PwC/CPI (Nov–Dec 2026; $58.7T SWF/pension pool by 2030).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ccfo" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-pdb="25" data-bnd="25" data-ins="20">2020s Investment Slowdown (2.7%)</button>
+    <button type="button" class="pbtn" data-pdb="60" data-bnd="60" data-ins="55">Balanced Capital Mobilization</button>
+    <button type="button" class="pbtn" data-pdb="90" data-bnd="85" data-ins="88">2030s Clean Capex Supercycle</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccfo-pdb">Public Development Bank ($23T) Co-Financing &amp; Guarantees</label>
+          <span class="sl-val" id="ccfo-pdb-v">60%</span>
+        </div>
+        <input type="range" id="ccfo-pdb" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Aligns 540+ national and multilateral PDBs (~10–12% of world investment) behind clean industrial assets.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccfo-bnd">EM Sustainable Bond Depth &amp; Maturity-Wall Refinancing</label>
+          <span class="sl-val" id="ccfo-bnd-v">60%</span>
+        </div>
+        <input type="range" id="ccfo-bnd" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Clears the $371B 2026–2028 EM GSSS maturity wall and scales local-currency corporate green issuance.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ccfo-ins">SWF &amp; Pension Principal Allocation ($58.7T Pool by 2030)</label>
+          <span class="sl-val" id="ccfo-ins-v">55%</span>
+        </div>
+        <input type="range" id="ccfo-ins" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Converts passive institutional pools into direct clean-infrastructure originators in EMDEs (PwC / CPI 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">EMDE Private Investment Growth</div>
+        <div class="out-v good" id="ccfo-inv">+6.4%/yr</div>
+        <div class="out-n">Rebounds from 2.7% (2020s) toward 7%+</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">EMDE (ex-China) Clean Capex</div>
+        <div class="out-v good" id="ccfo-cap">$720B/yr</div>
+        <div class="out-n">Target: $950B/yr (up from $310B base)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">GFCF Lift (% of EMDE GDP)</div>
+        <div class="out-v good" id="ccfo-gfcf">+3.4 pp</div>
+        <div class="out-n">Added clean fixed-capital formation</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Youth Jobs Absorption</div>
+        <div class="out-v good" id="ccfo-jobs">68%</div>
+        <div class="out-n">Of 1.2B EMDE youth entering workforce</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPdb = document.getElementById('ccfo-pdb') as HTMLInputElement | null;
+    const slBnd = document.getElementById('ccfo-bnd') as HTMLInputElement | null;
+    const slIns = document.getElementById('ccfo-ins') as HTMLInputElement | null;
+    if (!slPdb || !slBnd || !slIns) return;
+
+    const update = () => {
+      const pdb = parseFloat(slPdb.value);
+      const bnd = parseFloat(slBnd.value);
+      const ins = parseFloat(slIns.value);
+
+      document.getElementById('ccfo-pdb-v')!.textContent = `${pdb.toFixed(0)}%`;
+      document.getElementById('ccfo-bnd-v')!.textContent = `${bnd.toFixed(0)}%`;
+      document.getElementById('ccfo-ins-v')!.textContent = `${ins.toFixed(0)}%`;
+
+      const np = (pdb - 15) / 80;
+      const nb = (bnd - 15) / 80;
+      const ni = (ins - 15) / 80;
+
+      // EMDE private investment growth (%/yr): 2.7% 2020s trough up to 9.2% clean supercycle
+      const inv = 2.7 + np * 2.2 + nb * 1.9 + ni * 2.4;
+
+      // EMDE ex-China annual clean energy capex ($B/yr): $310B baseline up to $1,060B
+      const cap = Math.round(310 + np * 250 + nb * 220 + ni * 280);
+
+      // Gross Fixed Capital Formation lift (% of EMDE GDP): +0.6 pp to +5.8 pp
+      const gfcf = 0.6 + np * 1.8 + nb * 1.4 + ni * 2.0;
+
+      // Share of 1.2B EMDE youth wave absorbed into formal/productive employment (%)
+      const jobs = Math.min(92, Math.round(32 + np * 20 + nb * 18 + ni * 22));
+
+      const iEl = document.getElementById('ccfo-inv')!;
+      iEl.textContent = `+${inv.toFixed(1)}%/yr`;
+      iEl.className = 'out-v ' + (inv >= 6.0 ? 'good' : inv < 4.2 ? 'warn' : '');
+
+      const cEl = document.getElementById('ccfo-cap')!;
+      cEl.textContent = `$${cap}B/yr`;
+      cEl.className = 'out-v ' + (cap >= 700 ? 'good' : cap < 480 ? 'warn' : '');
+
+      const gEl = document.getElementById('ccfo-gfcf')!;
+      gEl.textContent = `+${gfcf.toFixed(1)} pp`;
+      gEl.className = 'out-v ' + (gfcf >= 3.2 ? 'good' : gfcf < 1.8 ? 'warn' : '');
+
+      const jEl = document.getElementById('ccfo-jobs')!;
+      jEl.textContent = `${jobs}%`;
+      jEl.className = 'out-v ' + (jobs >= 65 ? 'good' : jobs < 46 ? 'warn' : '');
+    };
+
+    [slPdb, slBnd, slIns].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ccfo"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPdb.value = b.dataset.pdb ?? '60';
+        slBnd.value = b.dataset.bnd ?? '60';
+        slIns.value = b.dataset.ins ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
