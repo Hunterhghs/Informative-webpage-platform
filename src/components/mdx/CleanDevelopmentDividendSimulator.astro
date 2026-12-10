@@ -1,0 +1,286 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Clean Development Dividend.
+ * Models how EMDE clean capital allocation (addressing the <30% investment share for 2/3 of
+ * humanity), end-use electrification (23% -> 50%+ by 2050), and local value-chain & just-transition
+ * policies compound into GDP lift, fossil import savings, renewable jobs, and human welfare.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Clean Development Dividend Simulator',
+  title = 'Clean Dividend Frontier: EMDE Capital Share × End-Use Electrification × Local Value & Welfare',
+  subtitle = 'Test how closing the 2–3x EMDE cost-of-capital gap, accelerating electrification beyond 23%, and building local clean-tech value chains expand GDP, jobs, and fossil-fuel savings.',
+  source = 'Calibration: Anchored to IEA World Energy Investment 2026 ($3.4T total; $2.2T clean vs. $1.2T fossil; <30% EMDE ex-China share), IRENA World Energy Transition Outlook 2026 (23% -> 50%+ electrification; +1.5% GDP; 32% women in renewables), and IRENA/ILO Jobs Review (16.2M -> 122M energy jobs).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cdd" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cap="25" data-elc="28" data-loc="25">Capital-Starved / High-WACC</button>
+    <button type="button" class="pbtn" data-cap="55" data-elc="42" data-loc="55">2035 Balanced Transition</button>
+    <button type="button" class="pbtn" data-cap="85" data-elc="55" data-loc="85">Full Clean Development Dividend</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cdd-cap">EMDE (ex-China) Share of Global Clean Capex</label>
+          <span class="sl-val" id="cdd-cap-v">55%</span>
+        </div>
+        <input type="range" id="cdd-cap" min="20" max="90" step="5" value="55" />
+        <div class="sl-hint">Currently &lt;30% for 2/3 of humanity due to 2–3x higher WACC (IEA/IFC 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cdd-elc">Electricity Share of Final Energy (by 2050)</label>
+          <span class="sl-val" id="cdd-elc-v">42%</span>
+        </div>
+        <input type="range" id="cdd-elc" min="23" max="60" step="1" value="42" />
+        <div class="sl-hint">Rises from ~23% today to 35% (2035) and &gt;50% (2050) under IRENA 1.5°C pathway.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cdd-loc">Local Value-Chain, Skills &amp; Fiscal Double Dividend</label>
+          <span class="sl-val" id="cdd-loc-v">55%</span>
+        </div>
+        <input type="range" id="cdd-loc" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Combines domestic clean assembly, women's workforce inclusion (32%+), and fossil-subsidy reform.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Global GDP Dividend (2050)</div>
+        <div class="out-v good" id="cdd-gdp">+1.6%</div>
+        <div class="out-n">Above current-plans baseline (IRENA)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Fossil Cost Avoided</div>
+        <div class="out-v good" id="cdd-sav">$890B/yr</div>
+        <div class="out-n">Up from $480B/yr avoided in 2025</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clean Energy Jobs</div>
+        <div class="out-v good" id="cdd-job">78M</div>
+        <div class="out-n">Global transition workforce (16.2M base)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Welfare &amp; Inclusion Index</div>
+        <div class="out-v good" id="cdd-wel">71 / 100</div>
+        <div class="out-n">Air quality, energy security &amp; gender equity</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCap = document.getElementById('cdd-cap') as HTMLInputElement | null;
+    const slElc = document.getElementById('cdd-elc') as HTMLInputElement | null;
+    const slLoc = document.getElementById('cdd-loc') as HTMLInputElement | null;
+    if (!slCap || !slElc || !slLoc) return;
+
+    const update = () => {
+      const cap = parseFloat(slCap.value);
+      const elc = parseFloat(slElc.value);
+      const loc = parseFloat(slLoc.value);
+
+      document.getElementById('cdd-cap-v')!.textContent = `${cap.toFixed(0)}%`;
+      document.getElementById('cdd-elc-v')!.textContent = `${elc.toFixed(0)}%`;
+      document.getElementById('cdd-loc-v')!.textContent = `${loc.toFixed(0)}%`;
+
+      const nc = (cap - 20) / 70;
+      const ne = (elc - 23) / 37;
+      const nl = (loc - 15) / 80;
+
+      // Global GDP lift above baseline by 2050 (%): 0.4% stalled up to 2.6% full dividend
+      const gdp = 0.4 + nc * 0.8 + ne * 0.8 + nl * 0.6;
+
+      // Annual fossil-fuel import/cost avoided ($B/yr): $480B (2025) up to $1,450B/yr
+      const sav = Math.round(480 + ne * 520 + nc * 300 + nl * 150);
+
+      // Clean energy jobs (M): 30M low up to 122M IRENA 2050 frontier
+      const job = Math.round(30 + ne * 38 + nc * 28 + nl * 26);
+
+      // Welfare & inclusion index (0–100)
+      const wel = Math.min(96, Math.max(28, Math.round(28 + nc * 24 + ne * 22 + nl * 22)));
+
+      const gEl = document.getElementById('cdd-gdp')!;
+      gEl.textContent = `+${gdp.toFixed(1)}%`;
+      gEl.className = 'out-v ' + (gdp >= 1.5 ? 'good' : gdp < 0.9 ? 'warn' : '');
+
+      const sEl = document.getElementById('cdd-sav')!;
+      sEl.textContent = sav >= 1000 ? `$${(sav / 1000).toFixed(2)}T/yr` : `$${sav}B/yr`;
+      sEl.className = 'out-v ' + (sav >= 850 ? 'good' : sav < 600 ? 'warn' : '');
+
+      const jEl = document.getElementById('cdd-job')!;
+      jEl.textContent = `${job}M`;
+      jEl.className = 'out-v ' + (job >= 75 ? 'good' : job < 45 ? 'warn' : '');
+
+      const wEl = document.getElementById('cdd-wel')!;
+      wEl.textContent = `${wel} / 100`;
+      wEl.className = 'out-v ' + (wel >= 68 ? 'good' : wel < 45 ? 'warn' : '');
+    };
+
+    [slCap, slElc, slLoc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cdd"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCap.value = b.dataset.cap ?? '55';
+        slElc.value = b.dataset.elc ?? '42';
+        slLoc.value = b.dataset.loc ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
