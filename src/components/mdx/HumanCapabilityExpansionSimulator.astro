@@ -1,0 +1,288 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Human Capability Expansion.
+ * Models how coordinated investments across (1) Health & Early-Childhood Nutrition,
+ * (2) Quality Schooling & On-the-Job Learning, and (3) Inclusive Technology & AI Augmentation
+ * close the World Bank HCI+ 2026 47% global forgone-earnings gap (53% in LMICs; 62% in LICs)
+ * and raise lifetime productive potential across income groups.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Human Capability Expansion & HCI+ Potential Simulator',
+  title = 'Closing the 47% Forgone-Earnings Gap: Health & Nutrition × Quality Education × Inclusive Tech',
+  subtitle = 'Adjust investments across the four capability pillars to model how countries move along the World Bank HCI+ (0–325) frontier and expand future worker earnings.',
+  source = 'Calibration: Anchored to World Bank Human Capital Index Plus (HCI+) 2026 Findings Brief (Feb 2026: 0–325 scale; 47% global / 53% LMIC / 62% LIC / 32% HIC forgone earnings; >30× top-10 vs. bottom-10 productivity ratio; 60-point within-income-band spread), UNDP HDR 2025 (21-country AI survey: 64% expect productivity lift), and Psacharopoulos & Patrinos (~9%/yr return per schooling year).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="humcap" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-hn="25" data-ed="25" data-tc="20">Low-Income Baseline (HCI+ ~115)</button>
+    <button type="button" class="pbtn" data-hn="55" data-ed="55" data-tc="50">Global Average (HCI+ ~186)</button>
+    <button type="button" class="pbtn" data-hn="90" data-ed="88" data-tc="88">Full Capability Frontier (HCI+ ~275+)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hc-hn">Health &amp; Early-Childhood Nutrition Protection</label>
+          <span class="sl-val" id="hc-hn-v">55%</span>
+        </div>
+        <input type="range" id="hc-hn" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Eliminates infant stunting, anemia, and preventable adult disease—preserving biological cognitive and physical stamina.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hc-ed">Quality Schooling &amp; On-the-Job Skill Formation</label>
+          <span class="sl-val" id="hc-ed-v">55%</span>
+        </div>
+        <input type="range" id="hc-ed" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Captures ~9%/yr private returns per schooling year plus formal wage-employment learning (HCI+ employment pillar).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hc-tc">Inclusive Digital Connectivity &amp; AI Augmentation</label>
+          <span class="sl-val" id="hc-tc-v">50%</span>
+        </div>
+        <input type="range" id="hc-tc" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Turns UNDP’s 64% worker AI-productivity optimism into realized output via broadband, local-language tools &amp; AI literacy.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Projected HCI+ Score</div>
+        <div class="out-v good" id="hc-idx">189 / 325</div>
+        <div class="out-n">LIC avg: 115 · Global: 186 · HIC: 252</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Forgone Future Earnings</div>
+        <div class="out-v" id="hc-loss">42%</div>
+        <div class="out-n">Global avg: 47% · LMIC: 53% · HIC: 32%</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Lifetime Earnings Lift</div>
+        <div class="out-v good" id="hc-lift">+46%</div>
+        <div class="out-n">Relative to low-capability baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Convergence Trajectory</div>
+        <div class="out-v good" id="hc-reg">Steady Catch-Up</div>
+        <div class="out-n">Closes 30× global productivity gap</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slHn = document.getElementById('hc-hn') as HTMLInputElement | null;
+    const slEd = document.getElementById('hc-ed') as HTMLInputElement | null;
+    const slTc = document.getElementById('hc-tc') as HTMLInputElement | null;
+    if (!slHn || !slEd || !slTc) return;
+
+    const update = () => {
+      const hn = parseFloat(slHn.value);
+      const ed = parseFloat(slEd.value);
+      const tc = parseFloat(slTc.value);
+
+      document.getElementById('hc-hn-v')!.textContent = `${hn.toFixed(0)}%`;
+      document.getElementById('hc-ed-v')!.textContent = `${ed.toFixed(0)}%`;
+      document.getElementById('hc-tc-v')!.textContent = `${tc.toFixed(0)}%`;
+
+      const nh = (hn - 10) / 85;
+      const ne = (ed - 10) / 85;
+      const nt = (tc - 10) / 85;
+
+      // HCI+ score (0–325 scale): ~92 at floor up to ~288 at full frontier (anchored to 115 LIC, 186 global, 252 HIC)
+      const synergy = nh * ne * nt * 24;
+      const idx = Math.min(305, Math.round(92 + nh * 62 + ne * 72 + nt * 38 + synergy));
+
+      // Forgone future earnings (%): 100 * (1 - idx / 325)
+      const loss = Math.max(8, Math.round((1 - idx / 325) * 100));
+
+      // Lifetime earnings lift relative to LIC baseline (~115)
+      const lift = Math.max(0, Math.round(((idx - 115) / 115) * 100));
+
+      const regLabel =
+        idx >= 240 ? 'Frontier Expansion' : idx >= 175 ? 'Steady Catch-Up' : 'Capability Trap';
+
+      const iEl = document.getElementById('hc-idx')!;
+      iEl.textContent = `${idx} / 325`;
+      iEl.className = 'out-v ' + (idx >= 225 ? 'good' : idx < 150 ? 'warn' : '');
+
+      const lEl = document.getElementById('hc-loss')!;
+      lEl.textContent = `${loss}%`;
+      lEl.className = 'out-v ' + (loss <= 32 ? 'good' : loss >= 55 ? 'warn' : '');
+
+      const fEl = document.getElementById('hc-lift')!;
+      fEl.textContent = `+${lift}%`;
+      fEl.className = 'out-v ' + (lift >= 85 ? 'good' : lift < 25 ? 'warn' : '');
+
+      const rEl = document.getElementById('hc-reg')!;
+      rEl.textContent = regLabel;
+      rEl.className = 'out-v ' + (regLabel === 'Frontier Expansion' ? 'good' : regLabel === 'Capability Trap' ? 'warn' : '');
+    };
+
+    [slHn, slEd, slTc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="humcap"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slHn.value = b.dataset.hn ?? '55';
+        slEd.value = b.dataset.ed ?? '55';
+        slTc.value = b.dataset.tc ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
