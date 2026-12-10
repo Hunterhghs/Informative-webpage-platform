@@ -1,0 +1,302 @@
+---
+/**
+ * Interactive Economist Simulator: The Economic Potential of Universal Infrastructure Access.
+ * Models the combined household & macroeconomic returns of closing global access gaps across
+ * Electricity ($45B/yr SDG7 need), Clean Cooking ($8B/yr SDG7 need), Safely Managed Sanitation
+ * (3.4B unserved), and Meaningful Connectivity (2.0B offline; 32% LIC vs. 93% HIC).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Universal Infrastructure Access Potential Simulator',
+  title = 'Four-Pillar Development Frontier: Electricity × Clean Cooking × Sanitation × Connectivity',
+  subtitle = 'Adjust universal-access rollout intensity across all four household infrastructure pillars to model household time/health gains, SME productivity lifts, and per-capita GDP catch-up.',
+  source = 'Calibration: Anchored to Tracking SDG 7 (Jun 2026; 655M no electricity / $45B/yr; 2.0B no clean cooking / $8B/yr), WHO/UNICEF JMP (Aug 2025; 3.4B lacking safely managed sanitation; 354M open defecation), ITU Facts & Figures 2026 (Nov 2026; 2.0B offline; 32% LIC vs. 93% HIC), and World Bank Global Economic Prospects (Jun 2026).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="uia" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-el="25" data-ck="20" data-sn="20" data-cn="25">2026 Stalled-Convergence BAU</button>
+    <button type="button" class="pbtn" data-el="60" data-ck="55" data-sn="55" data-cn="65">Coordinated National Compact</button>
+    <button type="button" class="pbtn" data-el="90" data-ck="90" data-sn="85" data-cn="90">Universal 2035 Access Bundle</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uia-el">Universal Electricity Rollout ($45B/yr Target)</label>
+          <span class="sl-val" id="uia-el-v">60%</span>
+        </div>
+        <input type="range" id="uia-el" min="15" max="95" step="5" value="60" />
+        <div class="sl-hint">Closes the 655M global electricity gap (>560M in SSA) via grids &amp; solar mini-grids (SDG 7 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uia-ck">Clean Cooking Access ($8B/yr Target)</label>
+          <span class="sl-val" id="uia-ck-v">55%</span>
+        </div>
+        <input type="range" id="uia-ck" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Transitions 2.0B people (970M in SSA) off biomass smoke, freeing unpaid household labor &amp; cutting disease.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uia-sn">Safely Managed Sanitation &amp; Hygiene</label>
+          <span class="sl-val" id="uia-sn-v">55%</span>
+        </div>
+        <input type="range" id="uia-sn" min="15" max="95" step="5" value="55" />
+        <div class="sl-hint">Reaches the 3.4B lacking safely managed sanitation (354M open defecation), cutting child stunting &amp; absenteeism.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="uia-cn">Meaningful Connectivity &amp; Digital Inclusion</label>
+          <span class="sl-val" id="uia-cn-v">65%</span>
+        </div>
+        <input type="range" id="uia-cn" min="15" max="95" step="5" value="65" />
+        <div class="sl-hint">Brings 2.0B offline citizens into AI-era education, mobile payments, and remote services (ITU Nov 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Household Income Lift</div>
+        <div class="out-v good" id="uia-inc">+24%</div>
+        <div class="out-n">10-year real gain from time, health &amp; SME power</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual GDP Growth Boost</div>
+        <div class="out-v good" id="uia-gdp">+1.5 pp/yr</div>
+        <div class="out-n">Extra per-capita convergence pace in LICs</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Unpaid Time Freed</div>
+        <div class="out-v good" id="uia-hrs">9.4 hrs/wk</div>
+        <div class="out-n">Fuel/water collection &amp; illness time saved</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Bundle Synergy Bonus</div>
+        <div class="out-v good" id="uia-syn">1.38×</div>
+        <div class="out-n">Complementarity multiplier vs. siloed rollout</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slEl = document.getElementById('uia-el') as HTMLInputElement | null;
+    const slCk = document.getElementById('uia-ck') as HTMLInputElement | null;
+    const slSn = document.getElementById('uia-sn') as HTMLInputElement | null;
+    const slCn = document.getElementById('uia-cn') as HTMLInputElement | null;
+    if (!slEl || !slCk || !slSn || !slCn) return;
+
+    const update = () => {
+      const el = parseFloat(slEl.value);
+      const ck = parseFloat(slCk.value);
+      const sn = parseFloat(slSn.value);
+      const cn = parseFloat(slCn.value);
+
+      document.getElementById('uia-el-v')!.textContent = `${el.toFixed(0)}%`;
+      document.getElementById('uia-ck-v')!.textContent = `${ck.toFixed(0)}%`;
+      document.getElementById('uia-sn-v')!.textContent = `${sn.toFixed(0)}%`;
+      document.getElementById('uia-cn-v')!.textContent = `${cn.toFixed(0)}%`;
+
+      const ne = (el - 15) / 80;
+      const nk = (ck - 15) / 80;
+      const ns = (sn - 15) / 80;
+      const nc = (cn - 15) / 80;
+
+      // Synergy multiplier rewards balanced co-deployment across all 4 pillars
+      const minPillar = Math.min(ne, nk, ns, nc);
+      const avgPillar = (ne + nk + ns + nc) / 4;
+      const syn = 1.05 + minPillar * 0.45 + avgPillar * 0.15;
+
+      // 10-year household real income lift (%)
+      const inc = Math.round((6 + ne * 11 + nk * 6 + ns * 7 + nc * 10) * (0.85 + syn * 0.25));
+
+      // Extra annual per-capita GDP growth boost (pp/yr)
+      const gdp = (0.3 + ne * 0.65 + nk * 0.35 + ns * 0.45 + nc * 0.55) * (0.85 + minPillar * 0.3);
+
+      // Weekly household time freed (hours/week)
+      const hrs = 2.0 + nk * 5.2 + ns * 3.8 + ne * 2.4 + nc * 1.4;
+
+      const iEl = document.getElementById('uia-inc')!;
+      iEl.textContent = `+${inc}%`;
+      iEl.className = 'out-v ' + (inc >= 22 ? 'good' : inc < 12 ? 'warn' : '');
+
+      const gEl = document.getElementById('uia-gdp')!;
+      gEl.textContent = `+${gdp.toFixed(1)} pp/yr`;
+      gEl.className = 'out-v ' + (gdp >= 1.4 ? 'good' : gdp < 0.8 ? 'warn' : '');
+
+      const hEl = document.getElementById('uia-hrs')!;
+      hEl.textContent = `${hrs.toFixed(1)} hrs/wk`;
+      hEl.className = 'out-v ' + (hrs >= 8.5 ? 'good' : hrs < 5.0 ? 'warn' : '');
+
+      const sEl = document.getElementById('uia-syn')!;
+      sEl.textContent = `${syn.toFixed(2)}×`;
+      sEl.className = 'out-v ' + (syn >= 1.3 ? 'good' : syn < 1.15 ? 'warn' : '');
+    };
+
+    [slEl, slCk, slSn, slCn].forEach((node) => node.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="uia"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slEl.value = b.dataset.el ?? '60';
+        slCk.value = b.dataset.ck ?? '55';
+        slSn.value = b.dataset.sn ?? '55';
+        slCn.value = b.dataset.cn ?? '65';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
