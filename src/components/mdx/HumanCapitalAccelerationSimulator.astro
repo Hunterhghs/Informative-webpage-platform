@@ -1,0 +1,291 @@
+---
+/**
+ * Interactive Economist Simulator: Human Capital Acceleration Economics.
+ * Models how (1) Early Childhood Stimulation & Pre-Primary Access (World Bank 6:1–17:1 BCR),
+ * (2) GEEAP "Great Buys" Adoption (Structured Pedagogy & Teaching at the Right Level targeting
+ * the 70% LMIC / 90% LIC learning poverty rate), and (3) Closing the $97B/yr SDG 4 Financing Gap
+ * (UNESCO 2026: $55/learner in LICs vs. $8,532 in HICs) reclaim UNESCO's $21T in lost lifetime
+ * earnings, recover forfeited tax revenues ($3.3T/yr), and lift individual productivity (+15% per SD).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Human Capital Acceleration & Learning-Returns Simulator',
+  title = 'Highest-Return Human Capital Mix: Early Childhood × "Smart Buys" Pedagogy × $97B Gap Closure',
+  subtitle = 'Adjust early childhood access, structured pedagogy / TaRL adoption, and SDG 4 financing closure to model learning-poverty reductions, reclaimed lifetime earnings, and worker productivity gains.',
+  source = 'Calibration: Anchored to UNESCO #FundEducation & IdeasLab (2026: 70% LMIC learning poverty; $21T / 17% global GDP lost lifetime earnings; $3.3T/yr forfeited basic-skills tax revenue; $97B/yr SDG 4 gap), GEEAP Smart Buys (2023: 13,000+ studies), World Bank ECEC (6:1–17:1 BCR), and Psacharopoulos/Patrinos & 2026 school-quality synthesis (10%/yr schooling & ~15% per 1 SD learning gain).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="hcacc" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-ecd="28" data-ped="20" data-fin="20">LIC $55/Learner Baseline</button>
+    <button type="button" class="pbtn" data-ecd="62" data-ped="72" data-fin="60">GEEAP Smart-Buys Reform</button>
+    <button type="button" class="pbtn" data-ecd="90" data-ped="92" data-fin="95">Full Human-Capital Acceleration</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hc-ecd">Early Childhood Nutrition &amp; Pre-Primary Access (%)</label>
+          <span class="sl-val" id="hc-ecd-v">55%</span>
+        </div>
+        <input type="range" id="hc-ecd" min="20" max="95" step="1" value="55" />
+        <div class="sl-hint">High-quality ECEC yields 6:1 to 17:1 benefit-cost ratios (World Bank) and builds foundational brain readiness before primary school.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hc-ped">Structured Pedagogy &amp; TaRL Adoption (%)</label>
+          <span class="sl-val" id="hc-ped-v">52%</span>
+        </div>
+        <input type="range" id="hc-ped" min="15" max="95" step="1" value="52" />
+        <div class="sl-hint">GEEAP's top "Great Buys": structured lesson plans, teacher coaching, and grouping instruction by learning level rather than grade.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hc-fin">Closure of $97B/yr SDG 4 Financing Gap (%)</label>
+          <span class="sl-val" id="hc-fin-v">50%</span>
+        </div>
+        <input type="range" id="hc-fin" min="15" max="100" step="1" value="50" />
+        <div class="sl-hint">Co-financing pools and domestic revenue mobilization bridge the $97B/yr LMIC gap amid a 24% ($3.2B) drop in education ODA (UNESCO, 2026).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">LMIC Learning Poverty Rate</div>
+        <div class="out-v" id="hc-lp">44%</div>
+        <div class="out-n">Baseline: 70% in LMICs (up to 90% in LICs)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Lifetime Earnings Reclaimed</div>
+        <div class="out-v good" id="hc-ern">$9.6T</div>
+        <div class="out-n">Out of UNESCO's $21T (17% GDP) at risk</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Worker Productivity / Wage Lift</div>
+        <div class="out-v good" id="hc-wge">+13.4%</div>
+        <div class="out-n">Quality (+15%/SD) + attainment (+10%/yr)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Tax Revenue Preserved</div>
+        <div class="out-v" id="hc-tax">$1.51T / yr</div>
+        <div class="out-n">Against $3.3T/yr basic-skills fiscal loss</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slEcd = document.getElementById('hc-ecd') as HTMLInputElement | null;
+    const slPed = document.getElementById('hc-ped') as HTMLInputElement | null;
+    const slFin = document.getElementById('hc-fin') as HTMLInputElement | null;
+    if (!slEcd || !slPed || !slFin) return;
+
+    const update = () => {
+      const ecd = parseFloat(slEcd.value);
+      const ped = parseFloat(slPed.value);
+      const fin = parseFloat(slFin.value);
+
+      document.getElementById('hc-ecd-v')!.textContent = `${ecd.toFixed(0)}%`;
+      document.getElementById('hc-ped-v')!.textContent = `${ped.toFixed(0)}%`;
+      document.getElementById('hc-fin-v')!.textContent = `${fin.toFixed(0)}%`;
+
+      const ne = (ecd - 20) / 75;
+      const np = (ped - 15) / 80;
+      const nf = (fin - 15) / 85;
+
+      // Weighted reform index (0 to 1)
+      const idx = 0.30 * ne + 0.45 * np + 0.25 * nf;
+
+      // LMIC Learning Poverty Rate (70% baseline down to ~14%)
+      const lp = Math.max(14, Math.round(70 - 56 * idx));
+
+      // Lifetime earnings reclaimed ($T out of UNESCO $21T)
+      const ern = Math.min(19.5, 1.4 + 18.1 * idx);
+
+      // Worker productivity / wage lift (%) from learning quality (+15%/SD) + completion (+10%/yr)
+      const wge = 3.2 + 21.8 * (0.45 * np + 0.35 * ne + 0.20 * nf);
+
+      // Annual tax revenue preserved ($T/yr out of UNESCO $3.3T/yr basic-skills fiscal loss)
+      const tax = Math.min(3.05, 0.22 + 2.83 * idx);
+
+      const lpEl = document.getElementById('hc-lp')!;
+      lpEl.textContent = `${lp}%`;
+      lpEl.className = 'out-v ' + (lp <= 32 ? 'good' : lp >= 55 ? 'warn' : '');
+
+      const ernEl = document.getElementById('hc-ern')!;
+      ernEl.textContent = `$${ern.toFixed(1)}T`;
+      ernEl.className = 'out-v ' + (ern >= 13.0 ? 'good' : ern < 6.0 ? 'warn' : '');
+
+      const wgeEl = document.getElementById('hc-wge')!;
+      wgeEl.textContent = `+${wge.toFixed(1)}%`;
+      wgeEl.className = 'out-v ' + (wge >= 16.0 ? 'good' : wge < 8.0 ? 'warn' : '');
+
+      const taxEl = document.getElementById('hc-tax')!;
+      taxEl.textContent = `$${tax.toFixed(2)}T / yr`;
+      taxEl.className = 'out-v ' + (tax >= 2.0 ? 'good' : tax < 0.9 ? 'warn' : '');
+    };
+
+    [slEcd, slPed, slFin].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="hcacc"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slEcd.value = b.dataset.ecd ?? '55';
+        slPed.value = b.dataset.ped ?? '52';
+        slFin.value = b.dataset.fin ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
