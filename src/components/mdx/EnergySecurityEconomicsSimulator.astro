@@ -1,0 +1,294 @@
+---
+/**
+ * Interactive Economist Simulator: Energy Security Economics.
+ * Models how three structural pillars—(1) Domestic Electrification & Renewable Power
+ * (IEA WEO 2026: 23% electricity share rising toward 29%–35% by 2035; 41 EJ fossil fuels
+ * avoided in 2025), (2) Grid Flexibility, Storage & Strategic Reserves (buffering acute
+ * supply shocks like the 2026 2.8B-barrel Hormuz disruption & 1,000 TWh data-center load),
+ * and (3) Critical-Mineral & Supply-Chain Diversification (reducing IEA's 72% single-country
+ * refining concentration)—determine macroeconomic shock resilience and import-bill risk.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Energy Security Economics Simulator',
+  title = 'Pricing Energy Resilience: Clean Electrification × Grid & Reserve Buffers × Supply-Chain Diversity',
+  subtitle = 'Adjust domestic clean electrification, grid/reserve buffering, and critical-mineral diversification to simulate macroeconomic shock resilience and GDP import-bill exposure under a major global supply disruption.',
+  source = 'Calibration: Anchored to IEA World Energy Outlook 2026 (2.8B-barrel Hormuz oil shock through Oct 2026; 400M-barrel IEA stock release; 23% → 29%–35% electrification; 1,000 TWh data-center load by 2030), IEA Renewables 2026 (41 EJ / 8% fossil demand avoided), U.S. EIA World Oil Transit Chokepoints (76% seaborne oil; >20% LNG via Hormuz), and IEA Global Critical Minerals Outlook 2026 (72% avg top-refiner share).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ese2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-el="23" data-buf="30" data-div="25">Fossil Chokepoint Exposure</button>
+    <button type="button" class="pbtn" data-el="52" data-buf="45" data-div="28">Unhedged Clean Transition</button>
+    <button type="button" class="pbtn" data-el="75" data-buf="82" data-div="80">Diversified Resilient System</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="es-el">Clean Electrification &amp; Domestic Renewables (%)</label>
+          <span class="sl-val" id="es-el-v">42%</span>
+        </div>
+        <input type="range" id="es-el" min="20" max="85" step="1" value="42" />
+        <div class="sl-hint">Displaces continuous seaborne oil, LNG &amp; coal imports (IEA: renewables already avoided 41 EJ of fossil use in 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="es-buf">Grid Storage, Interconnectors &amp; Strategic Reserves (%)</label>
+          <span class="sl-val" id="es-buf-v">50%</span>
+        </div>
+        <input type="range" id="es-buf" min="15" max="95" step="1" value="50" />
+        <div class="sl-hint">Absorbs acute chokepoint shocks (e.g., 400M-barrel emergency releases), weather swings, and 1,000 TWh data-center growth.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="es-div">Critical-Mineral &amp; Equipment Diversification (%)</label>
+          <span class="sl-val" id="es-div-v">45%</span>
+        </div>
+        <input type="range" id="es-div" min="15" max="95" step="1" value="45" />
+        <div class="sl-hint">Mitigates IEA's 72% single-country refining concentration via multi-hub processing, recycling, and chemistry substitution.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Macro Energy Security Index</div>
+        <div class="out-v" id="es-idx">51 / 100</div>
+        <div class="out-n">Composite insulation against fuel &amp; grid shocks</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Chokepoint Import Shock (% GDP)</div>
+        <div class="out-v warn" id="es-gdp">-2.2%</div>
+        <div class="out-n">Estimated GDP hit for a fuel-importing economy</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fossil-Import Exposure Cut</div>
+        <div class="out-v good" id="es-cut">-34%</div>
+        <div class="out-n">Reduction in continuous fuel-import vulnerability</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Energy Security Regime</div>
+        <div class="out-v" id="es-reg">Transitional Exposure</div>
+        <div class="out-n">Fragility vs. multi-pillar energy resilience</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slEl = document.getElementById('es-el') as HTMLInputElement | null;
+    const slBuf = document.getElementById('es-buf') as HTMLInputElement | null;
+    const slDiv = document.getElementById('es-div') as HTMLInputElement | null;
+    if (!slEl || !slBuf || !slDiv) return;
+
+    const update = () => {
+      const el = parseFloat(slEl.value);
+      const buf = parseFloat(slBuf.value);
+      const div = parseFloat(slDiv.value);
+
+      document.getElementById('es-el-v')!.textContent = `${el.toFixed(0)}%`;
+      document.getElementById('es-buf-v')!.textContent = `${buf.toFixed(0)}%`;
+      document.getElementById('es-div-v')!.textContent = `${div.toFixed(0)}%`;
+
+      const ne = (el - 20) / 65;
+      const nb = (buf - 15) / 80;
+      const nd = (div - 15) / 80;
+
+      // Composite resilience rewards all three pillars together
+      const mean = 0.40 * ne + 0.35 * nb + 0.25 * nd;
+      const synergy = Math.pow(Math.max(0.0001, ne * nb * nd), 1 / 3);
+      const comp = 0.74 * mean + 0.26 * synergy;
+
+      const idx = Math.min(96, Math.round(22 + 74 * comp));
+      // Macro GDP shock under a severe maritime chokepoint disruption (% of GDP for fuel importer: -4.2% down to -0.5%)
+      const gdpHit = Math.max(0.4, 4.2 - 3.7 * (0.52 * ne + 0.36 * nb + 0.12 * nd));
+      // Reduction in continuous fossil-import exposure (%)
+      const cut = Math.round(8 + 68 * ne * (0.85 + 0.15 * nb));
+
+      let reg = 'Transitional Exposure';
+      if (idx >= 74) reg = 'Diversified Resilience';
+      else if (el >= 45 && div < 38) reg = 'Mineral-Chain Bottleneck';
+      else if (idx < 45) reg = 'Chokepoint Fragility';
+
+      const idxEl = document.getElementById('es-idx')!;
+      idxEl.textContent = `${idx} / 100`;
+      idxEl.className = 'out-v ' + (idx >= 74 ? 'good' : idx < 45 ? 'warn' : '');
+
+      const gdpEl = document.getElementById('es-gdp')!;
+      gdpEl.textContent = `-${gdpHit.toFixed(1)}%`;
+      gdpEl.className = 'out-v ' + (gdpHit <= 1.2 ? 'good' : gdpHit >= 2.6 ? 'warn' : '');
+
+      const cutEl = document.getElementById('es-cut')!;
+      cutEl.textContent = `-${cut}%`;
+      cutEl.className = 'out-v ' + (cut >= 45 ? 'good' : cut < 20 ? 'warn' : '');
+
+      const regEl = document.getElementById('es-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Diversified Resilience' ? 'good' : reg === 'Chokepoint Fragility' || reg === 'Mineral-Chain Bottleneck' ? 'warn' : '');
+    };
+
+    [slEl, slBuf, slDiv].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ese2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slEl.value = b.dataset.el ?? '42';
+        slBuf.value = b.dataset.buf ?? '50';
+        slDiv.value = b.dataset.div ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
