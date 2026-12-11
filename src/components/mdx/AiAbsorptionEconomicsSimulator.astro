@@ -1,0 +1,300 @@
+---
+/**
+ * Interactive Economist Simulator: AI Absorption Economics.
+ * Models how (1) Organizational Redesign & Workflow Integration (OECD Dec 2026),
+ * (2) Digital Infrastructure, Energy & Local-Language Adaptation (IMF AIPI; World Bank WDR 2026),
+ * and (3) Workforce Skills, Verification & SME Diffusion convert latent AI task exposure (E2)
+ * into realized economy-wide productivity and GDP gains.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive AI Production Absorption & J-Curve Simulator',
+  title = 'From Surface Tooling to Production TFP: Organizational Redesign × AIPI Readiness × SME Diffusion',
+  subtitle = 'Adjust the three absorption bottlenecks to simulate effective AI readiness, task-to-TFP conversion, and annual labor-cost equivalent gains (% of GDP).',
+  source = 'Calibration: Anchored to IMF AI Preparedness Index (174 countries: 0.68 AE / 0.46 EM / 0.32 LIC), OECD Economic Outlook Vol. 2026 Issue 2 (Dec 2026: 64% of US & 86% of UK AI-adopting firms have not restructured workflows/roles), IMF WP/2026/147 (July 2026: $2.7T / 3.4% GDP global labor-cost equivalent), World Bank WDR 2026 (Adopt-Adapt-Advance / small AI), and Chopra et al. Iceberg Index (11.7% latent vs. 2.2% observed wage overlap).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="aiabs" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-or="20" data-in="25" data-sk="20">Low-Income / Unadapted (AIPI ~0.32)</button>
+    <button type="button" class="pbtn" data-or="40" data-in="50" data-sk="45">2026 Emerging Baseline (AIPI ~0.46)</button>
+    <button type="button" class="pbtn" data-or="88" data-in="90" data-sk="88">Deep Production Integration (AIPI ~0.78)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="aa-or">Organizational Redesign &amp; Workflow Integration</label>
+          <span class="sl-val" id="aa-or-v">40%</span>
+        </div>
+        <input type="range" id="aa-or" min="10" max="95" step="5" value="40" />
+        <div class="sl-hint">Clears the OECD Dec 2026 bottleneck where 64% of US and 86% of UK AI-using firms have yet to restructure workflows or roles for E2 tasks.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="aa-in">Digital Infrastructure, Power &amp; Local-Language AI</label>
+          <span class="sl-val" id="aa-in-v">50%</span>
+        </div>
+        <input type="range" id="aa-in" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Bridges the 0.32–0.68 IMF AIPI divide and adapts "small AI" tools to local languages, data systems, and intermittent power (WDR 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="aa-sk">Workforce Skills, Verification &amp; SME Diffusion</label>
+          <span class="sl-val" id="aa-sk-v">45%</span>
+        </div>
+        <input type="range" id="aa-sk" min="10" max="95" step="5" value="45" />
+        <div class="sl-hint">Builds verification pipelines and SME implementation know-how to unlock the 5× gap between observed (2.2%) and latent (11.7%) wage overlap.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Effective Absorption (AIPI-Eq)</div>
+        <div class="out-v" id="aa-idx">0.49</div>
+        <div class="out-n">IMF AIPI avg: LIC 0.32 · EM 0.46 · AE 0.68</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Task-to-TFP Conversion</div>
+        <div class="out-v" id="aa-conv">38%</div>
+        <div class="out-n">Share of E2 time savings reaching firm output</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual LCE Gain (% GDP)</div>
+        <div class="out-v good" id="aa-gdp">2.7%</div>
+        <div class="out-n">IMF July 2026 global LCE: 3.4% ($2.7T/yr)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Productivity J-Curve Phase</div>
+        <div class="out-v" id="aa-reg">Intangible Buildout</div>
+        <div class="out-n">Moves from surface tooling to core TFP lift</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slOr = document.getElementById('aa-or') as HTMLInputElement | null;
+    const slIn = document.getElementById('aa-in') as HTMLInputElement | null;
+    const slSk = document.getElementById('aa-sk') as HTMLInputElement | null;
+    if (!slOr || !slIn || !slSk) return;
+
+    const update = () => {
+      const or = parseFloat(slOr.value);
+      const inf = parseFloat(slIn.value);
+      const sk = parseFloat(slSk.value);
+
+      document.getElementById('aa-or-v')!.textContent = `${or.toFixed(0)}%`;
+      document.getElementById('aa-in-v')!.textContent = `${inf.toFixed(0)}%`;
+      document.getElementById('aa-sk-v')!.textContent = `${sk.toFixed(0)}%`;
+
+      const no = (or - 10) / 85;
+      const ni = (inf - 10) / 85;
+      const ns = (sk - 10) / 85;
+
+      // Complementarity bonus when workflow redesign, infra, and skills advance together
+      const synergy = no * ni * ns;
+
+      // Effective AIPI-equivalent absorption index (0.24 floor to ~0.84 frontier)
+      const idx = Math.min(0.86, 0.24 + no * 0.20 + ni * 0.22 + ns * 0.14 + synergy * 0.06);
+
+      // E2 Task-to-TFP conversion rate (%): 14% surface tooling up to 84% deep integration
+      const conv = Math.min(86, Math.round(14 + no * 34 + ni * 16 + ns * 14 + synergy * 8));
+
+      // Annual Labor-Cost Equivalent (LCE) gain (% of GDP): 0.7% up to 5.6%
+      const gdp = 0.7 + no * 1.9 + ni * 1.3 + ns * 1.1 + synergy * 0.7;
+
+      const regLabel =
+        conv >= 62
+          ? 'Deep Production Lift'
+          : conv >= 34
+            ? 'Intangible Buildout'
+            : 'Surface Tooling';
+
+      const idxEl = document.getElementById('aa-idx')!;
+      idxEl.textContent = idx.toFixed(2);
+      idxEl.className = 'out-v ' + (idx >= 0.65 ? 'good' : idx < 0.40 ? 'warn' : '');
+
+      const convEl = document.getElementById('aa-conv')!;
+      convEl.textContent = `${conv}%`;
+      convEl.className = 'out-v ' + (conv >= 60 ? 'good' : conv < 32 ? 'warn' : '');
+
+      const gdpEl = document.getElementById('aa-gdp')!;
+      gdpEl.textContent = `${gdp.toFixed(1)}%`;
+      gdpEl.className = 'out-v ' + (gdp >= 3.4 ? 'good' : gdp < 1.8 ? 'warn' : '');
+
+      const regEl = document.getElementById('aa-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === 'Deep Production Lift'
+          ? 'good'
+          : regLabel === 'Surface Tooling'
+            ? 'warn'
+            : '');
+    };
+
+    [slOr, slIn, slSk].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="aiabs"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slOr.value = b.dataset.or ?? '40';
+        slIn.value = b.dataset.in ?? '50';
+        slSk.value = b.dataset.sk ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
