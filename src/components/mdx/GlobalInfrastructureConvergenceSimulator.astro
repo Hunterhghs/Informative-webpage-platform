@@ -1,0 +1,288 @@
+---
+/**
+ * Interactive Economist Simulator: Global Infrastructure Convergence & Economic Returns.
+ * Models how (1) Infrastructure Investment Rate (% of GDP; G20 GI Hub 3.0% baseline vs. 3.5%-3.7%
+ * gap-closure), (2) Public Investment Management & Maintenance Efficiency (IMF 2026: +20% efficiency
+ * raises long-run GDP lift to 3.5%-4.0% without extra debt), and (3) Resilience & Grid-Modernization
+ * Design Share (World Bank Lifelines: $4 benefit per $1 invested; $4.2T net LMIC benefit)
+ * drive TFP growth, long-run GDP convergence, and SDG infrastructure-gap closure.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Infrastructure Convergence & Economic Returns Simulator',
+  title = 'Narrowing International Infrastructure Disparities: Investment Rate × Efficiency × Resilience',
+  subtitle = 'Adjust infrastructure investment (% of GDP), public investment & maintenance efficiency, and resilience design share to simulate TFP gains, long-run GDP lift, and SDG infrastructure-gap closure.',
+  source = 'Calibration: Anchored to G20 Global Infrastructure Hub ($94T–$97T need & $15T–$18T gap to 2040; 3.0% vs. 3.7% GDP), PwC/Oxford Economics Global Infrastructure Outlook 2050 (>$150T to 2050), IMF Public Investment Research (2025–2026: +2.9% TFP per 10% of GDP public capital; +20% efficiency lifts long-run GDP to 3.5%–4.0%), and World Bank Lifelines ($4 benefit per $1 in resilience; $4.2T net benefit).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="gicon" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-inv="2.6" data-eff="55" data-res="15">Underfunded / High-Leakage Baseline</button>
+    <button type="button" class="pbtn" data-inv="3.7" data-eff="75" data-res="30">G20 3.7% GDP SDG Closure</button>
+    <button type="button" class="pbtn" data-inv="4.4" data-eff="90" data-res="45">High-Efficiency Resilient Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gi-inv">Annual Infrastructure Investment (% of GDP)</label>
+          <span class="sl-val" id="gi-inv-v">3.4%</span>
+        </div>
+        <input type="range" id="gi-inv" min="2.0" max="4.8" step="0.1" value="3.4" />
+        <div class="sl-hint">G20 GI Hub estimates lifting investment from 3.0% to 3.5% of GDP closes the $15T baseline gap, and 3.7% closes the $18T SDG gap.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gi-eff">Public Investment &amp; Maintenance Efficiency (%)</label>
+          <span class="sl-val" id="gi-eff-v">72%</span>
+        </div>
+        <input type="range" id="gi-eff" min="45" max="95" step="1" value="72" />
+        <div class="sl-hint">IMF (2026) finds a 20% efficiency gain raises long-run GDP returns to 3.5%–4.0% without adding debt, while cost overruns add debt with zero growth payoff.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gi-res">Climate-Resilient &amp; Grid-Modernization Share (%)</label>
+          <span class="sl-val" id="gi-res-v">28%</span>
+        </div>
+        <input type="range" id="gi-res" min="10" max="50" step="1" value="28" />
+        <div class="sl-hint">World Bank Lifelines documents $4 in lifetime economic benefits per $1 invested in resilient power, water, transport, and telecom assets.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Medium-Term TFP Gain</div>
+        <div class="out-v good" id="gi-tfp">+2.8%</div>
+        <div class="out-n">IMF benchmark: +2.9% per 10% GDP capital</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Long-Run Real GDP Lift</div>
+        <div class="out-v" id="gi-gdp">+3.1%</div>
+        <div class="out-n">Above no-investment baseline (IMF model)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Resilience Benefit-Cost Ratio</div>
+        <div class="out-v good" id="gi-bcr">3.4×</div>
+        <div class="out-n">World Bank Lifelines benchmark: 4.0×</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Share of $18T SDG Gap Closed</div>
+        <div class="out-v" id="gi-gap">76%</div>
+        <div class="out-n">Tracks progress to universal access parity</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slInv = document.getElementById('gi-inv') as HTMLInputElement | null;
+    const slEff = document.getElementById('gi-eff') as HTMLInputElement | null;
+    const slRes = document.getElementById('gi-res') as HTMLInputElement | null;
+    if (!slInv || !slEff || !slRes) return;
+
+    const update = () => {
+      const inv = parseFloat(slInv.value);
+      const eff = parseFloat(slEff.value);
+      const res = parseFloat(slRes.value);
+
+      document.getElementById('gi-inv-v')!.textContent = `${inv.toFixed(1)}%`;
+      document.getElementById('gi-eff-v')!.textContent = `${eff.toFixed(0)}%`;
+      document.getElementById('gi-res-v')!.textContent = `${res.toFixed(0)}%`;
+
+      // Effective productive public capital accumulation over a 10-year push (relative to 10% GDP benchmark)
+      const effFactor = eff / 75;
+      const capStockRatio = (inv / 3.4) * effFactor;
+
+      // Medium-term TFP lift (%): anchored to IMF +2.9% per 10% of GDP effective capital
+      const tfp = 2.9 * capStockRatio * (0.92 + (res / 100) * 0.25);
+
+      // Long-run real GDP lift (%): anchored to IMF 2.0%-4.0%+ range depending on efficiency & resilience
+      const gdp = tfp * (1.02 + (eff - 50) / 140) * (0.94 + (res / 100) * 0.28);
+
+      // Lifetime resilience benefit-cost ratio (1.8x to 4.2x; World Bank Lifelines average 4.0x)
+      const bcr = Math.min(4.2, 1.9 + (res / 50) * 1.7 + ((eff - 45) / 50) * 0.6);
+
+      // Share of $18T SDG infrastructure gap closed (%)
+      const gapClosed = Math.min(100, Math.round(((inv - 2.0) / 1.7) * 78 * (0.75 + 0.32 * effFactor)));
+
+      const tfpEl = document.getElementById('gi-tfp')!;
+      tfpEl.textContent = `+${tfp.toFixed(1)}%`;
+      tfpEl.className = 'out-v ' + (tfp >= 3.2 ? 'good' : tfp < 1.8 ? 'warn' : '');
+
+      const gdpEl = document.getElementById('gi-gdp')!;
+      gdpEl.textContent = `+${gdp.toFixed(1)}%`;
+      gdpEl.className = 'out-v ' + (gdp >= 3.5 ? 'good' : gdp < 2.0 ? 'warn' : '');
+
+      const bcrEl = document.getElementById('gi-bcr')!;
+      bcrEl.textContent = `${bcr.toFixed(1)}×`;
+      bcrEl.className = 'out-v ' + (bcr >= 3.5 ? 'good' : bcr < 2.4 ? 'warn' : '');
+
+      const gapEl = document.getElementById('gi-gap')!;
+      gapEl.textContent = `${gapClosed}%`;
+      gapEl.className = 'out-v ' + (gapClosed >= 85 ? 'good' : gapClosed < 45 ? 'warn' : '');
+    };
+
+    [slInv, slEff, slRes].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="gicon"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slInv.value = b.dataset.inv ?? '3.4';
+        slEff.value = b.dataset.eff ?? '72';
+        slRes.value = b.dataset.res ?? '28';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
