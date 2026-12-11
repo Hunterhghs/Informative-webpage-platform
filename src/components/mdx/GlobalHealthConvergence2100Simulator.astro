@@ -1,0 +1,289 @@
+---
+/**
+ * Interactive Economist Simulator: Global Health Convergence Through 2100.
+ * Models how (1) 15-Condition Primary Care & Modular Health System Strengthening (Lancet Global
+ * Health 2050 "50 by 50"), (2) Health-Enabling Infrastructure (WASH, clean cooking addressing
+ * ~800K annual SSA premature deaths per IEA 2026, and electrified clinics), and (3) UHC Financial
+ * Risk Protection (WHO Dec 2026: UHC index 71; 4.6B not fully covered; 1.6B pushed into/deeper in
+ * poverty by out-of-pocket costs) accelerate premature-mortality cuts and life-expectancy convergence
+ * through 2050 and 2100.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Health Convergence Simulator (2026–2100)',
+  title = 'Achieving "50 by 50" & 2100 Health Parity: Modular Primary Care × Infrastructure × UHC Protection',
+  subtitle = 'Adjust 15-condition modular care coverage, WASH/clean-cooking infrastructure, and UHC financial risk protection to simulate premature mortality reductions, UHC index gains, and life-expectancy convergence.',
+  source = 'Calibration: Anchored to Lancet Commission on Investing in Health Global Health 2050 ("50 by 50" halving premature death before age 70 via 15 priority conditions & 19 modules; SSA +10 yrs & India +8.2 yrs 2000–2019), WHO UHC Fact Sheet (Dec 2026: UHC index 71; 4.6B not fully covered; 2.1B financial hardship / 1.6B medical impoverishment), and IEA 2026 / WHO-UNICEF JMP 2025.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="gh2100" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-mod="30" data-inf="28" data-uhc="30">Stalled Post-2015 Trend</button>
+    <button type="button" class="pbtn" data-mod="75" data-inf="70" data-uhc="68">2050 "50 by 50" Track</button>
+    <button type="button" class="pbtn" data-mod="94" data-inf="92" data-uhc="90">2100 Full Health Parity</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gh-mod">15-Condition Modular Primary Care Scale (%)</label>
+          <span class="sl-val" id="gh-mod-v">58%</span>
+        </div>
+        <input type="range" id="gh-mod" min="20" max="98" step="1" value="58" />
+        <div class="sl-hint">Global Health 2050 packages 19 primary-care &amp; first-level hospital modules targeting 8 infectious/maternal + 7 NCD/injury clusters.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gh-inf">WASH, Clean Cooking &amp; Clinic Energy Access (%)</label>
+          <span class="sl-val" id="gh-inf-v">55%</span>
+        </div>
+        <input type="range" id="gh-inf" min="20" max="98" step="1" value="55" />
+        <div class="sl-hint">Eliminates environmental mortality drivers—including ~800K annual SSA clean-cooking deaths (IEA 2026) and 2.1B lacking safe water (JMP 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gh-uhc">UHC Financial Risk Protection &amp; Prepayment (%)</label>
+          <span class="sl-val" id="gh-uhc-v">52%</span>
+        </div>
+        <input type="range" id="gh-uhc" min="20" max="95" step="1" value="52" />
+        <div class="sl-hint">Replaces catastrophic out-of-pocket fees (affecting 2.1B people, impoverishing 1.6B per WHO Dec 2026) with pooled public financing.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Premature Mortality Cut (2050)</div>
+        <div class="out-v good" id="gh-ppd">-36%</div>
+        <div class="out-n">Lancet "50 by 50" benchmark: -50%</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Global UHC Coverage Index</div>
+        <div class="out-v" id="gh-idx">81 / 100</div>
+        <div class="out-n">WHO 2023 baseline: 71 (up from 54 in 2000)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Shielded From Medical Poverty</div>
+        <div class="out-v good" id="gh-pov">0.78B</div>
+        <div class="out-n">Out of 1.6B impoverished by medical costs</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Catch-Up Life Expectancy Gain</div>
+        <div class="out-v" id="gh-lex">+11.2 yrs</div>
+        <div class="out-n">High-mortality regions (2026–2100)</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slMod = document.getElementById('gh-mod') as HTMLInputElement | null;
+    const slInf = document.getElementById('gh-inf') as HTMLInputElement | null;
+    const slUhc = document.getElementById('gh-uhc') as HTMLInputElement | null;
+    if (!slMod || !slInf || !slUhc) return;
+
+    const update = () => {
+      const mod = parseFloat(slMod.value);
+      const inf = parseFloat(slInf.value);
+      const uhc = parseFloat(slUhc.value);
+
+      document.getElementById('gh-mod-v')!.textContent = `${mod.toFixed(0)}%`;
+      document.getElementById('gh-inf-v')!.textContent = `${inf.toFixed(0)}%`;
+      document.getElementById('gh-uhc-v')!.textContent = `${uhc.toFixed(0)}%`;
+
+      const nm = (mod - 20) / 78;
+      const ni = (inf - 20) / 78;
+      const nu = (uhc - 20) / 75;
+
+      // Premature mortality (before age 70) reduction by 2050 (%)
+      const ppd = Math.min(62, Math.round(14 + 48 * (0.50 * nm + 0.30 * ni + 0.20 * nu)));
+
+      // Global UHC Service Coverage Index (71 baseline -> up to 95)
+      const idx = Math.min(95, Math.round(71 + 24 * (0.45 * nm + 0.35 * nu + 0.20 * ni)));
+
+      // People shielded from medical impoverishment (billions out of 1.6B WHO 2026 baseline)
+      const pov = Math.min(1.52, 0.12 + 1.40 * (0.65 * nu + 0.20 * nm + 0.15 * ni));
+
+      // Catch-up life expectancy gain in high-mortality regions through 2100 (years)
+      const lex = 4.5 + 14.5 * (0.45 * nm + 0.35 * ni + 0.20 * nu);
+
+      const ppdEl = document.getElementById('gh-ppd')!;
+      ppdEl.textContent = `-${ppd}%`;
+      ppdEl.className = 'out-v ' + (ppd >= 50 ? 'good' : ppd < 28 ? 'warn' : '');
+
+      const idxEl = document.getElementById('gh-idx')!;
+      idxEl.textContent = `${idx} / 100`;
+      idxEl.className = 'out-v ' + (idx >= 85 ? 'good' : idx < 76 ? 'warn' : '');
+
+      const povEl = document.getElementById('gh-pov')!;
+      povEl.textContent = `${pov.toFixed(2)}B`;
+      povEl.className = 'out-v ' + (pov >= 1.0 ? 'good' : pov < 0.45 ? 'warn' : '');
+
+      const lexEl = document.getElementById('gh-lex')!;
+      lexEl.textContent = `+${lex.toFixed(1)} yrs`;
+      lexEl.className = 'out-v ' + (lex >= 13.5 ? 'good' : lex < 8.0 ? 'warn' : '');
+    };
+
+    [slMod, slInf, slUhc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="gh2100"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slMod.value = b.dataset.mod ?? '58';
+        slInf.value = b.dataset.inf ?? '55';
+        slUhc.value = b.dataset.uhc ?? '52';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
