@@ -1,0 +1,308 @@
+---
+/**
+ * Interactive Economist Simulator: Global Development Scenarios Through 2126.
+ * Models a full 100-year horizon (2026–2126) using OECD's 2025 conditional-convergence
+ * framework (frontier labor efficiency growth ~1.0%/yr baseline; convergence speed 0% to
+ * 2.6%/yr across framework conditions) combined with NGFS Phase V climate-damage regimes
+ * (~15% chronic GDP loss by 2050 under Current Policies vs. <4% acute damages under
+ * Orderly Net Zero 2050) and World Bank potential-growth reform uplifts (+0.7 pp/yr).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Century-Scale Scenario Simulator (2026–2126)',
+  title = 'Compounding Prosperity Over 100 Years: Frontier Growth × Convergence Speed × Climate Orderliness',
+  subtitle = 'Adjust global technological progress, developing-economy convergence speed, and climate-transition orderliness to compare 2126 global income multipliers, EMDE catch-up, and climate GDP drag.',
+  source = 'Calibration: Anchored to OECD Global Long-Run Economic Scenarios (2025 Update: 1.0%/yr frontier efficiency mean; 0%–2.6%/yr convergence speed; 1.3%/yr mean), NGFS Phase V Climate Scenarios (2025: ~15% chronic GDP loss by 2050 under Current Policies; >8% vs. <4% acute peril damages), IIASA SSP v3.0 (2080 peak at 10.13B), and World Bank Falling Long-Term Growth Prospects (+0.7 pp reform uplift).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="gds2126" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-fr="0.7" data-cv="0.4" data-cl="20">Fragmented Hot House</button>
+    <button type="button" class="pbtn" data-fr="1.0" data-cv="1.3" data-cl="50">Middle of the Road (BAU)</button>
+    <button type="button" class="pbtn" data-fr="1.3" data-cv="1.8" data-cl="68">Delayed Reform Catch-Up</button>
+    <button type="button" class="pbtn" data-fr="1.6" data-cv="2.4" data-cl="92">Orderly Century Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="sc-fr">Global Frontier Productivity Growth (% / yr)</label>
+          <span class="sl-val" id="sc-fr-v">1.0%</span>
+        </div>
+        <input type="range" id="sc-fr" min="0.6" max="2.0" step="0.1" value="1.0" />
+        <div class="sl-hint">OECD 2025 baseline sets frontier labor-efficiency growth at 1.0%/yr; inclusive AI &amp; clean-tech diffusion can lift this to 1.5%–2.0%.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="sc-cv">EMDE Structural Convergence Speed (% of gap / yr)</label>
+          <span class="sl-val" id="sc-cv-v">1.3%</span>
+        </div>
+        <input type="range" id="sc-cv" min="0.0" max="2.6" step="0.1" value="1.3" />
+        <div class="sl-hint">OECD 2025 empirical range: 0.0% (stagnation), 1.3% (mean governance/openness), up to 2.6%/yr (top-reforming economies).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="sc-cl">Climate Orderliness &amp; Resilience Index (%)</label>
+          <span class="sl-val" id="sc-cl-v">55%</span>
+        </div>
+        <input type="range" id="sc-cl" min="15" max="95" step="1" value="55" />
+        <div class="sl-hint">15% reflects NGFS Current Policies / Hot House (~15% chronic GDP loss by 2050+); 90%+ reflects Orderly Net Zero 2050.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2126 Global GDP / Capita (2026 = 1×)</div>
+        <div class="out-v good" id="sc-mul">3.4×</div>
+        <div class="out-n">100-year compounded real income multiplier</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">EMDE Catch-Up by 2126 (% of Frontier)</div>
+        <div class="out-v" id="sc-cat">77%</div>
+        <div class="out-n">Up from ~22% average EMDE-to-frontier baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Long-Run Climate GDP Drag</div>
+        <div class="out-v warn" id="sc-drg">-12.5%</div>
+        <div class="out-n">Chronic &amp; acute output loss vs. no-warming path</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2126 Century Pathway</div>
+        <div class="out-v" id="sc-reg">Middle-of-the-Road Drift</div>
+        <div class="out-n">100-year global welfare classification</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slFr = document.getElementById('sc-fr') as HTMLInputElement | null;
+    const slCv = document.getElementById('sc-cv') as HTMLInputElement | null;
+    const slCl = document.getElementById('sc-cl') as HTMLInputElement | null;
+    if (!slFr || !slCv || !slCl) return;
+
+    const update = () => {
+      const fr = parseFloat(slFr.value);
+      const cv = parseFloat(slCv.value);
+      const cl = parseFloat(slCl.value);
+
+      document.getElementById('sc-fr-v')!.textContent = `${fr.toFixed(1)}%`;
+      document.getElementById('sc-cv-v')!.textContent = `${cv.toFixed(1)}%`;
+      document.getElementById('sc-cl-v')!.textContent = `${cl.toFixed(0)}%`;
+
+      // Climate orderliness normalized (0 = Hot House 15%, 1 = Orderly Net Zero 95%)
+      const ncl = (cl - 15) / 80;
+      // Long-run climate GDP level drag (%): ~24% under unmitigated Hot House by 2100+ down to ~3.2% under Orderly Net Zero
+      const dragPct = 24.0 - 20.8 * Math.pow(ncl, 0.9);
+      const climateFactor = 1 - dragPct / 100;
+
+      // Frontier 100-year income multiplier from exogenous tech progress
+      const frontierMult = Math.pow(1 + fr / 100, 100);
+
+      // EMDE conditional convergence from ~22% of frontier in 2026 over 100 years: gap_2126 = gap_2026 * (1 - delta)^100
+      const initRatio = 0.22;
+      const gapClosed = 1 - Math.pow(1 - cv / 100, 100);
+      const emdeRatio2126 = Math.min(0.96, initRatio + (1 - initRatio) * gapClosed);
+      const emdeCatchupPct = Math.round(emdeRatio2126 * 100);
+
+      // Global weighted per-capita GDP multiplier (2026 = 1.0x; ~18% HIC at 1.0 frontier, ~82% EMDE starting at 0.22)
+      const globalBase2026 = 0.18 * 1.0 + 0.82 * initRatio;
+      const globalLevel2126 = (0.18 * 1.0 + 0.82 * emdeRatio2126) * frontierMult * climateFactor;
+      const globalMult = globalLevel2126 / globalBase2026;
+
+      const reg =
+        globalMult >= 6.5 && dragPct <= 8.0
+          ? 'Century-Scale Abundance'
+          : globalMult >= 4.0
+            ? 'Accelerated Convergence'
+            : globalMult >= 2.4
+              ? 'Middle-of-the-Road Drift'
+              : 'Fragmented Stagnation';
+
+      const mulEl = document.getElementById('sc-mul')!;
+      mulEl.textContent = `${globalMult.toFixed(1)}×`;
+      mulEl.className = 'out-v ' + (globalMult >= 5.0 ? 'good' : globalMult < 2.5 ? 'warn' : '');
+
+      const catEl = document.getElementById('sc-cat')!;
+      catEl.textContent = `${emdeCatchupPct}%`;
+      catEl.className = 'out-v ' + (emdeCatchupPct >= 80 ? 'good' : emdeCatchupPct < 55 ? 'warn' : '');
+
+      const drgEl = document.getElementById('sc-drg')!;
+      drgEl.textContent = `-${dragPct.toFixed(1)}%`;
+      drgEl.className = 'out-v ' + (dragPct <= 7.0 ? 'good' : dragPct >= 14.0 ? 'warn' : '');
+
+      const regEl = document.getElementById('sc-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Century-Scale Abundance' || reg === 'Accelerated Convergence'
+          ? 'good'
+          : reg === 'Fragmented Stagnation'
+            ? 'warn'
+            : '');
+    };
+
+    [slFr, slCv, slCl].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="gds2126"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slFr.value = b.dataset.fr ?? '1.0';
+        slCv.value = b.dataset.cv ?? '1.3';
+        slCl.value = b.dataset.cl ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
