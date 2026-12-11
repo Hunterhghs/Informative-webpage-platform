@@ -1,0 +1,289 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Universal Cooling Access (Productivity, Human Development & Adaptation).
+ * Models how (1) Passive-First Urban & Building Cooling Adoption (UNEP Global Cooling Watch 2025:
+ * ~40% equipment stock reduction & $17T-$43T power/grid savings), (2) Affordable Cold-Chain &
+ * Workplace Heat Protection (World Bank/IFC Cooler Finance: 1/3 food loss & $272B->$600B market;
+ * ILO: 80M jobs / $2.4T annual loss by 2030), and (3) Clean Efficiency & Cooling-as-a-Service Scale
+ * (SEforALL: 1.05B high-risk by 2030; only 15% of 3.5B in hot climates cooled) preserve labor output,
+ * expand hot-climate access, and cut grid-expansion costs through 2050.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Cooling Productivity, Access & Climate Adaptation Simulator',
+  title = 'Quantifying Affordable Cooling Returns: Passive-First Design × Workplace & Cold-Chain Scale × CaaS Finance',
+  subtitle = 'Adjust passive-first building coverage, workplace & cold-chain cooling deployment, and high-efficiency financing to simulate preserved labor output, hot-climate access, and avoided grid costs through 2050.',
+  source = 'Calibration: Anchored to UNEP Global Cooling Watch 2025 (22 TW → 68 TW BAU; $17T cumulative electricity & up to $43T total power-infrastructure savings to 2050; 3B more cooled), ILO Working on a Warmer Planet (2.2% work hours / 80M jobs / $2.4T annual loss by 2030), World Bank & IFC Cooler Finance 2025 (15% access among 3.5B in hot climates; $272B → $600B market), and SEforALL Chilling Prospects 2025 (1.05B high-risk by 2030).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ucprod" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-pas="15" data-wrk="20" data-fin="20">Unmanaged AC / High-Heat BAU</button>
+    <button type="button" class="pbtn" data-pas="55" data-wrk="58" data-fin="60">2030 Beat-the-Heat City Push</button>
+    <button type="button" class="pbtn" data-pas="88" data-wrk="86" data-fin="90">2050 Universal Sustainable Cooling</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="up-pas">Passive-First Building &amp; Urban Shade Share (%)</label>
+          <span class="sl-val" id="up-pas-v">45%</span>
+        </div>
+        <input type="range" id="up-pas" min="10" max="95" step="1" value="45" />
+        <div class="sl-hint">Cool roofs, external shading, and ventilation cut cooling equipment stock by ~40% and shave peak electricity demand (UNEP, 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="up-wrk">Workplace Heat Protection &amp; Cold-Chain Coverage (%)</label>
+          <span class="sl-val" id="up-wrk-v">48%</span>
+        </div>
+        <input type="range" id="up-wrk" min="10" max="95" step="1" value="48" />
+        <div class="sl-hint">Targets ILO's 80M-job ($2.4T/yr) 2030 heat-stress productivity loss and cold-chain spoilage (~1/3 of food produced).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="up-fin">MEPS, District Cooling &amp; CaaS Finance Scale (%)</label>
+          <span class="sl-val" id="up-fin-v">50%</span>
+        </div>
+        <input type="range" id="up-fin" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Scales IFC's $272B → $600B developing-economy sustainable cooling market via pay-as-you-chill and on-bill financing.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Labor Output Preserved</div>
+        <div class="out-v good" id="up-lab">$1.08T / yr</div>
+        <div class="out-n">Against ILO $2.4T/yr (80M jobs) 2030 risk</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Hot-Climate Cooling Access</div>
+        <div class="out-v" id="up-acc">53%</div>
+        <div class="out-n">World Bank baseline: 15% of 3.5B people</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2025–2050 Grid &amp; Power Savings</div>
+        <div class="out-v good" id="up-sav">$20.6T</div>
+        <div class="out-n">UNEP Sustainable Pathway ceiling: $43T</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2050 Peak Cooling Capacity</div>
+        <div class="out-v" id="up-cap">51.2 TW</div>
+        <div class="out-n">BAU: 68 TW vs. ~41 TW sustainable target</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPas = document.getElementById('up-pas') as HTMLInputElement | null;
+    const slWrk = document.getElementById('up-wrk') as HTMLInputElement | null;
+    const slFin = document.getElementById('up-fin') as HTMLInputElement | null;
+    if (!slPas || !slWrk || !slFin) return;
+
+    const update = () => {
+      const pas = parseFloat(slPas.value);
+      const wrk = parseFloat(slWrk.value);
+      const fin = parseFloat(slFin.value);
+
+      document.getElementById('up-pas-v')!.textContent = `${pas.toFixed(0)}%`;
+      document.getElementById('up-wrk-v')!.textContent = `${wrk.toFixed(0)}%`;
+      document.getElementById('up-fin-v')!.textContent = `${fin.toFixed(0)}%`;
+
+      const np = (pas - 10) / 85;
+      const nw = (wrk - 10) / 85;
+      const nf = (fin - 10) / 85;
+
+      // Annual labor output preserved ($T/yr out of ILO $2.4T 2030 heat-stress loss)
+      const lab = Math.min(2.15, 0.22 + 1.93 * (0.50 * nw + 0.30 * np + 0.20 * nf));
+
+      // Hot-climate cooling access (% of 3.5B people; baseline 15%)
+      const acc = Math.min(94, Math.round(15 + 79 * (0.40 * nf + 0.35 * np + 0.25 * nw)));
+
+      // Cumulative 2025-2050 electricity + power-infrastructure savings ($T; UNEP ceiling $43T)
+      const sav = Math.min(43.0, 3.2 + 39.8 * (0.55 * np + 0.35 * nf + 0.10 * nw));
+
+      // 2050 global installed cooling capacity (TW; BAU 68 TW down to ~40.8 TW with ~40% cut)
+      const cap = Math.max(40.5, 68.0 - 27.5 * (0.65 * np + 0.35 * nf));
+
+      const labEl = document.getElementById('up-lab')!;
+      labEl.textContent = `$${lab.toFixed(2)}T / yr`;
+      labEl.className = 'out-v ' + (lab >= 1.45 ? 'good' : lab < 0.65 ? 'warn' : '');
+
+      const accEl = document.getElementById('up-acc')!;
+      accEl.textContent = `${acc}%`;
+      accEl.className = 'out-v ' + (acc >= 70 ? 'good' : acc < 35 ? 'warn' : '');
+
+      const savEl = document.getElementById('up-sav')!;
+      savEl.textContent = `$${sav.toFixed(1)}T`;
+      savEl.className = 'out-v ' + (sav >= 28 ? 'good' : sav < 12 ? 'warn' : '');
+
+      const capEl = document.getElementById('up-cap')!;
+      capEl.textContent = `${cap.toFixed(1)} TW`;
+      capEl.className = 'out-v ' + (cap <= 47 ? 'good' : cap >= 60 ? 'warn' : '');
+    };
+
+    [slPas, slWrk, slFin].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ucprod"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPas.value = b.dataset.pas ?? '45';
+        slWrk.value = b.dataset.wrk ?? '48';
+        slFin.value = b.dataset.fin ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
