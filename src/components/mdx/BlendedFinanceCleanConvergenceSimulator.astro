@@ -1,0 +1,301 @@
+---
+/**
+ * Interactive Economist Simulator: Blended Finance and Global Clean Economic Convergence.
+ * Models how (1) Annual Concessional Anchor ($80B–$100B IEA/IFC benchmark),
+ * (2) Guarantee & First-Loss Mobilization Ratio (up to 5× Systemiq / $5.33 Convergence),
+ * and (3) National FX Hedging & Country-Platform Readiness (Brazil Eco Invest $3.4B IDB model)
+ * close the $1.3T/yr (2035) external target and $2.4T/yr (2030) EMDE clean investment need.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Blended Finance & Convergence Simulator',
+  title = 'Closing the $2.4 Trillion EMDE Gap: Concessional Anchor × Guarantee Leverage × FX Country Platforms',
+  subtitle = 'Adjust annual concessional capital, guarantee mobilization ratios, and national FX/auction readiness to simulate progress toward the $1.3T external and $2.4T total EMDE clean targets.',
+  source = 'Calibration: Anchored to IHLEG & COP30 Circle of Finance Ministers ($2.4T/yr by 2030 & $3.3T/yr by 2035 EMDE ex-China need; $300B NCQG core & $1.3T Baku-to-Belém 2035 ambition), IEA & IFC ($80B–$100B/yr concessional anchor), World Bank Group Guarantee Platform ($20B/yr by 2030; MIGA >$100B cumulative Apr 2026; Systemiq 5× guarantee leverage), and CETEx (Oct 2026: Brazil Eco Invest $3.4B IDB FX hedging).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="bfconv" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cn="25" data-mr="2.0" data-fx="25">Fragmented Aid Baseline</button>
+    <button type="button" class="pbtn" data-cn="90" data-mr="4.0" data-fx="65">2030 IEA/IFC Concessional Target</button>
+    <button type="button" class="pbtn" data-cn="115" data-mr="5.5" data-fx="90">2035 Baku-to-Belém $1.3T Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="bc-cn">Annual Concessional &amp; Catalytic Anchor ($B/yr)</label>
+          <span class="sl-val" id="bc-cn-v">$60B</span>
+        </div>
+        <input type="range" id="bc-cn" min="20" max="120" step="5" value="60" />
+        <div class="sl-hint">IEA &amp; IFC estimate $80B–$100B/yr in concessional finance by the early 2030s is required to de-risk EMDE clean private capital.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="bc-mr">Guarantee &amp; First-Loss Mobilization Ratio</label>
+          <span class="sl-val" id="bc-mr-v">3.5×</span>
+        </div>
+        <input type="range" id="bc-mr" min="1.5" max="6.0" step="0.25" value="3.5" />
+        <div class="sl-hint">Guarantees mobilize up to 5× more climate capital per dollar than direct loans (Systemiq); WBG Platform targets $20B/yr by 2030.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="bc-fx">FX Hedging &amp; National Country-Platform Readiness</label>
+          <span class="sl-val" id="bc-fx-v">55%</span>
+        </div>
+        <input type="range" id="bc-fx" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Scales Eco Invest-style competitive auctions, central-bank FX hedges ($3.4B IDB model), and project prep to crowd in domestic capital.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Private Capital Mobilized</div>
+        <div class="out-v good" id="bc-prv">$306B / yr</div>
+        <div class="out-n">International + domestic private crowded in</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Total External Clean Flow</div>
+        <div class="out-v" id="bc-ext">$546B / yr</div>
+        <div class="out-n">Baku-to-Belém 2035 target: $1,300B / yr</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Share of $2.4T (2030) Met</div>
+        <div class="out-v" id="bc-gap">53%</div>
+        <div class="out-n">Combined external + domestic EMDE clean flow</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Convergence Regime</div>
+        <div class="out-v" id="bc-reg">Partial De-Risking</div>
+        <div class="out-n">Tracks progress to clean convergence</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCn = document.getElementById('bc-cn') as HTMLInputElement | null;
+    const slMr = document.getElementById('bc-mr') as HTMLInputElement | null;
+    const slFx = document.getElementById('bc-fx') as HTMLInputElement | null;
+    if (!slCn || !slMr || !slFx) return;
+
+    const update = () => {
+      const cn = parseFloat(slCn.value);
+      const mr = parseFloat(slMr.value);
+      const fx = parseFloat(slFx.value);
+
+      document.getElementById('bc-cn-v')!.textContent = `$${cn.toFixed(0)}B`;
+      document.getElementById('bc-mr-v')!.textContent = `${mr.toFixed(2)}×`;
+      document.getElementById('bc-fx-v')!.textContent = `${fx.toFixed(0)}%`;
+
+      const nfx = (fx - 10) / 85;
+
+      // Private capital mobilized ($B/yr): concessional anchor × guarantee leverage × FX/platform boost (1.0× to 1.65×)
+      const prv = Math.round(cn * mr * (0.95 + nfx * 0.72));
+
+      // Non-concessional MDB/bilateral public co-finance scaling with platform readiness ($100B–$340B)
+      const pubOther = Math.round(100 + cn * 1.4 + nfx * 110);
+
+      // Total external clean flow ($B/yr)
+      const ext = cn + prv + pubOther;
+
+      // Domestic EMDE clean resource mobilization unlocked by FX stability & country platforms ($400B–$1,250B)
+      const dom = Math.round(380 + nfx * 860);
+
+      // Share of $2,400B (2030) EMDE clean need met (%)
+      const gapPct = Math.min(100, Math.round(((ext + dom) / 2400) * 100));
+
+      const regLabel =
+        gapPct >= 82
+          ? 'Clean Convergence Track'
+          : gapPct >= 50
+            ? 'Partial De-Risking'
+            : 'Underfunded / High WACC';
+
+      const prvEl = document.getElementById('bc-prv')!;
+      prvEl.textContent = `$${prv.toLocaleString('en-US')}B / yr`;
+      prvEl.className = 'out-v ' + (prv >= 550 ? 'good' : prv < 180 ? 'warn' : '');
+
+      const extEl = document.getElementById('bc-ext')!;
+      extEl.textContent = ext >= 1000 ? `$${(ext / 1000).toFixed(2)}T / yr` : `$${ext}B / yr`;
+      extEl.className = 'out-v ' + (ext >= 950 ? 'good' : ext < 350 ? 'warn' : '');
+
+      const gapEl = document.getElementById('bc-gap')!;
+      gapEl.textContent = `${gapPct}%`;
+      gapEl.className = 'out-v ' + (gapPct >= 80 ? 'good' : gapPct < 45 ? 'warn' : '');
+
+      const regEl = document.getElementById('bc-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === 'Clean Convergence Track'
+          ? 'good'
+          : regLabel === 'Underfunded / High WACC'
+            ? 'warn'
+            : '');
+    };
+
+    [slCn, slMr, slFx].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="bfconv"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCn.value = b.dataset.cn ?? '60';
+        slMr.value = b.dataset.mr ?? '3.5';
+        slFx.value = b.dataset.fx ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
