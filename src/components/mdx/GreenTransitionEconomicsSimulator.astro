@@ -1,0 +1,289 @@
+---
+/**
+ * Interactive Economist Simulator: Green Transition Economics.
+ * Models how three macroeconomic levers—(1) Annual Clean-Transition Investment
+ * (BNEF 2026: $2.3T record in 2025 → $2.9T 5-yr base case; IEA 2026: $2.2T clean vs.
+ * $1.2T fossil), (2) Effective Carbon Pricing & Revenue Recycling (World Bank 2026:
+ * ~$21/tCO2e average, $107B+ revenue, 29% GHG coverage), and (3) Grid & Permitting
+ * Execution Speed—compound into annual avoided fossil-fuel bills (IRENA 2026: $480B
+ * in 2025), CO2 abatement (8.4 Gt in 2025), and fiscal recycling capacity.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Green Transition Economics Simulator',
+  title = 'Economics of Decarbonization: Clean Capital × Carbon Pricing × Grid Execution',
+  subtitle = 'Adjust global transition capex, effective carbon pricing, and grid-permitting execution to model annual fossil-fuel cost savings, CO2 abatement, and fiscal revenue available for household and industrial recycling.',
+  source = 'Calibration: Anchored to BloombergNEF Energy Transition Investment Trends 2026 ($2.3T in 2025; $2.9T 5-yr base), IEA World Energy Investment 2026 ($2.2T clean vs. $1.2T fossil), IRENA Renewable Power Generation Costs in 2025 (July 2026: >90% cheaper than fossil; $33/MWh wind; $44/MWh solar; $480B fuel saved; 8.4 Gt CO2 avoided), and World Bank State and Trends of Carbon Pricing 2026 (~$21/tCO2e; $107B+ revenue; 29% GHG coverage).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="gte2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cap="2.3" data-cp="21" data-grd="45">2025–26 Baseline ($2.3T)</button>
+    <button type="button" class="pbtn" data-cap="2.9" data-cp="40" data-grd="65">BNEF 5-Yr Base ($2.9T)</button>
+    <button type="button" class="pbtn" data-cap="4.8" data-cp="85" data-grd="88">Orderly Net-Zero Pace ($4.8T)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gt-cap">Annual Global Transition Investment ($T / yr)</label>
+          <span class="sl-val" id="gt-cap-v">$2.9T</span>
+        </div>
+        <input type="range" id="gt-cap" min="1.8" max="5.5" step="0.1" value="2.9" />
+        <div class="sl-hint">BNEF 2026: $2.3T record in 2025 (EVs $893B, renewables $690B, grids $483B); averages $2.9T over the next 5 years.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gt-cp">Effective Global Carbon Price ($ / tCO2e)</label>
+          <span class="sl-val" id="gt-cp-v">$40/t</span>
+        </div>
+        <input type="range" id="gt-cp" min="15" max="110" step="1" value="40" />
+        <div class="sl-hint">World Bank 2026: ~$21/tCO2e average across 87 instruments covering 29% of global emissions ($107B+ annual revenue).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gt-grd">Grid, Storage &amp; Permitting Execution (%)</label>
+          <span class="sl-val" id="gt-grd-v">65%</span>
+        </div>
+        <input type="range" id="gt-grd" min="25" max="95" step="1" value="65" />
+        <div class="sl-hint">Determines how efficiently $33/MWh wind and $44/MWh solar connect to demand without curtailment or queue delays.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Avoided Fossil-Fuel Bill</div>
+        <div class="out-v good" id="gt-sav">$672B/yr</div>
+        <div class="out-n">IRENA 2025 baseline: $480B/yr saved</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Clean-System CO2 Avoided</div>
+        <div class="out-v good" id="gt-co2">11.8 Gt/yr</div>
+        <div class="out-n">IRENA 2025 power baseline: 8.4 Gt/yr</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Public Carbon Revenue Pool</div>
+        <div class="out-v" id="gt-rev">$234B/yr</div>
+        <div class="out-n">Fiscal space for rebates &amp; grid co-finance</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Transition Economics Regime</div>
+        <div class="out-v good" id="gt-reg">Cost-Led Substitution</div>
+        <div class="out-n">Drift vs. self-reinforcing green boom</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCap = document.getElementById('gt-cap') as HTMLInputElement | null;
+    const slCp = document.getElementById('gt-cp') as HTMLInputElement | null;
+    const slGrd = document.getElementById('gt-grd') as HTMLInputElement | null;
+    if (!slCap || !slCp || !slGrd) return;
+
+    const update = () => {
+      const cap = parseFloat(slCap.value);
+      const cp = parseFloat(slCp.value);
+      const grd = parseFloat(slGrd.value);
+
+      document.getElementById('gt-cap-v')!.textContent = `$${cap.toFixed(1)}T`;
+      document.getElementById('gt-cp-v')!.textContent = `$${cp.toFixed(0)}/t`;
+      document.getElementById('gt-grd-v')!.textContent = `${grd.toFixed(0)}%`;
+
+      const eff = 0.72 + 0.42 * ((grd - 25) / 70);
+      // Avoided fossil-fuel bill ($B/yr), calibrated near $480B at cap=2.3, grd=45
+      const sav = Math.round(480 * (cap / 2.3) * (eff / 0.84) * (0.94 + 0.06 * (cp / 21)));
+      // Annual CO2 avoided (Gt/yr), calibrated near 8.4 Gt at cap=2.3, grd=45
+      const co2 = 8.4 * (cap / 2.3) * (eff / 0.84) * (0.92 + 0.08 * Math.min(2.5, cp / 21));
+      // Carbon revenue pool ($B/yr): expands with price & broader coverage, tempered as emissions abate
+      const covLift = 1 + 0.35 * Math.min(1, (cp - 21) / 60);
+      const rev = Math.round(107 * (cp / 21) * covLift * Math.max(0.65, 1 - 0.012 * (co2 - 8.4)));
+
+      const reg =
+        cap >= 4.0 && grd >= 72
+          ? 'Self-Reinforcing Boom'
+          : cap >= 2.6 && grd >= 52
+            ? 'Cost-Led Substitution'
+            : 'Bottleneck-Capped Drift';
+
+      const savEl = document.getElementById('gt-sav')!;
+      savEl.textContent = `$${sav}B/yr`;
+      savEl.className = 'out-v ' + (sav >= 750 ? 'good' : sav < 450 ? 'warn' : '');
+
+      const co2El = document.getElementById('gt-co2')!;
+      co2El.textContent = `${co2.toFixed(1)} Gt/yr`;
+      co2El.className = 'out-v ' + (co2 >= 13.0 ? 'good' : co2 < 8.0 ? 'warn' : '');
+
+      const revEl = document.getElementById('gt-rev')!;
+      revEl.textContent = `$${rev}B/yr`;
+
+      const regEl = document.getElementById('gt-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Self-Reinforcing Boom' ? 'good' : reg === 'Bottleneck-Capped Drift' ? 'warn' : '');
+    };
+
+    [slCap, slCp, slGrd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="gte2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCap.value = b.dataset.cap ?? '2.9';
+        slCp.value = b.dataset.cp ?? '40';
+        slGrd.value = b.dataset.grd ?? '65';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
