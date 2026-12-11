@@ -1,0 +1,296 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Opportunity Gap.
+ * Models how closing three binding structural constraints—(1) Digital & AI Connectivity
+ * (ITU 2026: 2.0B offline; 93% HIC vs. 32% LIC), (2) Capital & Financial Inclusion
+ * (World Bank Global Findex 2025: 1.3B unbanked; UNCTAD 2026: $500B/yr sovereign
+ * interest penalty), and (3) Foundational Energy & Clean Power (Tracking SDG 7 2026:
+ * 655M without electricity; 2.0B without clean cooking; 1,224W vs. 33.6W renewables/capita)—
+ * expands economic participation, unlocks fiscal space, and shifts the global opportunity regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Opportunity Gap Simulator',
+  title = 'Measuring Constraint Relief: Connectivity × Capital Access × Foundational Energy',
+  subtitle = 'Adjust policy progress across the three core structural constraints preventing populations from accessing economic opportunities to model composite access parity, newly included adults, and annual borrowing-cost relief.',
+  source = 'Calibration: Anchored to ITU Facts and Figures 2026 (2.0B offline; 93% HIC vs. 32% LIC internet use), World Bank Global Findex 2025 (1.3B unbanked; 79% account ownership; 42% of unbanked LMIC adults own smartphones), UNCTAD A World of Debt 2026 (3.7B in countries where interest exceeds health/education; ~$500B/yr interest penalty), and IEA/IRENA/World Bank Tracking SDG 7 2026 (655M unelectrified; 2.0B without clean cooking; 1,224W vs. 33.6W renewables/capita).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="gog2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-dig="32" data-cap="35" data-en="30">2026 Unequal Baseline</button>
+    <button type="button" class="pbtn" data-dig="68" data-cap="65" data-en="64">Targeted Reform Package</button>
+    <button type="button" class="pbtn" data-dig="93" data-cap="90" data-en="92">Universal Opportunity Parity</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="og-dig">Low-Income Meaningful Digital &amp; AI Access (%)</label>
+          <span class="sl-val" id="og-dig-v">52%</span>
+        </div>
+        <input type="range" id="og-dig" min="32" max="95" step="1" value="52" />
+        <div class="sl-hint">ITU 2026 baseline: 32% internet use in low-income countries vs. 93% in high-income economies (2.0B globally offline).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="og-cap">Financial Inclusion &amp; Capital-Cost Compression (%)</label>
+          <span class="sl-val" id="og-cap-v">50%</span>
+        </div>
+        <input type="range" id="og-cap" min="25" max="95" step="1" value="50" />
+        <div class="sl-hint">Closes the 1.3B unbanked gap (Global Findex 2025) and compresses developing-country borrowing spreads ($500B/yr UNCTAD penalty).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="og-en">Foundational Energy &amp; Clean-Power Access (%)</label>
+          <span class="sl-val" id="og-en-v">54%</span>
+        </div>
+        <input type="range" id="og-en" min="25" max="95" step="1" value="54" />
+        <div class="sl-hint">Addresses 655M unelectrified, 2.0B lacking clean cooking, and the 36× per-capita renewable capacity gap (1,224W vs. 33.6W).</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Global Opportunity Access Index</div>
+        <div class="out-v" id="og-idx">51 / 100</div>
+        <div class="out-n">Composite parity across tech, capital &amp; energy</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">People Newly Connected / Banked</div>
+        <div class="out-v good" id="og-inc">0.76B</div>
+        <div class="out-n">Incremental reach from 2.0B offline / 1.3B unbanked</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Fiscal Interest Relief</div>
+        <div class="out-v good" id="og-sav">$179B/yr</div>
+        <div class="out-n">Share of UNCTAD $500B/yr borrowing penalty freed</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Opportunity Access Regime</div>
+        <div class="out-v" id="og-reg">Narrowing Access Gap</div>
+        <div class="out-n">Exclusion vs. broad economic participation</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slDig = document.getElementById('og-dig') as HTMLInputElement | null;
+    const slCap = document.getElementById('og-cap') as HTMLInputElement | null;
+    const slEn = document.getElementById('og-en') as HTMLInputElement | null;
+    if (!slDig || !slCap || !slEn) return;
+
+    const update = () => {
+      const dig = parseFloat(slDig.value);
+      const cap = parseFloat(slCap.value);
+      const en = parseFloat(slEn.value);
+
+      document.getElementById('og-dig-v')!.textContent = `${dig.toFixed(0)}%`;
+      document.getElementById('og-cap-v')!.textContent = `${cap.toFixed(0)}%`;
+      document.getElementById('og-en-v')!.textContent = `${en.toFixed(0)}%`;
+
+      const nd = (dig - 32) / 63;
+      const nc = (cap - 25) / 70;
+      const ne = (en - 25) / 70;
+
+      // Complementarity: removing one constraint yields higher returns when others also ease
+      const mean = (nd + nc + ne) / 3;
+      const geom = Math.pow(Math.max(0.0001, nd * nc * ne), 1 / 3);
+      const comp = 0.75 * mean + 0.25 * geom;
+
+      const idx = Math.min(98, Math.round(28 + 70 * comp));
+      // Incremental people newly brought into formal digital/financial participation (billions)
+      const inc = 0.05 + 1.85 * (0.52 * nd + 0.34 * nc + 0.14 * ne);
+      // Annual developing-country sovereign interest savings ($B/yr, capped near UNCTAD $500B benchmark)
+      const sav = Math.round(500 * Math.pow(nc, 0.95) * (0.85 + 0.15 * ne));
+
+      const reg =
+        idx >= 76
+          ? 'Broad Opportunity Parity'
+          : idx >= 48
+            ? 'Narrowing Access Gap'
+            : 'Entrenched Exclusion';
+
+      const idxEl = document.getElementById('og-idx')!;
+      idxEl.textContent = `${idx} / 100`;
+      idxEl.className = 'out-v ' + (idx >= 76 ? 'good' : idx < 48 ? 'warn' : '');
+
+      const incEl = document.getElementById('og-inc')!;
+      incEl.textContent = `${inc.toFixed(2)}B`;
+      incEl.className = 'out-v ' + (inc >= 1.2 ? 'good' : inc < 0.45 ? 'warn' : '');
+
+      const savEl = document.getElementById('og-sav')!;
+      savEl.textContent = `$${sav}B/yr`;
+      savEl.className = 'out-v ' + (sav >= 300 ? 'good' : sav < 100 ? 'warn' : '');
+
+      const regEl = document.getElementById('og-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Broad Opportunity Parity' ? 'good' : reg === 'Entrenched Exclusion' ? 'warn' : '');
+    };
+
+    [slDig, slCap, slEn].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="gog2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slDig.value = b.dataset.dig ?? '52';
+        slCap.value = b.dataset.cap ?? '50';
+        slEn.value = b.dataset.en ?? '54';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
