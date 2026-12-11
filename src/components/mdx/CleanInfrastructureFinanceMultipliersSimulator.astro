@@ -1,0 +1,299 @@
+---
+/**
+ * Interactive Economist Simulator: The Development Multiplier Effects of Clean Infrastructure Finance.
+ * Models how (1) Clean vs. Fossil Capital Reallocation (IEA 2025 $2.2T vs. $1.1T; IMF 1.1–1.5× vs. 0.5–0.6×),
+ * (2) EMDE Cost-of-Capital (WACC) Compression & Domestic Private Crowding-In (CPI June 2026: 60% share),
+ * and (3) Grid Modernization & Storage Pairing (closing IEA's $400B grid vs. $1T generation gap)
+ * amplify GDP output multipliers, net job creation, and domestic private capital mobilization.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Infrastructure Finance Multiplier Simulator',
+  title = 'From Clean Capital to Broad Economic Activity: Reallocation × WACC Compression × Grid Pairing',
+  subtitle = 'Adjust clean investment share, emerging-market de-risking, and grid modernization to simulate output multipliers, net jobs per $100M, and domestic private crowding-in.',
+  source = 'Calibration: Anchored to IMF WP/21/87 (Batini et al.: 1.1–1.5× green vs. 0.5–0.6× fossil multiplier, >90% probability; +5 net jobs/$1M shifted), IEA World Energy Investment 2025 ($2.2T clean vs. $1.1T fossil; $450B solar; $400B grids; $66B storage), CPI Global Landscape of Climate Finance 2026 ($2T annual; 60% domestic private mitigation share; $332B households), and IRENA/ILO (Jan 2026: 16.6M renewable jobs).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="clnfin" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cl="35" data-wc="20" data-gr="25">High-WACC Fossil Baseline</button>
+    <button type="button" class="pbtn" data-cl="67" data-wc="55" data-gr="50">2025–26 Global Baseline (2:1 Clean)</button>
+    <button type="button" class="pbtn" data-cl="92" data-wc="88" data-gr="90">De-Risked Clean Grid Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cf-cl">Clean Energy Share of Total Energy Capex</label>
+          <span class="sl-val" id="cf-cl-v">67%</span>
+        </div>
+        <input type="range" id="cf-cl" min="20" max="95" step="1" value="67" />
+        <div class="sl-hint">IEA 2025 baseline is 67% ($2.2T clean vs. $1.1T fossil); shifting capital captures IMF's 1.1–1.5× green vs. 0.5–0.6× fossil multiplier.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cf-wc">EMDE WACC Compression &amp; Domestic Crowding-In</label>
+          <span class="sl-val" id="cf-wc-v">55%</span>
+        </div>
+        <input type="range" id="cf-wc" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Uses guarantees, FX hedges, and stable tariffs to unlock domestic private investors (60% of mitigation finance in CPI June 2026).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cf-gr">Grid Modernization &amp; Battery Storage Pairing</label>
+          <span class="sl-val" id="cf-gr-v">50%</span>
+        </div>
+        <input type="range" id="cf-gr" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Moves grid capex ($400B) toward parity with generation ($1T) to eliminate curtailment and power industrial electrification.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Blended Output Multiplier</div>
+        <div class="out-v good" id="cf-mul">1.22×</div>
+        <div class="out-n">IMF range: 0.5–0.6× fossil vs. 1.1–1.5× green</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Net New Jobs / $100M Shift</div>
+        <div class="out-v good" id="cf-job">+412</div>
+        <div class="out-n">IMF/Garrett-Peltier baseline: +5 net jobs per $1M</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Domestic Private Share</div>
+        <div class="out-v" id="cf-prv">56%</div>
+        <div class="out-n">CPI June 2026 benchmark: 60% of mitigation</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Economic Stimulus Regime</div>
+        <div class="out-v" id="cf-reg">Active Clean Expansion</div>
+        <div class="out-n">Tracks fiscal neutrality &amp; value-chain lift</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCl = document.getElementById('cf-cl') as HTMLInputElement | null;
+    const slWc = document.getElementById('cf-wc') as HTMLInputElement | null;
+    const slGr = document.getElementById('cf-gr') as HTMLInputElement | null;
+    if (!slCl || !slWc || !slGr) return;
+
+    const update = () => {
+      const cl = parseFloat(slCl.value);
+      const wc = parseFloat(slWc.value);
+      const gr = parseFloat(slGr.value);
+
+      document.getElementById('cf-cl-v')!.textContent = `${cl.toFixed(0)}%`;
+      document.getElementById('cf-wc-v')!.textContent = `${wc.toFixed(0)}%`;
+      document.getElementById('cf-gr-v')!.textContent = `${gr.toFixed(0)}%`;
+
+      const nc = (cl - 20) / 75;
+      const nw = (wc - 10) / 85;
+      const ng = (gr - 10) / 85;
+
+      const synergy = nc * nw * ng;
+
+      // Blended output multiplier: ~0.68× fossil-heavy up to ~1.65× de-risked clean grid
+      const mul = 0.65 + nc * 0.56 + nw * 0.18 + ng * 0.18 + synergy * 0.12;
+
+      // Net additional jobs per $100M reallocated: ~160 up to ~640
+      const jobs = Math.round(140 + nc * 300 + ng * 110 + nw * 70 + synergy * 40);
+
+      // Domestic private share of mitigation finance (%): 25% up to 76%
+      const prv = Math.min(78, Math.round(25 + nw * 36 + nc * 10 + ng * 6));
+
+      const regLabel =
+        mul >= 1.4
+          ? 'Self-Financing Clean Boom'
+          : mul >= 1.05
+            ? 'Active Clean Expansion'
+            : 'Fossil / High-WACC Drag';
+
+      const mulEl = document.getElementById('cf-mul')!;
+      mulEl.textContent = `${mul.toFixed(2)}×`;
+      mulEl.className = 'out-v ' + (mul >= 1.35 ? 'good' : mul < 1.0 ? 'warn' : '');
+
+      const jobEl = document.getElementById('cf-job')!;
+      jobEl.textContent = `+${jobs}`;
+      jobEl.className = 'out-v ' + (jobs >= 480 ? 'good' : jobs < 260 ? 'warn' : '');
+
+      const prvEl = document.getElementById('cf-prv')!;
+      prvEl.textContent = `${prv}%`;
+      prvEl.className = 'out-v ' + (prv >= 60 ? 'good' : prv < 40 ? 'warn' : '');
+
+      const regEl = document.getElementById('cf-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === 'Self-Financing Clean Boom'
+          ? 'good'
+          : regLabel === 'Fossil / High-WACC Drag'
+            ? 'warn'
+            : '');
+    };
+
+    [slCl, slWc, slGr].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="clnfin"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCl.value = b.dataset.cl ?? '67';
+        slWc.value = b.dataset.wc ?? '55';
+        slGr.value = b.dataset.gr ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
