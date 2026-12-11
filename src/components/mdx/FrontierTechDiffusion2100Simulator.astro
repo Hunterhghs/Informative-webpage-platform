@@ -1,0 +1,299 @@
+---
+/**
+ * Interactive Economist Simulator: The Global Diffusion of Frontier Technologies Through 2100.
+ * Models how (1) Extensive-Margin Arrival Speed (Trade Openness & Modular Standards),
+ * (2) Intensive-Margin Penetration Depth (Grids, Skills & Capital—Comin & Mestieri ~40% income share),
+ * and (3) S-Curve Policy & Scale Acceleration (Oxford INET Aug 2026; Chalmers Nov 2026)
+ * govern international adoption lags, 2050 intensive penetration, and 2100 TFP convergence.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Frontier Technology Diffusion Simulator (2026–2100)',
+  title = 'Closing the Intensive Margin: Arrival Speed × Penetration Depth × S-Curve Scale Acceleration',
+  subtitle = 'Adjust international trade openness, domestic absorption depth, and S-curve policy speed to simulate adoption lags and 2050–2100 TFP convergence.',
+  source = 'Calibration: Anchored to UNCTAD TIR 2025 ($2.5T to $16.4T frontier-tech market by 2033; AI at $4.8T), Comin & Mestieri (166 countries: shrinking arrival lags vs. widening intensive margin explaining ~40% of income variation), Oxford INET (Aug 2026: 120-technology universal S-curve; ~85 PWh median 2050 solar PV), Chalmers Univ. (Nov 2026: 3.4 vs. 1.6 pp/yr clean power pace), and Buera & Oberfield (NBER WP 21844).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ftdiff" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-ex="25" data-in="20" data-sc="25">Fragmented Decoupling</button>
+    <button type="button" class="pbtn" data-ex="65" data-in="40" data-sc="50">2026 Trend (Fast Arrival, Shallow Use)</button>
+    <button type="button" class="pbtn" data-ex="90" data-in="88" data-sc="90">Universal S-Curve Convergence (2100)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ft-ex">Extensive-Margin Arrival (Trade &amp; Modular Standards)</label>
+          <span class="sl-val" id="ft-ex-v">60%</span>
+        </div>
+        <input type="range" id="ft-ex" min="10" max="95" step="5" value="60" />
+        <div class="sl-hint">Lowers bilateral trade costs and preserves Massive Modular Ecosystems (MMEs) so new vintages arrive in years, not decades.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ft-in">Intensive-Margin Depth (Grids, Skills &amp; Firm Capital)</label>
+          <span class="sl-val" id="ft-in-v">45%</span>
+        </div>
+        <input type="range" id="ft-in" min="10" max="95" step="5" value="45" />
+        <div class="sl-hint">Closes the Comin–Mestieri intensive-margin gap—which explains ~40% of global per-capita income differences across 166 nations.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ft-sc">S-Curve Policy &amp; Scale Acceleration (Clean &amp; Digital)</label>
+          <span class="sl-val" id="ft-sc-v">55%</span>
+        </div>
+        <input type="range" id="ft-sc" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Clears permitting and grid bottlenecks to reach Oxford INET S-curve takeoff (~85 PWh 2050 solar) and 3.4 pp/yr clean-power scaling.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">International Adoption Lag</div>
+        <div class="out-v good" id="ft-lag">6.8 yrs</div>
+        <div class="out-n">19th-c. lag: 40–60 yrs · Modern digital: 2–5 yrs</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2050 Intensive Depth</div>
+        <div class="out-v" id="ft-dep">49%</div>
+        <div class="out-n">Developing per-capita use (% of global frontier)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2100 Relative TFP Ratio</div>
+        <div class="out-v" id="ft-tfp">0.61</div>
+        <div class="out-n">Developing-to-frontier TFP (1.00 = full parity)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Century Diffusion Regime</div>
+        <div class="out-v" id="ft-reg">Shallow Arrival Gap</div>
+        <div class="out-n">Extensive arrival vs. intensive convergence</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slEx = document.getElementById('ft-ex') as HTMLInputElement | null;
+    const slIn = document.getElementById('ft-in') as HTMLInputElement | null;
+    const slSc = document.getElementById('ft-sc') as HTMLInputElement | null;
+    if (!slEx || !slIn || !slSc) return;
+
+    const update = () => {
+      const ex = parseFloat(slEx.value);
+      const inn = parseFloat(slIn.value);
+      const sc = parseFloat(slSc.value);
+
+      document.getElementById('ft-ex-v')!.textContent = `${ex.toFixed(0)}%`;
+      document.getElementById('ft-in-v')!.textContent = `${inn.toFixed(0)}%`;
+      document.getElementById('ft-sc-v')!.textContent = `${sc.toFixed(0)}%`;
+
+      const ne = (ex - 10) / 85;
+      const ni = (inn - 10) / 85;
+      const ns = (sc - 10) / 85;
+
+      const synergy = ne * ni * ns;
+
+      // International adoption lag (years): ~20 yrs fragmented down to ~1.8 yrs frontier
+      const lag = Math.max(1.8, 20.0 - ne * 13.5 - ns * 3.5 - ni * 1.2);
+
+      // 2050 intensive-margin penetration (% of frontier): 18% up to 86%
+      const dep = Math.min(88, Math.round(18 + ni * 38 + ns * 16 + ne * 8 + synergy * 8));
+
+      // 2100 Developing-to-Frontier TFP Ratio: 0.34 fragmented up to 0.88 convergence
+      const tfp = Math.min(0.90, 0.34 + ni * 0.28 + ne * 0.10 + ns * 0.10 + synergy * 0.08);
+
+      const regLabel =
+        dep >= 66
+          ? 'S-Curve Convergence'
+          : dep >= 42
+            ? 'Shallow Arrival Gap'
+            : 'Divergent Fragmentation';
+
+      const lagEl = document.getElementById('ft-lag')!;
+      lagEl.textContent = `${lag.toFixed(1)} yrs`;
+      lagEl.className = 'out-v ' + (lag <= 6.0 ? 'good' : lag >= 13.0 ? 'warn' : '');
+
+      const depEl = document.getElementById('ft-dep')!;
+      depEl.textContent = `${dep}%`;
+      depEl.className = 'out-v ' + (dep >= 65 ? 'good' : dep < 38 ? 'warn' : '');
+
+      const tfpEl = document.getElementById('ft-tfp')!;
+      tfpEl.textContent = tfp.toFixed(2);
+      tfpEl.className = 'out-v ' + (tfp >= 0.72 ? 'good' : tfp < 0.48 ? 'warn' : '');
+
+      const regEl = document.getElementById('ft-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === 'S-Curve Convergence'
+          ? 'good'
+          : regLabel === 'Divergent Fragmentation'
+            ? 'warn'
+            : '');
+    };
+
+    [slEx, slIn, slSc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ftdiff"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slEx.value = b.dataset.ex ?? '60';
+        slIn.value = b.dataset.in ?? '45';
+        slSc.value = b.dataset.sc ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
