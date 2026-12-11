@@ -1,0 +1,299 @@
+---
+/**
+ * Interactive Economist Simulator: Humanity's Development Frontier Through 2100.
+ * Models how three century-scale convergence engines—(1) Clean Energy, Water & Resilient
+ * Infrastructure Build-Out ($150T+ to 2050), (2) Human Capability Expansion ("50 by 50"
+ * health + closing 70% LMIC learning poverty / $21T lost earnings), and (3) Inclusive AI
+ * Diffusion & Digital Financial Rails ($2T+ AI capex & $4T MSME credit gap)—determine
+ * global prosperity ($25/day threshold), 2100 life expectancy, and whether humanity achieves
+ * broad convergence or slides into UNDP's "Next Great Divergence."
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive 2100 Global Development Frontier Simulator',
+  title = 'Mapping Century-Scale Advancement: Clean Infrastructure × Human Capability × Inclusive AI',
+  subtitle = 'Adjust progress across humanity’s three primary convergence frontiers to simulate 2100 prosperity attainment ($25/day threshold), global life expectancy, and productivity growth across developing economies.',
+  source = 'Calibration: Anchored to World Bank Poverty, Prosperity, and Planet (2024–2026: ~700M <$2.15/day; ~half <$6.85/day; 5× income growth to $25/day prosperity), UN World Population Prospects 2024 (8.2B → 10.3B peak in mid-2080s → 10.2B in 2100; 73.3 yrs → 77.4 yrs by 2054), UNDP HDR 2025 (AI & "Next Great Divergence"), IMF 2026 Annual Report ($2T+ AI investment), Lancet Global Health 2050, and UNESCO 2026.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="hdf2100" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-inf="28" data-hum="30" data-ai="25">Next Great Divergence (BAU)</button>
+    <button type="button" class="pbtn" data-inf="65" data-hum="68" data-ai="62">2050 Mid-Century Catch-Up</button>
+    <button type="button" class="pbtn" data-inf="90" data-hum="92" data-ai="88">2100 Full Development Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hf-inf">Clean Energy, Water, Cooling &amp; Grid Convergence (%)</label>
+          <span class="sl-val" id="hf-inf-v">55%</span>
+        </div>
+        <input type="range" id="hf-inf" min="20" max="95" step="1" value="55" />
+        <div class="sl-hint">Captures universal clean power, water security, passive cooling, and resilient transport across Africa, South Asia, ASEAN &amp; LAC.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hf-hum">Human Capability ("50 by 50" Health + Learning Mastery) (%)</label>
+          <span class="sl-val" id="hf-hum-v">58%</span>
+        </div>
+        <input type="range" id="hf-hum" min="20" max="95" step="1" value="58" />
+        <div class="sl-hint">Combines halving premature mortality by 2050 with eliminating 70% LMIC learning poverty ($21T lifetime earnings frontier).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hf-ai">Inclusive AI Absorption &amp; Digital Financial Rails (%)</label>
+          <span class="sl-val" id="hf-ai-v">50%</span>
+        </div>
+        <input type="range" id="hf-ai" min="20" max="95" step="1" value="50" />
+        <div class="sl-hint">Channels the $2T+ global AI wave and $4T MSME digital credit frontier into broad-based developing-economy TFP gains.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Above $25/Day Prosperity (2100)</div>
+        <div class="out-v good" id="hf-pro">62%</div>
+        <div class="out-n">Of 10.2B global population (World Bank bar)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2100 Global Life Expectancy</div>
+        <div class="out-v" id="hf-lex">81.8 yrs</div>
+        <div class="out-n">UN WPP: 73.3 (2024) → 77.4 (2054)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">EMDE Productivity Growth Lift</div>
+        <div class="out-v good" id="hf-tfp">+1.7 pp/yr</div>
+        <div class="out-n">Compounded TFP &amp; human-capital gain</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Century Trajectory Regime</div>
+        <div class="out-v" id="hf-reg">Partial Convergence</div>
+        <div class="out-n">Divergence vs. inclusive 2100 advancement</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slInf = document.getElementById('hf-inf') as HTMLInputElement | null;
+    const slHum = document.getElementById('hf-hum') as HTMLInputElement | null;
+    const slAi = document.getElementById('hf-ai') as HTMLInputElement | null;
+    if (!slInf || !slHum || !slAi) return;
+
+    const update = () => {
+      const inf = parseFloat(slInf.value);
+      const hum = parseFloat(slHum.value);
+      const ai = parseFloat(slAi.value);
+
+      document.getElementById('hf-inf-v')!.textContent = `${inf.toFixed(0)}%`;
+      document.getElementById('hf-hum-v')!.textContent = `${hum.toFixed(0)}%`;
+      document.getElementById('hf-ai-v')!.textContent = `${ai.toFixed(0)}%`;
+
+      const ni = (inf - 20) / 75;
+      const nh = (hum - 20) / 75;
+      const na = (ai - 20) / 75;
+
+      // Synergy multiplier when all three frontiers advance together
+      const mean = (ni + nh + na) / 3;
+      const synergy = Math.pow(ni * nh * na, 1 / 3);
+      const composite = 0.72 * mean + 0.28 * synergy;
+
+      // Share of humanity reaching World Bank's $25/day prosperity threshold by 2100 (%)
+      const pro = Math.min(92, Math.round(28 + 64 * composite));
+
+      // Global life expectancy in 2100 (years; UN baseline ~73.3 in 2024, 77.4 in 2054)
+      const lex = 78.2 + 7.2 * (0.55 * nh + 0.30 * ni + 0.15 * na);
+
+      // Annual EMDE productivity growth lift (percentage points per year)
+      const tfp = 0.4 + 2.8 * (0.35 * ni + 0.35 * nh + 0.30 * na) * (0.90 + 0.22 * synergy);
+
+      const reg =
+        composite >= 0.72
+          ? 'Broad 2100 Convergence'
+          : composite >= 0.36
+            ? 'Partial Convergence'
+            : 'Next Great Divergence';
+
+      const proEl = document.getElementById('hf-pro')!;
+      proEl.textContent = `${pro}%`;
+      proEl.className = 'out-v ' + (pro >= 74 ? 'good' : pro < 45 ? 'warn' : '');
+
+      const lexEl = document.getElementById('hf-lex')!;
+      lexEl.textContent = `${lex.toFixed(1)} yrs`;
+      lexEl.className = 'out-v ' + (lex >= 83.0 ? 'good' : lex < 80.0 ? 'warn' : '');
+
+      const tfpEl = document.getElementById('hf-tfp')!;
+      tfpEl.textContent = `+${tfp.toFixed(1)} pp/yr`;
+      tfpEl.className = 'out-v ' + (tfp >= 2.2 ? 'good' : tfp < 1.0 ? 'warn' : '');
+
+      const regEl = document.getElementById('hf-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Broad 2100 Convergence' ? 'good' : reg === 'Next Great Divergence' ? 'warn' : '');
+    };
+
+    [slInf, slHum, slAi].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="hdf2100"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slInf.value = b.dataset.inf ?? '55';
+        slHum.value = b.dataset.hum ?? '58';
+        slAi.value = b.dataset.ai ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
