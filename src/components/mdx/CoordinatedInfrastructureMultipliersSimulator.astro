@@ -1,0 +1,300 @@
+---
+/**
+ * Interactive Economist Simulator: The Development Multiplier Effects of Coordinated Infrastructure Investment.
+ * Models how (1) Cross-Sector Co-Deployment ("Dig Once" & Corridor Bundling),
+ * (2) Lifeline System Resilience across Power, Water, Transport & Telecom (World Bank Lifelines: $4:$1),
+ * and (3) Public Investment Efficiency & Governance Coordination (IMF Fiscal Monitor Oct 2025: 31%–39% gap)
+ * generate super-additive GDP multipliers, capex savings, and structural transformation.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Coordinated Infrastructure Multiplier Simulator',
+  title = 'From Siloed Projects to Super-Additive Corridors: Co-Deployment × Lifeline Resilience × Spending Efficiency',
+  subtitle = 'Adjust cross-sector coordination levers to model 10-year compounded GDP multipliers, Dig-Once capex savings, and net benefit-to-cost ratios.',
+  source = 'Calibration: Anchored to World Bank Lifelines (Hallegatte et al.: $4:$1 resilience BCR, $4.2T net benefit, 3% incremental cost), World Bank SSA Complementarity Study (-22 pp farm employment shift from bundled roads + power), Vanderbilt Policy Accelerator (2025/26: 75%–90% fiber cost in road digging), and IMF Fiscal Monitor (Oct 2025: 31% AE / 34% EM / 39% LIC efficiency gaps; ~1.5×–1.8× baseline public-investment multiplier).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="coordinf" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cd="20" data-rs="20" data-ef="25">Siloed Single-Sector Buildout</button>
+    <button type="button" class="pbtn" data-cd="55" data-rs="55" data-ef="55">Partial Corridor Coordination</button>
+    <button type="button" class="pbtn" data-cd="90" data-rs="90" data-ef="88">Bundled Lifelines Frontier</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-cd">Cross-Sector Co-Deployment (Dig-Once &amp; Bundling)</label>
+          <span class="sl-val" id="ci-cd-v">55%</span>
+        </div>
+        <input type="range" id="ci-cd" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Bundles roads, power, fiber conduit &amp; water—avoiding 75%–90% re-excavation costs and unlocking -22 pp farm-to-service job shifts.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-rs">Lifeline System Resilience &amp; Outage Protection</label>
+          <span class="sl-val" id="ci-rs-v">55%</span>
+        </div>
+        <input type="range" id="ci-rs" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Invests +3% upfront in resilient design across power, water, transport &amp; telecom to capture World Bank's $4:$1 ($4.2T) net benefit.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-ef">Public Investment Efficiency &amp; Maintenance Discipline</label>
+          <span class="sl-val" id="ci-ef-v">55%</span>
+        </div>
+        <input type="range" id="ci-ef" min="10" max="95" step="5" value="55" />
+        <div class="sl-hint">Closes the IMF Oct 2025 31%–39% pro-growth spending efficiency gap through joint master planning and lifecycle O&amp;M budgets.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">10-Yr Compounded Multiplier</div>
+        <div class="out-v good" id="ci-mul">1.88×</div>
+        <div class="out-n">Baseline single-sector: ~1.5× (2-yr) to 1.8× (10-yr)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Corridor Capex Saved</div>
+        <div class="out-v good" id="ci-sav">24%</div>
+        <div class="out-n">Via Dig-Once shared trenches &amp; rights-of-way</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Lifecycle Net BCR</div>
+        <div class="out-v" id="ci-bcr">$2.85 : $1</div>
+        <div class="out-n">World Bank Lifelines resilient benchmark: $4 : $1</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Return Regime</div>
+        <div class="out-v" id="ci-reg">Additive Corridor</div>
+        <div class="out-n">Shifts from siloed drag to super-additive lift</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCd = document.getElementById('ci-cd') as HTMLInputElement | null;
+    const slRs = document.getElementById('ci-rs') as HTMLInputElement | null;
+    const slEf = document.getElementById('ci-ef') as HTMLInputElement | null;
+    if (!slCd || !slRs || !slEf) return;
+
+    const update = () => {
+      const cd = parseFloat(slCd.value);
+      const rs = parseFloat(slRs.value);
+      const ef = parseFloat(slEf.value);
+
+      document.getElementById('ci-cd-v')!.textContent = `${cd.toFixed(0)}%`;
+      document.getElementById('ci-rs-v')!.textContent = `${rs.toFixed(0)}%`;
+      document.getElementById('ci-ef-v')!.textContent = `${ef.toFixed(0)}%`;
+
+      const nc = (cd - 10) / 85;
+      const nr = (rs - 10) / 85;
+      const ne = (ef - 10) / 85;
+
+      // Super-additive complementarity term when all three levers align
+      const synergy = nc * nr * ne;
+
+      // 10-Year Compounded GDP Multiplier: 1.05× siloed up to ~2.65× bundled frontier
+      const mul = 1.05 + nc * 0.58 + nr * 0.42 + ne * 0.40 + synergy * 0.28;
+
+      // Corridor Capex Saved via Dig-Once & joint procurement (%): 4% up to 44%
+      const sav = Math.round(4 + nc * 30 + ne * 10);
+
+      // Lifecycle Benefit-to-Cost Ratio ($ per $1): $1.35 siloed up to $4.25 bundled resilient
+      const bcr = 1.35 + nc * 0.95 + nr * 1.15 + ne * 0.50 + synergy * 0.40;
+
+      const regLabel =
+        mul >= 2.2
+          ? 'Super-Additive Lift'
+          : mul >= 1.65
+            ? 'Additive Corridor'
+            : 'Siloed Drag';
+
+      const mulEl = document.getElementById('ci-mul')!;
+      mulEl.textContent = `${mul.toFixed(2)}×`;
+      mulEl.className = 'out-v ' + (mul >= 2.1 ? 'good' : mul < 1.5 ? 'warn' : '');
+
+      const savEl = document.getElementById('ci-sav')!;
+      savEl.textContent = `${sav}%`;
+      savEl.className = 'out-v ' + (sav >= 28 ? 'good' : sav < 14 ? 'warn' : '');
+
+      const bcrEl = document.getElementById('ci-bcr')!;
+      bcrEl.textContent = `$${bcr.toFixed(2)} : $1`;
+      bcrEl.className = 'out-v ' + (bcr >= 3.4 ? 'good' : bcr < 2.0 ? 'warn' : '');
+
+      const regEl = document.getElementById('ci-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === 'Super-Additive Lift'
+          ? 'good'
+          : regLabel === 'Siloed Drag'
+            ? 'warn'
+            : '');
+    };
+
+    [slCd, slRs, slEf].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="coordinf"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCd.value = b.dataset.cd ?? '55';
+        slRs.value = b.dataset.rs ?? '55';
+        slEf.value = b.dataset.ef ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
