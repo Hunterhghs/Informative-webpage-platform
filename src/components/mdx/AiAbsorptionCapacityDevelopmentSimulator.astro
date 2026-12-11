@@ -1,0 +1,298 @@
+---
+/**
+ * Interactive Economist Simulator: AI Absorption Capacity and Economic Development.
+ * Models how (1) Foundational Infrastructure (Power & Broadband), (2) Cognitive Complementarity
+ * & Digital Talent Depth, and (3) Institutional Trust, Sandboxes & Open-Source Pragmatism
+ * determine national AI diffusion rates, medium-term GDP growth lift, and development convergence.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Cross-Country AI Absorption & Development Simulator',
+  title = 'Why Nations Diverge: Infrastructure Rails × Complementary Talent × Institutional Trust',
+  subtitle = 'Adjust national absorption determinants to model working-age AI diffusion, medium-term annual GDP lift, and complementarity capture.',
+  source = 'Calibration: Anchored to Microsoft AI Economy Institute (Jan 2026: UAE 64.0%, Singapore 60.9%, Global North 24.7%, World 16.3%, Global South 14.1%; UAE ~67% vs. US 32% AI trust), IMF SDN/2024/001 (60% AE / 40% EM / 26% LIC job exposure; ~50% complementarity) & IMF Oct 2026 (+0.5 pp/yr global GDP potential), and UNCTAD TIR 2025 ($4.8T 2033 AI market; 118 countries outside governance).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="aidev" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-in="20" data-tl="20" data-tr="25">Low-Income Constrained (26% Exp.)</button>
+    <button type="button" class="pbtn" data-in="55" data-tl="65" data-tr="55">Income-Band Outperformer (India/Brazil)</button>
+    <button type="button" class="pbtn" data-in="92" data-tl="88" data-tr="90">High-Trust Frontrunner (UAE/Singapore)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ad-in">Foundational Power, Broadband &amp; Cloud Rails</label>
+          <span class="sl-val" id="ad-in-v">50%</span>
+        </div>
+        <input type="range" id="ad-in" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Eliminates unstable electricity and broadband gaps that separate Global North (24.7%) from Global South (14.1%) adoption.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ad-tl">Complementary Cognitive Skills &amp; Developer Depth</label>
+          <span class="sl-val" id="ad-tl-v">50%</span>
+        </div>
+        <input type="range" id="ad-tl" min="10" max="95" step="5" value="50" />
+        <div class="sl-hint">Converts occupational exposure (26%–60%) into worker augmentation via STEM, open-source talent &amp; enterprise AI literacy.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ad-tr">Institutional Trust, Sandboxes &amp; Public-Service AI</label>
+          <span class="sl-val" id="ad-tr-v">45%</span>
+        </div>
+        <input type="range" id="ad-tr" min="10" max="95" step="5" value="45" />
+        <div class="sl-hint">Captures the UAE (~67% trust, 64.0% adoption) &amp; Singapore (60.9%) model of pragmatic sandboxes and daily public-sector use.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Working-Age AI Diffusion</div>
+        <div class="out-v" id="ad-dif">27.8%</div>
+        <div class="out-n">Global South: 14.1% · North: 24.7% · UAE: 64.0%</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual GDP Growth Lift</div>
+        <div class="out-v good" id="ad-gdp">+0.38 pp</div>
+        <div class="out-n">IMF medium-term global benchmark: up to +0.50 pp/yr</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Complementarity Capture</div>
+        <div class="out-v" id="ad-cmp">52%</div>
+        <div class="out-n">Share of exposed jobs augmented vs. displaced</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Development Trajectory</div>
+        <div class="out-v" id="ad-reg">Income-Band Outperformer</div>
+        <div class="out-n">Convergence vs. widening North–South divide</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slIn = document.getElementById('ad-in') as HTMLInputElement | null;
+    const slTl = document.getElementById('ad-tl') as HTMLInputElement | null;
+    const slTr = document.getElementById('ad-tr') as HTMLInputElement | null;
+    if (!slIn || !slTl || !slTr) return;
+
+    const update = () => {
+      const inf = parseFloat(slIn.value);
+      const tl = parseFloat(slTl.value);
+      const tr = parseFloat(slTr.value);
+
+      document.getElementById('ad-in-v')!.textContent = `${inf.toFixed(0)}%`;
+      document.getElementById('ad-tl-v')!.textContent = `${tl.toFixed(0)}%`;
+      document.getElementById('ad-tr-v')!.textContent = `${tr.toFixed(0)}%`;
+
+      const ni = (inf - 10) / 85;
+      const nt = (tl - 10) / 85;
+      const nr = (tr - 10) / 85;
+
+      const synergy = ni * nt * nr;
+
+      // Working-age AI diffusion (%): 8% floor up to ~64% UAE/Singapore frontier
+      const dif = Math.min(66, 8.0 + ni * 18.0 + nt * 14.0 + nr * 17.0 + synergy * 9.0);
+
+      // Medium-term annual GDP/TFP growth boost (percentage points): +0.06 to +0.82 pp/yr
+      const gdp = 0.06 + ni * 0.24 + nt * 0.26 + nr * 0.16 + synergy * 0.12;
+
+      // Complementarity capture share (%): 26% up to 80%
+      const cmp = Math.min(82, Math.round(26 + nt * 28 + nr * 16 + ni * 8 + synergy * 4));
+
+      const regLabel =
+        dif >= 44
+          ? 'High-Trust Frontrunner'
+          : dif >= 22
+            ? 'Income-Band Outperformer'
+            : 'Widening Divide';
+
+      const difEl = document.getElementById('ad-dif')!;
+      difEl.textContent = `${dif.toFixed(1)}%`;
+      difEl.className = 'out-v ' + (dif >= 40 ? 'good' : dif < 18 ? 'warn' : '');
+
+      const gdpEl = document.getElementById('ad-gdp')!;
+      gdpEl.textContent = `+${gdp.toFixed(2)} pp`;
+      gdpEl.className = 'out-v ' + (gdp >= 0.5 ? 'good' : gdp < 0.22 ? 'warn' : '');
+
+      const cmpEl = document.getElementById('ad-cmp')!;
+      cmpEl.textContent = `${cmp}%`;
+      cmpEl.className = 'out-v ' + (cmp >= 60 ? 'good' : cmp < 40 ? 'warn' : '');
+
+      const regEl = document.getElementById('ad-reg')!;
+      regEl.textContent = regLabel;
+      regEl.className =
+        'out-v ' +
+        (regLabel === 'High-Trust Frontrunner'
+          ? 'good'
+          : regLabel === 'Widening Divide'
+            ? 'warn'
+            : '');
+    };
+
+    [slIn, slTl, slTr].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="aidev"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slIn.value = b.dataset.in ?? '50';
+        slTl.value = b.dataset.tl ?? '50';
+        slTr.value = b.dataset.tr ?? '45';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
