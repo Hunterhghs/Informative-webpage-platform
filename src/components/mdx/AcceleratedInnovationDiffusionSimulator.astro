@@ -1,0 +1,297 @@
+---
+/**
+ * Interactive Economist Simulator: The Economics of Accelerated Innovation Diffusion.
+ * Models how three diffusion accelerators—(1) Open Innovation, Standards & Patent-Pool
+ * Licensing, (2) Local Absorptive Capacity & SME Adoption Rails, and (3) Cross-Border
+ * R&D Collaboration, Trade & FDI Spillovers—compress international technology adoption
+ * lags, widen developing-economy capture of UNCTAD's $16.4T frontier-technology market
+ * (by 2033), and raise the global social return on WIPO's $3.4T annual R&D investment.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Accelerated Innovation Diffusion Simulator',
+  title = 'Increasing Global Returns to R&D: Open Diffusion × Absorptive Capacity × Cross-Border Transfer',
+  subtitle = 'Adjust the three institutional levers governing how rapidly frontier breakthroughs reach firms and households worldwide to simulate adoption lag compression, EMDE frontier-market capture, and the global return multiplier on R&D.',
+  source = 'Calibration: Anchored to WIPO Global Innovation Index 2026 ($3.4T global R&D; $1.5T top corporate R&D; 45/100 top clusters in China & US; 1 in Africa; 2 in Latin America), UNCTAD Technology and Innovation Report 2025 ($16.4T frontier-tech market by 2033; 40% of business R&D in 100 firms), OECD STI Outlook 2025, and IMF 2026 Annual Report ($2T+ AI investment wave).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="aid2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-open="25" data-abs="28" data-xbd="30">Concentrated Enclave (2026)</button>
+    <button type="button" class="pbtn" data-open="60" data-abs="62" data-xbd="58">Hub-and-Spoke Spillover</button>
+    <button type="button" class="pbtn" data-open="90" data-abs="88" data-xbd="86">Accelerated Global Diffusion</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="id-open">Open Innovation, Standards &amp; Tiered Licensing (%)</label>
+          <span class="sl-val" id="id-open-v">52%</span>
+        </div>
+        <input type="range" id="id-open" min="15" max="95" step="1" value="52" />
+        <div class="sl-hint">Open-weight AI, patent pools, interoperable technical standards, and shared DPI lowering marginal adoption costs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="id-abs">Local Absorptive Capacity &amp; SME Extension Rails (%)</label>
+          <span class="sl-val" id="id-abs-v">55%</span>
+        </div>
+        <input type="range" id="id-abs" min="15" max="95" step="1" value="55" />
+        <div class="sl-hint">Reliable power, regional compute, technical workforce skills, and public-private SME technology-adoption programs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="id-xbd">Cross-Border R&amp;D Networks, Trade &amp; FDI Integration (%)</label>
+          <span class="sl-val" id="id-xbd-v">50%</span>
+        </div>
+        <input type="range" id="id-xbd" min="15" max="95" step="1" value="50" />
+        <div class="sl-hint">Multinational co-publication/R&amp;D dispersion, low-tariff capital-goods imports, and South-South innovation corridors.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Frontier-to-EMDE Adoption Lag</div>
+        <div class="out-v" id="id-lag">7.9 yrs</div>
+        <div class="out-n">Median years from frontier launch to broad use</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">EMDE Share of $16.4T Frontier (ex-China)</div>
+        <div class="out-v good" id="id-shr">22%</div>
+        <div class="out-n">Value capture in 2033 frontier-tech market</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Global Social Return on $3.4T R&amp;D</div>
+        <div class="out-v good" id="id-ret">2.4×</div>
+        <div class="out-n">Relative welfare yield vs. enclave baseline (1.0×)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Global Diffusion Regime</div>
+        <div class="out-v" id="id-reg">Hub-and-Spoke Spillover</div>
+        <div class="out-n">Enclave concentration vs. broad multiplier</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slOpen = document.getElementById('id-open') as HTMLInputElement | null;
+    const slAbs = document.getElementById('id-abs') as HTMLInputElement | null;
+    const slXbd = document.getElementById('id-xbd') as HTMLInputElement | null;
+    if (!slOpen || !slAbs || !slXbd) return;
+
+    const update = () => {
+      const open = parseFloat(slOpen.value);
+      const abs = parseFloat(slAbs.value);
+      const xbd = parseFloat(slXbd.value);
+
+      document.getElementById('id-open-v')!.textContent = `${open.toFixed(0)}%`;
+      document.getElementById('id-abs-v')!.textContent = `${abs.toFixed(0)}%`;
+      document.getElementById('id-xbd-v')!.textContent = `${xbd.toFixed(0)}%`;
+
+      const no = (open - 15) / 80;
+      const na = (abs - 15) / 80;
+      const nx = (xbd - 15) / 80;
+
+      const mean = (no + na + nx) / 3;
+      const synergy = Math.pow(Math.max(0.0001, no * na * nx), 1 / 3);
+      const comp = 0.72 * mean + 0.28 * synergy;
+
+      // Median international adoption lag (years: ~13.5 yrs in enclave baseline -> ~2.2 yrs at frontier diffusion)
+      const lag = Math.max(2.0, 13.5 - 11.3 * comp);
+
+      // Developing-economy (ex-China) capture of UNCTAD's $16.4T 2033 frontier market (%)
+      const shr = Math.min(44, Math.round(7 + 36 * (0.35 * no + 0.40 * na + 0.25 * nx) * (0.9 + 0.18 * synergy)));
+
+      // Relative global social return multiplier on the $3.4T annual global R&D pool (1.0x baseline -> up to 3.8x)
+      const ret = 1.0 + 2.8 * comp;
+
+      const reg =
+        comp >= 0.70
+          ? 'Broad Global Multiplier'
+          : comp >= 0.35
+            ? 'Hub-and-Spoke Spillover'
+            : 'Concentrated Enclave';
+
+      const lagEl = document.getElementById('id-lag')!;
+      lagEl.textContent = `${lag.toFixed(1)} yrs`;
+      lagEl.className = 'out-v ' + (lag <= 5.0 ? 'good' : lag >= 10.0 ? 'warn' : '');
+
+      const shrEl = document.getElementById('id-shr')!;
+      shrEl.textContent = `${shr}%`;
+      shrEl.className = 'out-v ' + (shr >= 28 ? 'good' : shr < 14 ? 'warn' : '');
+
+      const retEl = document.getElementById('id-ret')!;
+      retEl.textContent = `${ret.toFixed(1)}×`;
+      retEl.className = 'out-v ' + (ret >= 2.8 ? 'good' : ret < 1.6 ? 'warn' : '');
+
+      const regEl = document.getElementById('id-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Broad Global Multiplier' ? 'good' : reg === 'Concentrated Enclave' ? 'warn' : '');
+    };
+
+    [slOpen, slAbs, slXbd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="aid2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slOpen.value = b.dataset.open ?? '52';
+        slAbs.value = b.dataset.abs ?? '55';
+        slXbd.value = b.dataset.xbd ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
