@@ -1,0 +1,296 @@
+---
+/**
+ * Interactive Economist Simulator: Policy Diffusion Economics.
+ * Models how the balance among three diffusion channels—(1) Evidence-Based Learning &
+ * Institutional Capacity (Shipan & Volden 2008; Callander & Harstad 2015), (2) Economic
+ * Competition & Cross-Border Spillovers (Tiebout sorting, tax/regulatory competition,
+ * carbon border incentives), and (3) Partisan Alignment & Peer Imitation (DellaVigna &
+ * Kim 2026, Review of Economic Studies)—governs adoption speed, policy-to-voter match
+ * quality, and policy-experimentation incentives across jurisdictions.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Policy Diffusion Economics Simulator',
+  title = 'How Policies Spread Across Jurisdictions: Learning × Competition × Partisan Imitation',
+  subtitle = 'Adjust the relative weight of evidence-based learning, cross-border economic competition, and partisan or reputational imitation to simulate adoption velocity, local welfare match, and experimentation incentives.',
+  source = 'Calibration: Grounded in Shipan & Volden (2008, AJPS: 675 U.S. cities, 4 mechanisms), Callander & Harstad (2015, QJE: experimentation & free-riding in federal systems), DellaVigna & Kim (2026, Review of Economic Studies: 602 U.S. state policies over 7 decades, post-2000 partisan shift), and World Bank State and Trends of Carbon Pricing 2026 (87 policies covering 29% of global GHG emissions).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="pde2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-lrn="85" data-cmp="35" data-prt="20">Laboratories of Democracy</button>
+    <button type="button" class="pbtn" data-lrn="30" data-cmp="30" data-prt="88">Post-2000 Partisan Wave</button>
+    <button type="button" class="pbtn" data-lrn="45" data-cmp="85" data-prt="30">Tax &amp; Trade Competition</button>
+    <button type="button" class="pbtn" data-lrn="72" data-cmp="68" data-prt="38">Global Carbon / DPI Diffusion</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-lrn">Evidence-Based Learning &amp; Evaluation Capacity (%)</label>
+          <span class="sl-val" id="pd-lrn-v">65%</span>
+        </div>
+        <input type="range" id="pd-lrn" min="10" max="95" step="1" value="65" />
+        <div class="sl-hint">Transparent outcome data, independent evaluation, and bureaucratic capacity to adapt effective policy designs locally.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-cmp">Economic Competition &amp; Spillover Pressure (%)</label>
+          <span class="sl-val" id="pd-cmp-v">50%</span>
+        </div>
+        <input type="range" id="pd-cmp" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Factor mobility (capital, firms, skilled households), Tiebout sorting, and trade-linked regulatory or border incentives.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-prt">Partisan Alignment &amp; Unvetted Imitation (%)</label>
+          <span class="sl-val" id="pd-prt-v">40%</span>
+        </div>
+        <input type="range" id="pd-prt" min="10" max="95" step="1" value="40" />
+        <div class="sl-hint">DellaVigna &amp; Kim (2026) show post-2000 party alignment accelerates adoption while degrading local voter-preference fit.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Adoption Velocity (50% Saturation)</div>
+        <div class="out-v" id="pd-spd">6.8 yrs</div>
+        <div class="out-n">Years for a policy to reach half of peer jurisdictions</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Local Policy-Welfare Match</div>
+        <div class="out-v good" id="pd-fit">71 / 100</div>
+        <div class="out-n">Alignment with local voter preferences &amp; cost-benefit</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Policy Experimentation Incentive</div>
+        <div class="out-v" id="pd-exp">Moderate</div>
+        <div class="out-n">Balances free-riding vs. first-mover innovation</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Dominant Diffusion Regime</div>
+        <div class="out-v good" id="pd-reg">Learning-Led Diffusion</div>
+        <div class="out-n">Primary mechanism driving cross-border spread</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slLrn = document.getElementById('pd-lrn') as HTMLInputElement | null;
+    const slCmp = document.getElementById('pd-cmp') as HTMLInputElement | null;
+    const slPrt = document.getElementById('pd-prt') as HTMLInputElement | null;
+    if (!slLrn || !slCmp || !slPrt) return;
+
+    const update = () => {
+      const lrn = parseFloat(slLrn.value);
+      const cmp = parseFloat(slCmp.value);
+      const prt = parseFloat(slPrt.value);
+
+      document.getElementById('pd-lrn-v')!.textContent = `${lrn.toFixed(0)}%`;
+      document.getElementById('pd-cmp-v')!.textContent = `${cmp.toFixed(0)}%`;
+      document.getElementById('pd-prt-v')!.textContent = `${prt.toFixed(0)}%`;
+
+      const nl = (lrn - 10) / 85;
+      const nc = (cmp - 10) / 85;
+      const np = (prt - 10) / 85;
+
+      // Speed to 50% peer saturation (years): partisan waves & strong competition spread fastest; pure learning is measured
+      const speedDriver = 0.28 * nl + 0.34 * nc + 0.38 * np;
+      const yrs = Math.max(1.8, 14.0 - 11.8 * speedDriver);
+
+      // Local policy-welfare match (0-100): boosted strongly by learning, mildly mixed under competition, degraded by high unvetted partisan imitation
+      const fit = Math.max(22, Math.min(95, Math.round(52 + 42 * nl + 6 * nc - 36 * np)));
+
+      // Experimentation incentive (Callander & Harstad): high learning + moderate competition supports policy tournaments; blind imitation encourages free-riding
+      const expScore = 0.55 * nl + 0.25 * nc - 0.35 * np;
+      const exp = expScore >= 0.38 ? 'Strong (Tournament)' : expScore >= 0.12 ? 'Moderate' : 'Weak (Free-Riding)';
+
+      // Dominant regime
+      let reg = 'Hybrid Diffusion';
+      if (prt >= lrn + 15 && prt >= cmp + 10) reg = 'Partisan / Imitation Wave';
+      else if (cmp >= lrn + 12 && cmp >= prt + 10) reg = 'Competitive Race';
+      else if (lrn >= prt + 12 && lrn >= cmp) reg = 'Learning-Led Diffusion';
+
+      const spdEl = document.getElementById('pd-spd')!;
+      spdEl.textContent = `${yrs.toFixed(1)} yrs`;
+      spdEl.className = 'out-v ' + (yrs <= 5.0 ? 'good' : yrs >= 10.5 ? 'warn' : '');
+
+      const fitEl = document.getElementById('pd-fit')!;
+      fitEl.textContent = `${fit} / 100`;
+      fitEl.className = 'out-v ' + (fit >= 70 ? 'good' : fit < 48 ? 'warn' : '');
+
+      const expEl = document.getElementById('pd-exp')!;
+      expEl.textContent = exp;
+      expEl.className = 'out-v ' + (exp.startsWith('Strong') ? 'good' : exp.startsWith('Weak') ? 'warn' : '');
+
+      const regEl = document.getElementById('pd-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Learning-Led Diffusion' ? 'good' : reg === 'Partisan / Imitation Wave' ? 'warn' : '');
+    };
+
+    [slLrn, slCmp, slPrt].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="pde2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slLrn.value = b.dataset.lrn ?? '65';
+        slCmp.value = b.dataset.cmp ?? '50';
+        slPrt.value = b.dataset.prt ?? '40';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
