@@ -1,0 +1,299 @@
+---
+/**
+ * Interactive Economist Simulator: Economic Diffusion.
+ * Models the two empirical margins of cross-country economic diffusion—(1) Extensive Margin
+ * (Adoption Lag: Comin & Hobijn 2010 AER average 45-year lag across 15 technologies in 166
+ * countries, accounting for >=25% of income gaps), (2) Intensive Margin (Penetration / Depth
+ * of Use: Comin & Mestieri 2018 AEJ:Macro showing arrival lags converged while intensity of
+ * use diverged, explaining 75% of the Great Divergence), and (3) Managerial & Institutional
+ * Absorption (Bloom et al. World Management Survey: +13% productivity per SD of management
+ * practices across 10,000+ firms in 20 countries).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Economic Diffusion Simulator',
+  title = 'Decomposing Global Catch-Up: Adoption Lag (Extensive) × Depth of Use (Intensive) × Management Absorption',
+  subtitle = 'Adjust cross-country arrival lags, domestic penetration depth, and managerial/institutional absorption to simulate S-curve saturation speed, firm-level productivity lift, and cross-country income-gap closure.',
+  source = 'Calibration: Anchored to Comin & Hobijn (2010, AER: 15 technologies, 166 countries, 45-yr average lag, >=25% income-gap share), Comin & Mestieri (2018, AEJ:Macro: extensive vs. intensive margin explaining 75% of 1820–2000 income divergence), Bloom, Sadun & Van Reenen (10,000+ firms across 20 countries; ~13% TFP gain per SD in management), Rogers (1962) S-curve adoption, and H Heuristics Economic Diffusion Portal (economicdiffusion.hheuristics.com).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ecdif2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-lag="45" data-int="22" data-mgt="25">Historical Lag (45 yrs)</button>
+    <button type="button" class="pbtn" data-lag="8" data-int="28" data-mgt="35">Arrival Without Depth</button>
+    <button type="button" class="pbtn" data-lag="4" data-int="85" data-mgt="84">Deep Capability Convergence</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ed-lag">Extensive Margin: Cross-Country Adoption Lag (Years)</label>
+          <span class="sl-val" id="ed-lag-v">15 yrs</span>
+        </div>
+        <input type="range" id="ed-lag" min="2" max="45" step="1" value="15" />
+        <div class="sl-hint">Comin &amp; Hobijn (2010) 200-year average is 45 years; modern digital &amp; trade rails compress arrival to 2–8 years.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ed-int">Intensive Margin: Domestic Penetration &amp; Depth of Use (%)</label>
+          <span class="sl-val" id="ed-int-v">52%</span>
+        </div>
+        <input type="range" id="ed-int" min="15" max="92" step="1" value="52" />
+        <div class="sl-hint">Comin &amp; Mestieri (2018): how intensively firms &amp; workers deploy an arrived technology drives 20th/21st-century convergence.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ed-mgt">Managerial Practices, Skills &amp; Institutional Fit (%)</label>
+          <span class="sl-val" id="ed-mgt-v">55%</span>
+        </div>
+        <input type="range" id="ed-mgt" min="15" max="92" step="1" value="55" />
+        <div class="sl-hint">World Management Survey (Bloom et al.): +1 SD in management lifts firm productivity ~13%; reinvention &amp; competition amplify scale.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Diffusion-Driven Income Gap Closed</div>
+        <div class="out-v good" id="ed-gap">44%</div>
+        <div class="out-n">Share of cross-country TFP gap narrowed</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Firm Productivity Lift (Tech + Mgmt)</div>
+        <div class="out-v good" id="ed-tfp">+26%</div>
+        <div class="out-n">Compounded output gain per adopting firm</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">S-Curve Majority Takeoff (50%)</div>
+        <div class="out-v" id="ed-scv">11.4 yrs</div>
+        <div class="out-n">Years from local arrival to Rogers early majority</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Economic Diffusion Regime</div>
+        <div class="out-v" id="ed-reg">Partial Convergence</div>
+        <div class="out-n">Extensive lag vs. shallow arrival vs. deep scale</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slLag = document.getElementById('ed-lag') as HTMLInputElement | null;
+    const slInt = document.getElementById('ed-int') as HTMLInputElement | null;
+    const slMgt = document.getElementById('ed-mgt') as HTMLInputElement | null;
+    if (!slLag || !slInt || !slMgt) return;
+
+    const update = () => {
+      const lag = parseFloat(slLag.value);
+      const inten = parseFloat(slInt.value);
+      const mgt = parseFloat(slMgt.value);
+
+      document.getElementById('ed-lag-v')!.textContent = `${lag.toFixed(0)} yrs`;
+      document.getElementById('ed-int-v')!.textContent = `${inten.toFixed(0)}%`;
+      document.getElementById('ed-mgt-v')!.textContent = `${mgt.toFixed(0)}%`;
+
+      // Normalized scores (0 = worst, 1 = frontier)
+      const nLag = (45 - lag) / 43;
+      const nInt = (inten - 15) / 77;
+      const nMgt = (mgt - 15) / 77;
+
+      // Income-gap closure (%): intensive margin & management carry heavier weight in modern convergence (Comin & Mestieri 2018)
+      const gapClosed = Math.min(78, Math.round(6 + 24 * nLag + 34 * nInt + 16 * nMgt * nInt));
+
+      // Firm-level productivity lift (%): management (~13% per SD, up to ~2.2 SD) + intensive tech deployment
+      const tfpLift = Math.round(5 + 26 * nInt + 24 * nMgt + 10 * nInt * nMgt);
+
+      // Years from local arrival to 50% S-curve majority adoption (Rogers framework)
+      const scurve = Math.max(2.5, 22.0 - 11.5 * nInt - 8.0 * nMgt);
+
+      let reg = 'Partial Convergence';
+      if (lag >= 28) reg = 'Extensive Lag Trap';
+      else if (lag <= 14 && inten < 42) reg = 'Shallow Arrival (Mestieri Gap)';
+      else if (inten >= 70 && mgt >= 68 && lag <= 10) reg = 'Deep Capability Convergence';
+
+      const gapEl = document.getElementById('ed-gap')!;
+      gapEl.textContent = `${gapClosed}%`;
+      gapEl.className = 'out-v ' + (gapClosed >= 55 ? 'good' : gapClosed < 25 ? 'warn' : '');
+
+      const tfpEl = document.getElementById('ed-tfp')!;
+      tfpEl.textContent = `+${tfpLift}%`;
+      tfpEl.className = 'out-v ' + (tfpLift >= 38 ? 'good' : tfpLift < 16 ? 'warn' : '');
+
+      const scvEl = document.getElementById('ed-scv')!;
+      scvEl.textContent = `${scurve.toFixed(1)} yrs`;
+      scvEl.className = 'out-v ' + (scurve <= 7.5 ? 'good' : scurve >= 15.0 ? 'warn' : '');
+
+      const regEl = document.getElementById('ed-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Deep Capability Convergence'
+          ? 'good'
+          : reg === 'Extensive Lag Trap' || reg.startsWith('Shallow')
+            ? 'warn'
+            : '');
+    };
+
+    [slLag, slInt, slMgt].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ecdif2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slLag.value = b.dataset.lag ?? '15';
+        slInt.value = b.dataset.int ?? '52';
+        slMgt.value = b.dataset.mgt ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
