@@ -1,0 +1,291 @@
+---
+/**
+ * Interactive Economist Simulator: Digital Economy Economics.
+ * Models how three structural forces—(1) Goldfarb-Tucker Five-Cost Compression (search,
+ * replication, transportation, tracking, verification), (2) SME Digital & AI Integration
+ * (OECD Digital Economy and Society Outlook 2026: 20% all-firm vs. 52% large-firm AI
+ * uptake in 2025), and (3) Compute, Data & Platform Openness (World Bank Digital Progress
+ * and Trends 2025: 77% HIC data-center share; 1,400 GB vs. 5 GB per-capita data traffic)—
+ * shape digital GDP share, unmeasured free-digital/AI surplus (BEA WP2026-13), and market
+ * competition vs. platform concentration.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital Economy Economics Simulator',
+  title = 'Mechanics of the Digital Economy: Cost Compression × SME Adoption × Platform & Compute Openness',
+  subtitle = 'Adjust digital cost compression, SME cloud/AI integration, and platform/compute openness to simulate digital GDP expansion, unmeasured consumer surplus, and competitive market structure.',
+  source = 'Calibration: Anchored to Goldfarb & Tucker (2019, JEL: five digital cost reductions), World Bank Digital Progress and Trends Report 2025 (~15% global GDP share; 77% HIC co-location data centers; 1,400 GB vs. 5 GB per-capita data traffic), OECD Digital Economy and Society Outlook 2026 (20% all-firm vs. 52% large-firm AI adoption in 2025), and U.S. BEA Working Paper 2026-13 (June 2026: free digital & AI services GDP/TFP measurement).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dee2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cst="68" data-sme="22" data-opn="25">Concentrated Platforms (2026)</button>
+    <button type="button" class="pbtn" data-cst="75" data-sme="52" data-opn="55">Broad Enterprise Diffusion</button>
+    <button type="button" class="pbtn" data-cst="88" data-sme="82" data-opn="86">Open Competitive Digital Economy</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="de-cst">Five-Cost Digital Compression (Search → Verification) (%)</label>
+          <span class="sl-val" id="de-cst-v">68%</span>
+        </div>
+        <input type="range" id="de-cst" min="25" max="95" step="1" value="68" />
+        <div class="sl-hint">Goldfarb &amp; Tucker (2019): falling search, replication, transport, tracking &amp; verification costs reshape pricing and scale.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="de-sme">SME Cloud, Data &amp; AI Integration (%)</label>
+          <span class="sl-val" id="de-sme-v">42%</span>
+        </div>
+        <input type="range" id="de-sme" min="15" max="90" step="1" value="42" />
+        <div class="sl-hint">OECD 2026: AI adoption hit 52% in large firms vs. just 20% across all firms in 2025; broad uptake determines aggregate TFP.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="de-opn">Compute Access, Data Portability &amp; Interoperability (%)</label>
+          <span class="sl-val" id="de-opn-v">48%</span>
+        </div>
+        <input type="range" id="de-opn" min="15" max="95" step="1" value="48" />
+        <div class="sl-hint">Counters winner-take-most lock-in and narrows the 77% HIC data-center &amp; 280× per-capita data-traffic divide.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Digital Economy Share of GDP</div>
+        <div class="out-v good" id="de-gdp">18.4%</div>
+        <div class="out-n">Global baseline ~15% (~$16T nominal value)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Unmeasured Free-Digital &amp; AI Surplus</div>
+        <div class="out-v good" id="de-sur">+2.1% GDP</div>
+        <div class="out-n">Consumer welfare outside standard priced GDP</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">SME-to-Frontier Productivity Catch-Up</div>
+        <div class="out-v" id="de-tfp">58%</div>
+        <div class="out-n">Share of large-firm digital TFP gap closed</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Market Structure Regime</div>
+        <div class="out-v" id="de-reg">Two-Tier Digital Economy</div>
+        <div class="out-n">Platform concentration vs. competitive scale</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCst = document.getElementById('de-cst') as HTMLInputElement | null;
+    const slSme = document.getElementById('de-sme') as HTMLInputElement | null;
+    const slOpn = document.getElementById('de-opn') as HTMLInputElement | null;
+    if (!slCst || !slSme || !slOpn) return;
+
+    const update = () => {
+      const cst = parseFloat(slCst.value);
+      const sme = parseFloat(slSme.value);
+      const opn = parseFloat(slOpn.value);
+
+      document.getElementById('de-cst-v')!.textContent = `${cst.toFixed(0)}%`;
+      document.getElementById('de-sme-v')!.textContent = `${sme.toFixed(0)}%`;
+      document.getElementById('de-opn-v')!.textContent = `${opn.toFixed(0)}%`;
+
+      const nc = (cst - 25) / 70;
+      const ns = (sme - 15) / 75;
+      const no = (opn - 15) / 80;
+
+      // Digital economy share of GDP (%): ~12% low -> ~15% baseline -> ~28% broad saturation
+      const gdpShare = 11.8 + 16.2 * (0.36 * nc + 0.38 * ns + 0.26 * no);
+      // Unmeasured free-digital & consumer AI surplus (% GDP equivalent, BEA WP2026-13)
+      const surplus = 0.7 + 3.1 * (0.55 * nc + 0.25 * ns + 0.20 * no);
+      // SME-to-frontier productivity catch-up (%)
+      const tfpCatch = Math.min(92, Math.round(18 + 50 * ns + 26 * no));
+
+      let reg = 'Two-Tier Digital Economy';
+      if (opn < 36 && sme < 36) reg = 'Winner-Take-Most Lock-In';
+      else if (opn >= 68 && sme >= 65) reg = 'Competitive Digital Ecosystem';
+
+      const gdpEl = document.getElementById('de-gdp')!;
+      gdpEl.textContent = `${gdpShare.toFixed(1)}%`;
+      gdpEl.className = 'out-v ' + (gdpShare >= 22.0 ? 'good' : gdpShare < 15.0 ? 'warn' : '');
+
+      const surEl = document.getElementById('de-sur')!;
+      surEl.textContent = `+${surplus.toFixed(1)}% GDP`;
+      surEl.className = 'out-v ' + (surplus >= 2.5 ? 'good' : '');
+
+      const tfpEl = document.getElementById('de-tfp')!;
+      tfpEl.textContent = `${tfpCatch}%`;
+      tfpEl.className = 'out-v ' + (tfpCatch >= 70 ? 'good' : tfpCatch < 40 ? 'warn' : '');
+
+      const regEl = document.getElementById('de-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Competitive Digital Ecosystem' ? 'good' : reg === 'Winner-Take-Most Lock-In' ? 'warn' : '');
+    };
+
+    [slCst, slSme, slOpn].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dee2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCst.value = b.dataset.cst ?? '68';
+        slSme.value = b.dataset.sme ?? '42';
+        slOpn.value = b.dataset.opn ?? '48';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
