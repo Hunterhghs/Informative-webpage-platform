@@ -1,0 +1,294 @@
+---
+/**
+ * Interactive Economist Simulator: Digital Connectivity Economics.
+ * Models how three connectivity levers—(1) High-Speed Broadband, Fiber & 5G Penetration
+ * (ITU 2026: 76% global / 93% HIC vs. 32% LIC; Hjort & Poulsen 2019 AER fiber-cable
+ * employment & firm-entry gains), (2) Handset/Data Affordability & Usage-Gap Closure
+ * (GSMA 2026: 59% global mobile internet; 84% of LMIC broadband; $3.5T GDP upside by 2030),
+ * and (3) Digital Trade & Market Openness (WTO 2026: $5.26T digitally delivered services
+ * exports, ~15% of world trade)—lower transaction costs and expand GDP.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital Connectivity Economics Simulator',
+  title = 'From Network Infrastructure to Growth: Broadband Speed × Usage-Gap Closure × Digital Trade',
+  subtitle = 'Adjust broadband/5G penetration, affordability and usage-gap closure, and digital-trade openness to simulate mobile/broadband GDP contribution, transaction-cost compression, and cumulative usage-gap dividends.',
+  source = 'Calibration: Anchored to GSMA The Mobile Economy 2026 ($7.6T / 6.4% of global GDP in 2025 → $11.3T by 2030), GSMA State of Mobile Internet Connectivity 2026 (4.8B / 59% mobile internet; 84% of LMIC broadband; $3.5T usage-gap GDP dividend 2023–2030), WTO Global Trade Outlook 2026 ($5.26T digitally delivered services exports, ~15% of world trade), ITU Facts & Figures 2026 (76% online; 2.0B offline), and Hjort & Poulsen (2019, AER).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dce2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-net="38" data-use="32" data-trd="35">Coverage Without Usage</button>
+    <button type="button" class="pbtn" data-net="59" data-use="55" data-trd="55">2026 Global Baseline</button>
+    <button type="button" class="pbtn" data-net="90" data-use="88" data-trd="86">Universal Meaningful Connectivity</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dc-net">High-Speed Broadband, Subsea Fiber &amp; 5G Reach (%)</label>
+          <span class="sl-val" id="dc-net-v">59%</span>
+        </div>
+        <input type="range" id="dc-net" min="30" max="95" step="1" value="59" />
+        <div class="sl-hint">GSMA 2026: 59% global mobile internet (4.8B); subsea fiber &amp; 5G unlock firm entry, productivity, and exporting (Hjort &amp; Poulsen).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dc-use">Handset/Data Affordability &amp; Usage-Gap Closure (%)</label>
+          <span class="sl-val" id="dc-use-v">55%</span>
+        </div>
+        <input type="range" id="dc-use" min="20" max="95" step="1" value="55" />
+        <div class="sl-hint">Removes device taxes, data-cost barriers, and digital literacy friction to capture GSMA's $3.5T usage-gap GDP dividend.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dc-trd">Digital Trade, Payments &amp; Competitive Openness (%)</label>
+          <span class="sl-val" id="dc-trd-v">55%</span>
+        </div>
+        <input type="range" id="dc-trd" min="20" max="95" step="1" value="55" />
+        <div class="sl-hint">Broadens SME participation in WTO's $5.26T digitally delivered services market and lowers search/matching costs.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Mobile &amp; Connectivity GDP Value</div>
+        <div class="out-v good" id="dc-gdp">$7.8T/yr</div>
+        <div class="out-n">GSMA 2025: $7.6T (6.4% GDP) → $11.3T (2030)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Search &amp; Trade-Cost Compression</div>
+        <div class="out-v good" id="dc-cst">-32%</div>
+        <div class="out-n">Reduction in market-matching &amp; delivery friction</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Usage-Gap GDP Dividend Unlocked</div>
+        <div class="out-v" id="dc-div">$1.7T</div>
+        <div class="out-n">Share of GSMA $3.5T 2023–2030 global upside</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Connectivity Economics Regime</div>
+        <div class="out-v" id="dc-reg">Expanding Digital Rails</div>
+        <div class="out-n">Usage bottleneck vs. full network multiplier</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slNet = document.getElementById('dc-net') as HTMLInputElement | null;
+    const slUse = document.getElementById('dc-use') as HTMLInputElement | null;
+    const slTrd = document.getElementById('dc-trd') as HTMLInputElement | null;
+    if (!slNet || !slUse || !slTrd) return;
+
+    const update = () => {
+      const net = parseFloat(slNet.value);
+      const use = parseFloat(slUse.value);
+      const trd = parseFloat(slTrd.value);
+
+      document.getElementById('dc-net-v')!.textContent = `${net.toFixed(0)}%`;
+      document.getElementById('dc-use-v')!.textContent = `${use.toFixed(0)}%`;
+      document.getElementById('dc-trd-v')!.textContent = `${trd.toFixed(0)}%`;
+
+      const nn = (net - 30) / 65;
+      const nu = (use - 20) / 75;
+      const nt = (trd - 20) / 75;
+
+      const comp = 0.38 * nn + 0.34 * nu + 0.28 * nt;
+
+      // Mobile/connectivity ecosystem GDP value ($T/yr): ~$5.4T low -> $7.6T baseline -> $12.2T universal parity
+      const gdp = 5.2 + 7.0 * comp;
+      // Search, transaction & digital-trade cost reduction (%)
+      const cst = Math.round(12 + 46 * (0.35 * nn + 0.25 * nu + 0.40 * nt));
+      // Share of GSMA $3.5T usage-gap GDP dividend unlocked ($T)
+      const div = 3.5 * Math.pow(nu, 0.92) * (0.75 + 0.25 * nn);
+
+      const reg =
+        comp >= 0.72
+          ? 'Full Network Multiplier'
+          : comp >= 0.36
+            ? 'Expanding Digital Rails'
+            : 'Usage-Gap Bottleneck';
+
+      const gdpEl = document.getElementById('dc-gdp')!;
+      gdpEl.textContent = `$${gdp.toFixed(1)}T/yr`;
+      gdpEl.className = 'out-v ' + (gdp >= 9.8 ? 'good' : gdp < 6.8 ? 'warn' : '');
+
+      const cstEl = document.getElementById('dc-cst')!;
+      cstEl.textContent = `-${cst}%`;
+      cstEl.className = 'out-v ' + (cst >= 42 ? 'good' : cst < 24 ? 'warn' : '');
+
+      const divEl = document.getElementById('dc-div')!;
+      divEl.textContent = `$${div.toFixed(1)}T`;
+      divEl.className = 'out-v ' + (div >= 2.5 ? 'good' : div < 1.1 ? 'warn' : '');
+
+      const regEl = document.getElementById('dc-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Full Network Multiplier' ? 'good' : reg === 'Usage-Gap Bottleneck' ? 'warn' : '');
+    };
+
+    [slNet, slUse, slTrd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dce2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slNet.value = b.dataset.net ?? '59';
+        slUse.value = b.dataset.use ?? '55';
+        slTrd.value = b.dataset.trd ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
