@@ -1,0 +1,297 @@
+---
+/**
+ * Interactive Economist Simulator: Global Productivity Diffusion.
+ * Models how three structural repair levers—(1) Pro-Competitive Product-Market & Entry
+ * Reform (Andrews, Criscuolo & Gal: repairing the "broken diffusion machine" between top-5%
+ * frontier firms and laggards), (2) Structural Sectoral Reallocation & Formalization
+ * (World Bank Global Productivity: restarting reallocation that fell from 2.7 pp/yr in
+ * 2003–08 to 0.8 pp/yr in 2013–17), and (3) Digital, AI & Managerial Spillover Absorption
+ * (OECD Compendium of Productivity Indicators 2026: 1.2% OECD avg / 0.4% median vs. 2.2%
+ * US in 2024; 10%–20% cumulative missing productivity vs. pre-2007 trend)—accelerate global
+ * productivity catch-up and compress the half-life of the EMDE-to-frontier gap.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Global Productivity Diffusion Simulator',
+  title = 'Repairing the Diffusion Machine: Market Contestability × Sectoral Reallocation × AI/Tech Spillovers',
+  subtitle = 'Adjust pro-competitive market reforms, labor reallocation out of low-productivity sectors, and SME digital/AI absorption to simulate labor productivity growth, cumulative output recovery, and EMDE convergence half-life.',
+  source = 'Calibration: Anchored to OECD Compendium of Productivity Indicators 2026 (1.2% OECD avg / 0.4% median vs. 2.2% US in 2024; 10%–20% lost productivity vs. pre-2007 trend; 95% within-size-class variance), Andrews, Criscuolo & Gal (24-country top-5% frontier vs. laggard MFP divergence), and World Bank Global Productivity (EMDEs at 16% & LICs at 2% of advanced-economy labor productivity; 1.5%/yr convergence = ~50-yr half-life).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="gpd2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cmp="28" data-rea="30" data-ai="32">Broken Diffusion Machine</button>
+    <button type="button" class="pbtn" data-cmp="56" data-rea="55" data-ai="58">Moderate Reform Rebound</button>
+    <button type="button" class="pbtn" data-cmp="86" data-rea="84" data-ai="88">Restarted Global Catch-Up</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gp-cmp">Pro-Competitive Product-Market &amp; Entry Reform (%)</label>
+          <span class="sl-val" id="gp-cmp-v">52%</span>
+        </div>
+        <input type="range" id="gp-cmp" min="15" max="95" step="1" value="52" />
+        <div class="sl-hint">Lowers entry barriers and zombie-firm misallocation so top-5% frontier gains diffuse to laggard enterprises.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gp-rea">Sectoral Reallocation &amp; Labor-Mobility Pace (%)</label>
+          <span class="sl-val" id="gp-rea-v">50%</span>
+        </div>
+        <input type="range" id="gp-rea" min="15" max="95" step="1" value="50" />
+        <div class="sl-hint">Restarts structural transformation from low-output agriculture/informality into modern services and manufacturing.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="gp-ai">Digital, AI &amp; Managerial Spillover Absorption (%)</label>
+          <span class="sl-val" id="gp-ai-v">54%</span>
+        </div>
+        <input type="range" id="gp-ai" min="15" max="95" step="1" value="54" />
+        <div class="sl-hint">Extends ICT/AI MFP gains (seen in US &amp; top services in 2024–25) across SMEs and emerging economies.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Global Labor Productivity Growth</div>
+        <div class="out-v good" id="gp-grw">1.9% / yr</div>
+        <div class="out-n">OECD 2024 median: 0.4% (2001–07: 1.8%)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Years to Halve EMDE-Frontier Gap</div>
+        <div class="out-v" id="gp-hlf">43 yrs</div>
+        <div class="out-n">World Bank baseline: ~50 yrs at 1.5%/yr</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">15-Yr Productivity Level Uplift</div>
+        <div class="out-v good" id="gp-upl">+14.2%</div>
+        <div class="out-n">Recovers OECD's 10%–20% post-2007 gap</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Diffusion Machine Status</div>
+        <div class="out-v" id="gp-reg">Uneven Frontier Pull</div>
+        <div class="out-n">Stalled machine vs. broad global catch-up</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCmp = document.getElementById('gp-cmp') as HTMLInputElement | null;
+    const slRea = document.getElementById('gp-rea') as HTMLInputElement | null;
+    const slAi = document.getElementById('gp-ai') as HTMLInputElement | null;
+    if (!slCmp || !slRea || !slAi) return;
+
+    const update = () => {
+      const cmp = parseFloat(slCmp.value);
+      const rea = parseFloat(slRea.value);
+      const ai = parseFloat(slAi.value);
+
+      document.getElementById('gp-cmp-v')!.textContent = `${cmp.toFixed(0)}%`;
+      document.getElementById('gp-rea-v')!.textContent = `${rea.toFixed(0)}%`;
+      document.getElementById('gp-ai-v')!.textContent = `${ai.toFixed(0)}%`;
+
+      const nc = (cmp - 15) / 80;
+      const nr = (rea - 15) / 80;
+      const na = (ai - 15) / 80;
+
+      const comp = 0.36 * nc + 0.32 * nr + 0.32 * na;
+
+      // Global labor productivity growth (%/yr): ~0.7% stalled -> ~3.1% full catch-up
+      const grw = 0.7 + 2.4 * comp;
+      // Implied EMDE convergence rate (%/yr: 0.6% -> 2.9%) -> half-life = ln(2)/rate
+      const convRate = 0.006 + 0.023 * (0.34 * nc + 0.40 * nr + 0.26 * na);
+      const halfLife = Math.round(Math.log(2) / convRate);
+      // 15-year cumulative productivity level uplift above stalled baseline (%)
+      const uplift = (Math.pow(1 + (grw - 0.9) / 100, 15) - 1) * 100;
+
+      const reg =
+        comp >= 0.70
+          ? 'Broad Global Catch-Up'
+          : comp >= 0.35
+            ? 'Uneven Frontier Pull'
+            : 'Broken Diffusion Machine';
+
+      const grwEl = document.getElementById('gp-grw')!;
+      grwEl.textContent = `${grw.toFixed(1)}% / yr`;
+      grwEl.className = 'out-v ' + (grw >= 2.2 ? 'good' : grw < 1.3 ? 'warn' : '');
+
+      const hlfEl = document.getElementById('gp-hlf')!;
+      hlfEl.textContent = `${halfLife} yrs`;
+      hlfEl.className = 'out-v ' + (halfLife <= 32 ? 'good' : halfLife >= 60 ? 'warn' : '');
+
+      const uplEl = document.getElementById('gp-upl')!;
+      uplEl.textContent = `${uplift >= 0 ? '+' : ''}${uplift.toFixed(1)}%`;
+      uplEl.className = 'out-v ' + (uplift >= 15 ? 'good' : uplift < 5 ? 'warn' : '');
+
+      const regEl = document.getElementById('gp-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Broad Global Catch-Up' ? 'good' : reg === 'Broken Diffusion Machine' ? 'warn' : '');
+    };
+
+    [slCmp, slRea, slAi].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="gpd2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCmp.value = b.dataset.cmp ?? '52';
+        slRea.value = b.dataset.rea ?? '50';
+        slAi.value = b.dataset.ai ?? '54';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
