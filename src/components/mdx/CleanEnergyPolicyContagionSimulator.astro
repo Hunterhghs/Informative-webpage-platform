@@ -1,0 +1,293 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Energy Policy Contagion (Subsidies, Tariffs & Standards).
+ * Models how three policy-contagion channels—(1) Auction & Green Industrial Subsidy Contagion
+ * (REN21/del Río 2025: 6 -> 131 auction countries in 16 yrs; WTO 2025: $805B post-2021 subsidies),
+ * (2) Carbon Border & Tariff Spillover Pressure (Bruegel WP 05/2026: +2.1% to +4.0% carbon-pricing
+ * adoption probability per +1 ppt EU CBAM exposure; 12 countries triggered since 2021), and
+ * (3) Technical Standards Harmonization & Ratchet Speed (IEA 2025/2026: 118 countries with AC MEPS
+ * covering >90% of cooling demand, yet MEPS tightened only 30% while best-in-class efficiency doubled)—
+ * govern cross-border adoption speed, carbon-pricing contagion, clean-tech trade distortion, and
+ * whether contagion produces a race-to-the-top or a fragmented protectionist spiral.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Energy Policy Contagion Simulator',
+  title = 'Subsidy Races, Border Tariffs & Standards Ratchets: Modeling Cross-Border Clean Energy Contagion',
+  subtitle = 'Adjust auction/subsidy contagion, carbon-border spillover pressure, and technical standards harmonization to simulate adoption speed, newly triggered carbon-pricing regimes, and clean-tech trade cost distortion.',
+  source = 'Calibration: Anchored to REN21 / del Río et al. (Energy Policy 2025: RES-E auctions 6 -> 131 countries, 2005–2021; FITs 92 countries), Bruegel WP 05/2026 (March 2026: 12 countries triggered by EU CBAM since 2021; +2.1%–4.0% adoption probability per +1 ppt exposure), WTO GVC Report 2025 & IMF NIPO ($805B post-2021 subsidies; 71% trade-distorting), and IEA Energy Efficiency 2025 / Buildings Report (118 countries with AC MEPS covering >90% of cooling demand; 30% MEPS ratchet vs. 2× frontier gain).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cepcs2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-sub="88" data-trf="30" data-std="22">Fragmented Subsidy &amp; Tariff War</button>
+    <button type="button" class="pbtn" data-sub="62" data-trf="56" data-std="48">Asymmetric CBAM &amp; Auction Wave (2026 Baseline)</button>
+    <button type="button" class="pbtn" data-sub="52" data-trf="82" data-std="88">Harmonized Standards &amp; Carbon Club</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pc-sub">Auction &amp; Green Subsidy Contagion Intensity (%)</label>
+          <span class="sl-val" id="pc-sub-v">62%</span>
+        </div>
+        <input type="range" id="pc-sub" min="10" max="95" step="1" value="62" />
+        <div class="sl-hint">Captures both competitive renewable auctions (rapid learning) and retaliatory domestic-content industrial subsidies.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pc-trf">Carbon Border &amp; Tariff Spillover Pressure (CBAM / ETS, %)</label>
+          <span class="sl-val" id="pc-trf-v">56%</span>
+        </div>
+        <input type="range" id="pc-trf" min="10" max="95" step="1" value="56" />
+        <div class="sl-hint">Trade-linked border pricing (EU/UK CBAM &amp; open carbon coalitions) inducing exporters to adopt domestic carbon pricing.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pc-std">Technical Standards Harmonization &amp; Ratchet Speed (MEPS / ZEV, %)</label>
+          <span class="sl-val" id="pc-std-v">50%</span>
+        </div>
+        <input type="range" id="pc-std" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Synchronized appliance MEPS, building codes, and ZEV fleet mandates that scale global manufacturing without market shuffling.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Time to 100-Country Diffusion</div>
+        <div class="out-v good" id="pc-yrs">11 yrs</div>
+        <div class="out-n">Estimated years for core clean policy wave to cross 100 nations</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">CBAM-Triggered Carbon Regimes</div>
+        <div class="out-v good" id="pc-ets">+16 nations</div>
+        <div class="out-n">Additional countries adopting ETS/taxes (12 triggered 2021–2025)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clean-Tech Trade Cost Drag</div>
+        <div class="out-v" id="pc-drg">+9%</div>
+        <div class="out-n">Equipment cost penalty from uncoordinated subsidies &amp; tariffs</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Policy Contagion Regime</div>
+        <div class="out-v" id="pc-reg">Asymmetric Diffusion Wave</div>
+        <div class="out-n">Protectionist spiral vs. race-to-the-top clean convergence</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slSub = document.getElementById('pc-sub') as HTMLInputElement | null;
+    const slTrf = document.getElementById('pc-trf') as HTMLInputElement | null;
+    const slStd = document.getElementById('pc-std') as HTMLInputElement | null;
+    if (!slSub || !slTrf || !slStd) return;
+
+    const update = () => {
+      const sub = parseFloat(slSub.value);
+      const trf = parseFloat(slTrf.value);
+      const std = parseFloat(slStd.value);
+
+      document.getElementById('pc-sub-v')!.textContent = `${sub.toFixed(0)}%`;
+      document.getElementById('pc-trf-v')!.textContent = `${trf.toFixed(0)}%`;
+      document.getElementById('pc-std-v')!.textContent = `${std.toFixed(0)}%`;
+
+      const ns = (sub - 10) / 85;
+      const nt = (trf - 10) / 85;
+      const nd = (std - 10) / 85;
+
+      // Time to 100-country diffusion (yrs): 22 yrs slow -> 6 yrs rapid contagion
+      const yrs = Math.max(6, Math.round(22 - 6 * ns - 5 * nt - 5 * nd));
+
+      // Newly triggered domestic carbon-pricing regimes via trade/border spillover: +3 -> +32 nations
+      const ets = Math.round(3 + 22 * nt + 7 * nd);
+
+      // Clean-tech trade cost distortion (%): high when subsidies surge without standards harmonization
+      const drg = Math.max(1, Math.round(4 + 16 * ns - 9 * nd + 4 * Math.max(0, ns - nd)));
+
+      let reg = 'Asymmetric Diffusion Wave';
+      if (drg >= 14 && nd < 0.40) reg = 'Protectionist Subsidy Spiral';
+      else if (nd >= 0.65 && nt >= 0.60 && drg <= 8) reg = 'Race-to-the-Top Convergence';
+
+      const yrsEl = document.getElementById('pc-yrs')!;
+      yrsEl.textContent = `${yrs} yrs`;
+      yrsEl.className = 'out-v ' + (yrs <= 11 ? 'good' : yrs >= 17 ? 'warn' : '');
+
+      const etsEl = document.getElementById('pc-ets')!;
+      etsEl.textContent = `+${ets} nations`;
+      etsEl.className = 'out-v ' + (ets >= 18 ? 'good' : ets < 9 ? 'warn' : '');
+
+      const drgEl = document.getElementById('pc-drg')!;
+      drgEl.textContent = `+${drg}%`;
+      drgEl.className = 'out-v ' + (drg <= 6 ? 'good' : drg >= 13 ? 'warn' : '');
+
+      const regEl = document.getElementById('pc-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Race-to-the-Top Convergence' ? 'good' : reg === 'Protectionist Subsidy Spiral' ? 'warn' : '');
+    };
+
+    [slSub, slTrf, slStd].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cepcs2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slSub.value = b.dataset.sub ?? '62';
+        slTrf.value = b.dataset.trf ?? '56';
+        slStd.value = b.dataset.std ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
