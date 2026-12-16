@@ -1,0 +1,304 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Economic Convergence Scorecard (Annual Catch-Up Measurement).
+ * Models a country's annual 0–100 Clean Economic Convergence Scorecard across four weighted empirical pillars—
+ * (1) Clean Power & Solar-Import Velocity (capturing Ember 2026's finding that 46% of CVF nations beat the US
+ * in solar uptake and real imports run >=3x official stats in 8/10 countries), (2) End-Use Electrification &
+ * Mobility Leapfrog (anchored to IEA Global EV Outlook 2026: 1 in 4 cars global, >25% e-3-wheelers, >80x
+ * African e-2-wheeler growth), (3) WACC Compression & Clean Capital Mobilization (closing the 2x–3x EMDE
+ * financing penalty from 12%–15% toward 5%–7%), and (4) Grid, Digital & Human-Capital Absorption—outputting
+ * the composite 0–100 score, implied annual catch-up growth rate, retained fossil-import/health GDP dividend,
+ * and long-run income-gap compression (H Heuristics 22x -> 2.5x benchmark).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Economic Convergence Scorecard',
+  title = 'Annual Catch-Up Measurement: Clean Power × End-Use Leapfrog × WACC Compression × Absorption',
+  subtitle = 'Score a developing economy across four empirical convergence pillars (0–100) to compute its annual Clean Convergence Scorecard, implied catch-up growth pace, retained fossil-import/health dividend, and century income-gap trajectory.',
+  source = 'Calibration: Anchored to Ember Energy Electric Fast-Track (2026: 46% of CVF nations ahead of US in solar uptake; >=3x solar imports vs. official stats in 8/10 CVF nations; $155B 2024 CVF fossil imports; 30%–95% electrotech cost drop), IEA Global EV Outlook 2026 (20M+ EVs / 25% share in 2025; SE Asia sales >2x; >25% e-3-wheeler share; Africa e-2-wheelers >80x), Allianz/Ember Green Transition Tracker 2026 (0.6% emissions vs. 3.4% GDP growth), and H Heuristics Global Clean Economic Convergence (22x → 7.9x by 2060 & ~2.5x by 2100 at 4.5% vs. 1.5% growth; 2x–3x EMDE WACC gap).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ccss2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-pwr="22" data-end="18" data-wac="18" data-abs="22">Fossil-Detour Laggard (High WACC)</button>
+    <button type="button" class="pbtn" data-pwr="68" data-end="62" data-wac="50" data-abs="56">Emerging Fast-Tracker (India / Viet Nam / Kenya)</button>
+    <button type="button" class="pbtn" data-pwr="88" data-end="86" data-wac="84" data-abs="84">Full Clean Convergence Frontier (4.5% Catch-Up)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-pwr">Clean Power &amp; Solar-Import Velocity (0–100)</label>
+          <span class="sl-val" id="cc-pwr-v">58</span>
+        </div>
+        <input type="range" id="cc-pwr" min="10" max="95" step="1" value="58" />
+        <div class="sl-hint">Captures grid renewables plus customs-verified distributed solar/battery imports (often 3× official capacity).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-end">End-Use Electrification &amp; Mobility Leapfrog (0–100)</label>
+          <span class="sl-val" id="cc-end-v">52</span>
+        </div>
+        <input type="range" id="cc-end" min="10" max="95" step="1" value="52" />
+        <div class="sl-hint">Electric 2/3-wheelers, BEVs (&gt;10% EM breakout), eCooking, and clean cooling displacing imported oil &amp; biomass.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-wac">WACC Compression &amp; Clean Capital Depth (0–100)</label>
+          <span class="sl-val" id="cc-wac-v">46</span>
+        </div>
+        <input type="range" id="cc-wac" min="10" max="95" step="1" value="46" />
+        <div class="sl-hint">Narrows the 2×–3× EMDE financing penalty (12%–15% WACC toward 5%–7%) via FX hedges, guarantees &amp; green bonds.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-abs">Grid, Digital &amp; Human-Capital Absorption (0–100)</label>
+          <span class="sl-val" id="cc-abs-v">50</span>
+        </div>
+        <input type="range" id="cc-abs" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Transmission reliability, DPI/PAYGO payment rails, and technician skills turning clean hardware into TFP growth.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Convergence Score</div>
+        <div class="out-v" id="cc-scr">52 / 100</div>
+        <div class="out-n">Weighted 4-pillar Clean Economic Convergence Index</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Implied Catch-Up Growth</div>
+        <div class="out-v good" id="cc-grw">3.1% / yr</div>
+        <div class="out-n">Real per-capita growth vs. 1.5% frontier (4.5% target)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fossil &amp; Health Dividend</div>
+        <div class="out-v good" id="cc-div">2.1% GDP</div>
+        <div class="out-n">Annual FX import &amp; clean-air/health savings retained</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">2060 → 2100 Gap Path</div>
+        <div class="out-v" id="cc-pth">Gradual (11× → 5×)</div>
+        <div class="out-n">Frontier-to-lagging PPP ratio from 22× baseline</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPwr = document.getElementById('cc-pwr') as HTMLInputElement | null;
+    const slEnd = document.getElementById('cc-end') as HTMLInputElement | null;
+    const slWac = document.getElementById('cc-wac') as HTMLInputElement | null;
+    const slAbs = document.getElementById('cc-abs') as HTMLInputElement | null;
+    if (!slPwr || !slEnd || !slWac || !slAbs) return;
+
+    const update = () => {
+      const pwr = parseFloat(slPwr.value);
+      const end = parseFloat(slEnd.value);
+      const wac = parseFloat(slWac.value);
+      const abs = parseFloat(slAbs.value);
+
+      document.getElementById('cc-pwr-v')!.textContent = `${pwr.toFixed(0)}`;
+      document.getElementById('cc-end-v')!.textContent = `${end.toFixed(0)}`;
+      document.getElementById('cc-wac-v')!.textContent = `${wac.toFixed(0)}`;
+      document.getElementById('cc-abs-v')!.textContent = `${abs.toFixed(0)}`;
+
+      // Weighted composite scorecard (0–100)
+      const scr = Math.round(0.28 * pwr + 0.24 * end + 0.24 * wac + 0.24 * abs);
+
+      // Implied annual per-capita catch-up growth (%): 1.6% at score 15 -> 4.6% at score 90
+      const ns = (scr - 10) / 85;
+      const grw = +(1.6 + 3.0 * ns).toFixed(1);
+
+      // Annual fossil-import + health GDP dividend (% GDP): 0.4% -> 3.9%
+      const div = +(0.4 + 3.5 * ns).toFixed(1);
+
+      let pth = 'Gradual (11× → 5×)';
+      if (scr < 35) pth = 'Stalled (>18× Gap)';
+      else if (scr >= 75) pth = 'Fast-Track (7.9× → 2.5×)';
+
+      const scrEl = document.getElementById('cc-scr')!;
+      scrEl.textContent = `${scr} / 100`;
+      scrEl.className = 'out-v ' + (scr >= 72 ? 'good' : scr < 35 ? 'warn' : '');
+
+      const grwEl = document.getElementById('cc-grw')!;
+      grwEl.textContent = `${grw.toFixed(1)}% / yr`;
+      grwEl.className = 'out-v ' + (grw >= 4.0 ? 'good' : grw < 2.3 ? 'warn' : '');
+
+      const divEl = document.getElementById('cc-div')!;
+      divEl.textContent = `${div.toFixed(1)}% GDP`;
+      divEl.className = 'out-v ' + (div >= 3.0 ? 'good' : div < 1.2 ? 'warn' : '');
+
+      const pthEl = document.getElementById('cc-pth')!;
+      pthEl.textContent = pth;
+      pthEl.className =
+        'out-v ' +
+        (pth.startsWith('Fast-Track') ? 'good' : pth.startsWith('Stalled') ? 'warn' : '');
+    };
+
+    [slPwr, slEnd, slWac, slAbs].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ccss2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPwr.value = b.dataset.pwr ?? '58';
+        slEnd.value = b.dataset.end ?? '52';
+        slWac.value = b.dataset.wac ?? '46';
+        slAbs.value = b.dataset.abs ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
