@@ -1,0 +1,294 @@
+---
+/**
+ * Interactive Economist Simulator: Polycrisis Finance.
+ * Models how three crisis-finance layers—(1) Parametric Risk-Transfer & Triggers
+ * (sovereign cat bonds, regional pools like CCRIF/ARC delivering 14-day payouts),
+ * (2) Multi-Shock Contingent Capital (World Bank Cat DDOs, Rapid Response Options up to
+ * 10% of undisbursed portfolios, and pre-arranged financing scaling beyond $9.4B), and
+ * (3) Cascade-Aware Sovereign Debt (NPV-neutral Climate-Resilient Debt Clauses / CRDCs
+ * pausing debt service 1–2 years upon parametric shocks—proven by Grenada & St. Vincent
+ * after Hurricane Beryl 2024 and Barbados' $125M fiscal savings)—cut post-shock liquidity
+ * lag, avoid distressed borrowing spikes, and break the polycrisis debt spiral (UNCTAD
+ * 2026: $995B developing-country interest bill; 3.7B people in interest-crowded states).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Polycrisis Finance Simulator',
+  title = 'Containing Compound Shocks: Parametric Triggers × Contingent Capital × Cascade-Aware Sovereign Debt',
+  subtitle = 'Adjust parametric trigger coverage, multi-shock contingent credit lines (Cat DDO/RRO), and CRDC debt-pause penetration to simulate post-shock liquidity speed, fiscal space preserved, and sovereign spread surge.',
+  source = 'Calibration: Anchored to UNCTAD A World of Debt 2026 ($111T global debt; $995B developing-country net interest; 3.7B people where interest exceeds health/education; 5.2% vs. 2.2% avg rate), COP31 / Centre for Disaster Protection ($9.4B record PAF in 2024; <7% to LICs), World Bank IEG Cat DDO & RRO Evaluation (June 2026), and CPI / ICMA CRDC benchmarks (1–2 yr pause; Grenada Hurricane Beryl 2024 & Barbados $125M).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="pcf2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-par="15" data-con="15" data-crdc="10">Ex-Post Emergency Debt Trap</button>
+    <button type="button" class="pbtn" data-par="62" data-con="68" data-crdc="50">Cat DDO + Parametric Pool</button>
+    <button type="button" class="pbtn" data-par="86" data-con="88" data-crdc="90">Full Polycrisis Shock Absorber</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pc-par">Parametric Trigger &amp; Risk-Pool Coverage (%)</label>
+          <span class="sl-val" id="pc-par-v">60%</span>
+        </div>
+        <input type="range" id="pc-par" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Index-triggered cat bonds &amp; regional risk pools (CCRIF/ARC) release liquidity within ~14 days instead of 6–12 months.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pc-con">Multi-Shock Contingent Capital (Cat DDO &amp; RRO, %)</label>
+          <span class="sl-val" id="pc-con-v">58%</span>
+        </div>
+        <input type="range" id="pc-con" min="10" max="95" step="1" value="58" />
+        <div class="sl-hint">Pre-arranged contingent credit lines &amp; Rapid Response Options (up to 10% of undisbursed MDB portfolios) bridge compound shocks.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pc-crdc">Cascade-Aware Sovereign Debt (CRDC Coverage, %)</label>
+          <span class="sl-val" id="pc-crdc-v">55%</span>
+        </div>
+        <input type="range" id="pc-crdc" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">NPV-neutral 1–2 yr debt-service pause clauses (ICMA/MDB standard) free immediate cashflow and prevent technical default.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Post-Shock Liquidity Arrival</div>
+        <div class="out-v good" id="pc-lag">28 days</div>
+        <div class="out-n">Days to first treasury liquidity (vs. 180+ days ex-post aid)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Immediate Fiscal Space Freed</div>
+        <div class="out-v good" id="pc-fisc">3.4% GDP</div>
+        <div class="out-n">Combined parametric payout + contingent draw + paused debt</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Compound-Shock Spread Surge</div>
+        <div class="out-v good" id="pc-spr">+118 bps</div>
+        <div class="out-n">Sovereign risk-spread spike (vs. +340 bps without buffers)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Sovereign Resilience Regime</div>
+        <div class="out-v" id="pc-reg">Layered Pre-Arranged Buffer</div>
+        <div class="out-n">Ex-post default spiral vs. cascade-aware stability</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPar = document.getElementById('pc-par') as HTMLInputElement | null;
+    const slCon = document.getElementById('pc-con') as HTMLInputElement | null;
+    const slCrdc = document.getElementById('pc-crdc') as HTMLInputElement | null;
+    if (!slPar || !slCon || !slCrdc) return;
+
+    const update = () => {
+      const par = parseFloat(slPar.value);
+      const con = parseFloat(slCon.value);
+      const crdc = parseFloat(slCrdc.value);
+
+      document.getElementById('pc-par-v')!.textContent = `${par.toFixed(0)}%`;
+      document.getElementById('pc-con-v')!.textContent = `${con.toFixed(0)}%`;
+      document.getElementById('pc-crdc-v')!.textContent = `${crdc.toFixed(0)}%`;
+
+      const np = (par - 10) / 85;
+      const nc = (con - 10) / 85;
+      const nd = (crdc - 10) / 85;
+
+      // Liquidity arrival lag (days): ~195 days ex-post donor/budget re-allocation -> ~12 days with parametric + Cat DDO
+      const lag = Math.max(12, Math.round(195 - 108 * np - 55 * nc - 22 * nd));
+
+      // Immediate fiscal space freed (% of GDP): ~0.4% -> up to ~5.6% GDP across payout + contingent draw + 24-mo debt pause
+      const fisc = Math.max(0.4, 0.4 + 1.4 * np + 1.8 * nc + 2.1 * nd);
+
+      // Post-shock sovereign spread surge (bps): +345 bps in unbuffered polycrisis -> +55 bps with full shock absorber
+      const spr = Math.max(50, Math.round(350 - 95 * np - 90 * nc - 115 * nd));
+
+      let reg = 'Layered Pre-Arranged Buffer';
+      if (np < 0.30 && nc < 0.30 && nd < 0.30) reg = 'Ex-Post Liquidity & Default Trap';
+      else if (lag <= 24 && fisc >= 4.2 && spr <= 105) reg = 'Cascade-Aware Sovereign Shield';
+
+      const lagEl = document.getElementById('pc-lag')!;
+      lagEl.textContent = `${lag} days`;
+      lagEl.className = 'out-v ' + (lag <= 35 ? 'good' : lag >= 110 ? 'warn' : '');
+
+      const fiscEl = document.getElementById('pc-fisc')!;
+      fiscEl.textContent = `${fisc.toFixed(1)}% GDP`;
+      fiscEl.className = 'out-v ' + (fisc >= 3.2 ? 'good' : fisc < 1.5 ? 'warn' : '');
+
+      const sprEl = document.getElementById('pc-spr')!;
+      sprEl.textContent = `+${spr} bps`;
+      sprEl.className = 'out-v ' + (spr <= 130 ? 'good' : spr >= 240 ? 'warn' : '');
+
+      const regEl = document.getElementById('pc-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Cascade-Aware Sovereign Shield' || reg === 'Layered Pre-Arranged Buffer' ? 'good' : 'warn');
+    };
+
+    [slPar, slCon, slCrdc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="pcf2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPar.value = b.dataset.par ?? '60';
+        slCon.value = b.dataset.con ?? '58';
+        slCrdc.value = b.dataset.crdc ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
