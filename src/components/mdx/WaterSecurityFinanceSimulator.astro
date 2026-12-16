@@ -1,0 +1,294 @@
+---
+/**
+ * Interactive Economist Simulator: Water Security Finance.
+ * Models how three water-finance levers—(1) Utility Creditworthiness & NRW Turnaround
+ * (cutting Non-Revenue Water from ~35%+ baseline via smart metering, tariff reform, and
+ * ring-fenced collections), (2) Blended Capital Stack & First-Loss Guarantees (layering
+ * concessional first-loss tranches and partial credit guarantees—modeled on the Water
+ * Financing Facility's ~42% risk coverage—to crowd in domestic pension funds and local-
+ * currency pooled bonds at 15-year tenors), and (3) Household Micro-WASH & Performance
+ * Co-Finance (WaterCredit / revolving funds and outcome-based sanitation contracts)—
+ * unlock private capital mobilization, lower borrowing costs, and close the $140B/yr
+ * WASH investment gap.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Water Security Finance Simulator',
+  title = 'Closing the Utility Creditworthiness Gap: NRW Turnaround × Blended Capital Stack × Local-Currency Pooling',
+  subtitle = 'Adjust utility NRW/cost-recovery reform, concessional first-loss risk coverage, and domestic local-currency bond pooling to simulate private capital leverage, local borrowing spread, and bankable utility share.',
+  source = 'Calibration: Anchored to World Bank / OECD ($6.7T water infrastructure gap to 2030; 35% average developing-country NRW), GWP Strategy 2026–2030 ($140B/yr WASH gap; 10%–15% LMIC GDP risk by 2050), Systemiq (9% private water share vs. 45% power / 87% telecoms), and Climate Finance Lab Water Financing Facility (10% baseline creditworthy utilities in Kenya; 42% risk coverage; up to 300 bps rate reduction & 15-yr tenors).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="wsf2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-nrw="20" data-bld="15" data-pol="15">Sub-Investment-Grade Trap</button>
+    <button type="button" class="pbtn" data-nrw="65" data-bld="60" data-pol="55">NRW Turnaround + Guarantees</button>
+    <button type="button" class="pbtn" data-nrw="85" data-bld="85" data-pol="90">Blended Pooled Local Bond Stack</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ws-nrw">Utility Creditworthiness &amp; NRW Turnaround (%)</label>
+          <span class="sl-val" id="ws-nrw-v">60%</span>
+        </div>
+        <input type="range" id="ws-nrw" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Smart metering, leak reduction (from 35%+ NRW), ring-fenced accounts, and cost-reflective tariffs with lifeline tiers.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ws-bld">Concessional First-Loss &amp; Guarantee Layer (%)</label>
+          <span class="sl-val" id="ws-bld-v">55%</span>
+        </div>
+        <input type="range" id="ws-bld" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Catalytic MDB/donor first-loss equity, debt-service reserves, and partial credit guarantees absorbing early commercial risk.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ws-pol">Local-Currency Bond Pooling &amp; Micro-WASH Scale (%)</label>
+          <span class="sl-val" id="ws-pol-v">55%</span>
+        </div>
+        <input type="range" id="ws-pol" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Aggregates mid-sized utilities into pooled local-currency bonds for domestic pension funds, eliminating FX mismatch.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Private Capital Leverage Ratio</div>
+        <div class="out-v good" id="ws-lev">4.8×</div>
+        <div class="out-n">Commercial dollars mobilized per $1 of concessional capital</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Local Borrowing Rate Reduction</div>
+        <div class="out-v good" id="ws-bps">-215 bps</div>
+        <div class="out-n">Interest-rate savings vs. unenhanced utility bank debt</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Effective Non-Revenue Water</div>
+        <div class="out-v good" id="ws-nrwo">23%</div>
+        <div class="out-n">Water lost to leaks or uncollected bills (baseline ~35%+)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Utility Financing Regime</div>
+        <div class="out-v" id="ws-reg">Blended Credit Graduation</div>
+        <div class="out-n">Grant-dependent vs. investment-grade bond issuer</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slNrw = document.getElementById('ws-nrw') as HTMLInputElement | null;
+    const slBld = document.getElementById('ws-bld') as HTMLInputElement | null;
+    const slPol = document.getElementById('ws-pol') as HTMLInputElement | null;
+    if (!slNrw || !slBld || !slPol) return;
+
+    const update = () => {
+      const nrw = parseFloat(slNrw.value);
+      const bld = parseFloat(slBld.value);
+      const pol = parseFloat(slPol.value);
+
+      document.getElementById('ws-nrw-v')!.textContent = `${nrw.toFixed(0)}%`;
+      document.getElementById('ws-bld-v')!.textContent = `${bld.toFixed(0)}%`;
+      document.getElementById('ws-pol-v')!.textContent = `${pol.toFixed(0)}%`;
+
+      const nn = (nrw - 10) / 85;
+      const nb = (bld - 10) / 85;
+      const np = (pol - 10) / 85;
+
+      // Private capital leverage ratio (x): ~0.8x in grant trap -> up to ~8.5x with creditworthy pooled bonds
+      const lev = Math.max(0.6, 0.7 + 2.6 * nn + 2.4 * nb + 2.8 * np);
+
+      // Borrowing spread reduction (bps): up to ~320 bps (WFF benchmark ~300 bps lower than alternatives)
+      const bps = Math.round(25 + 95 * nn + 110 * nb + 95 * np);
+
+      // Effective NRW (%): drops from ~40% down toward ~13% with smart metering & turnaround
+      const effNrw = Math.max(12, Math.round(41 - 26 * nn - 3 * np));
+
+      let reg = 'Blended Credit Graduation';
+      if (nn < 0.30 && nb < 0.30) reg = 'Grant-Dependent Credit Trap';
+      else if (lev >= 6.2 && effNrw <= 18) reg = 'Investment-Grade Pooled Scale';
+
+      const levEl = document.getElementById('ws-lev')!;
+      levEl.textContent = `${lev.toFixed(1)}×`;
+      levEl.className = 'out-v ' + (lev >= 4.0 ? 'good' : lev < 2.0 ? 'warn' : '');
+
+      const bpsEl = document.getElementById('ws-bps')!;
+      bpsEl.textContent = `-${bps} bps`;
+      bpsEl.className = 'out-v ' + (bps >= 180 ? 'good' : bps < 90 ? 'warn' : '');
+
+      const nrwEl = document.getElementById('ws-nrwo')!;
+      nrwEl.textContent = `${effNrw}%`;
+      nrwEl.className = 'out-v ' + (effNrw <= 22 ? 'good' : effNrw >= 33 ? 'warn' : '');
+
+      const regEl = document.getElementById('ws-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Investment-Grade Pooled Scale' || reg === 'Blended Credit Graduation' ? 'good' : 'warn');
+    };
+
+    [slNrw, slBld, slPol].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="wsf2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slNrw.value = b.dataset.nrw ?? '60';
+        slBld.value = b.dataset.bld ?? '55';
+        slPol.value = b.dataset.pol ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
