@@ -12,6 +12,20 @@ export const SITE = {
   locale: 'en-GB',
 };
 
+export const ORG = {
+  name: 'H Heuristics',
+  url: 'https://www.hheuristics.com',
+  sameAs: [
+    'https://www.hheuristics.com',
+    'https://globaloutlook.hheuristics.com',
+    'https://researchreports.hheuristics.com',
+    'https://digitalreports.hheuristics.com',
+    'https://polycrisisresilience.hheuristics.com',
+    'https://hheuristics.substack.com',
+    'https://youtube.com/@hheuristics',
+  ],
+};
+
 export const NAV = [
   { href: '/', label: 'Latest' },
   { href: '/topics/', label: 'Topics' },

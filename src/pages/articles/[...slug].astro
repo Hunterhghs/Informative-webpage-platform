@@ -5,7 +5,7 @@ import ArticleCard from '../../components/ArticleCard.astro';
 import KeyStats from '../../components/mdx/KeyStats.astro';
 import { mdxComponents } from '../../components/mdx';
 import { getArticles, formatDate, issueNo, type Article } from '../../lib/articles';
-import { SITE, topicById } from '../../site.config';
+import { SITE, ORG, topicById } from '../../site.config';
 import '../../styles/prose.css';
 
 export async function getStaticPaths() {
@@ -51,7 +51,9 @@ const jsonLd = {
   datePublished: data.date.toISOString(),
   dateModified: (data.updated ?? data.date).toISOString(),
   author: { '@type': 'Person', name: data.author },
-  publisher: { '@type': 'Organization', name: SITE.name },
+  publisher: { '@type': 'Organization', '@id': `${ORG.url}/#organization`, name: ORG.name, url: ORG.url },
+  isPartOf: { '@type': 'WebSite', name: SITE.name, url: new URL('/', Astro.site).href },
+  inLanguage: 'en',
   articleSection: topic.name,
   keywords: data.tags.join(', '),
   mainEntityOfPage: url,
