@@ -1,0 +1,291 @@
+---
+/**
+ * Interactive Economist Simulator: Digital Economy Development (Markets, Platforms & Infrastructure in LMICs).
+ * Models how three developing-economy levers—(1) Handset Affordability & Digital Literacy (closing GSMA's
+ * 3.1B usage gap and 14% gender / 25% rural divides to unlock $3.5T in 2023–2030 GDP), (2) Interoperable
+ * Digital Payments, DPI & Cross-Border Settlement (building on Global Findex 2025's 40% digital-account
+ * savings jump and regional rails like PAPSS), and (3) MSME Platform Onboarding, Trust & 4G/5G Quality
+ * (bridging UNCTAD Sept 2026's 16% LDC vs. 61% developed-economy digitally deliverable services export gap)—
+ * transform connectivity into formal financial inclusion, MSME platform growth, and digital services exports.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital Economy Development Simulator',
+  title = 'From Coverage to Digital Transformation: Usage-Gap Closure × Payment Rails × MSME Platforms',
+  subtitle = 'Adjust handset affordability & literacy, interoperable payment/DPI rails, and MSME platform & network quality to simulate LMIC mobile internet usage, formal digital savings, and digitally deliverable services export share.',
+  source = 'Calibration: Anchored to GSMA State of Mobile Internet Connectivity 2025–2026 (96% coverage vs. 3.1B usage gap; 25% SSA usage; $3.5T GDP & $1.3T gender-gap dividends), World Bank Global Findex 2025 (84% LMIC phone ownership; 40% developing-economy account savings, +16 pp since 2021; <50% LIC accounts), World Bank Digital Progress & Trends 2025 (84% HIC vs. 35% LMIC / 4% LIC 5G coverage), and UNCTAD Global Trade Update (Sept 2026: 16% LDC vs. 61% developed-economy DDS share).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="deds2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-usg="22" data-pay="25" data-plt="20">Coverage Without Usage (Status Quo Trap)</button>
+    <button type="button" class="pbtn" data-usg="56" data-pay="64" data-plt="48">Mobile-Money &amp; Domestic Platform Wave</button>
+    <button type="button" class="pbtn" data-usg="86" data-pay="88" data-plt="84">Full Digital-Development Leapfrog</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="de-usg">Handset Affordability &amp; Digital Literacy (%)</label>
+          <span class="sl-val" id="de-usg-v">54%</span>
+        </div>
+        <input type="range" id="de-usg" min="10" max="95" step="1" value="54" />
+        <div class="sl-hint">Cuts device taxes, offsets smartphone memory-cost shocks, and closes the 14% gender and 25% rural usage gaps.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="de-pay">Digital Payments, DPI &amp; Cross-Border Rails (PAPSS, %)</label>
+          <span class="sl-val" id="de-pay-v">58%</span>
+        </div>
+        <input type="range" id="de-pay" min="10" max="95" step="1" value="58" />
+        <div class="sl-hint">Connects local accounts to instant domestic payments and regional clearing so MSMEs can settle cross-border trade.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="de-plt">MSME Platform Onboarding, Trust &amp; 4G/5G Quality (%)</label>
+          <span class="sl-val" id="de-plt-v">50%</span>
+        </div>
+        <input type="range" id="de-plt" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Combines dispute resolution, consumer protection, logistics integration, and broadband capacity for small enterprises.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">LMIC Mobile Internet Usage</div>
+        <div class="out-v good" id="de-net">58%</div>
+        <div class="out-n">Active population online (vs. 25% SSA / 59% global baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Formal Account Savings Rate</div>
+        <div class="out-v good" id="de-sav">54%</div>
+        <div class="out-n">Adults saving digitally (vs. 40% Global Findex 2025 baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">DDS Share of Services Exports</div>
+        <div class="out-v" id="de-dds">34%</div>
+        <div class="out-n">Digitally deliverable services (16% LDC vs. 61% developed)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Digital Development Regime</div>
+        <div class="out-v" id="de-reg">Domestic Platform Transition</div>
+        <div class="out-n">Coverage-only stagnation vs. export-led digital leapfrog</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slUsg = document.getElementById('de-usg') as HTMLInputElement | null;
+    const slPay = document.getElementById('de-pay') as HTMLInputElement | null;
+    const slPlt = document.getElementById('de-plt') as HTMLInputElement | null;
+    if (!slUsg || !slPay || !slPlt) return;
+
+    const update = () => {
+      const usg = parseFloat(slUsg.value);
+      const pay = parseFloat(slPay.value);
+      const plt = parseFloat(slPlt.value);
+
+      document.getElementById('de-usg-v')!.textContent = `${usg.toFixed(0)}%`;
+      document.getElementById('de-pay-v')!.textContent = `${pay.toFixed(0)}%`;
+      document.getElementById('de-plt-v')!.textContent = `${plt.toFixed(0)}%`;
+
+      const nu = (usg - 10) / 85;
+      const np = (pay - 10) / 85;
+      const nm = (plt - 10) / 85;
+
+      // Active LMIC mobile internet usage (%): 24% baseline -> 88% near-universal
+      const net = Math.min(90, Math.round(24 + 40 * nu + 12 * np + 14 * nm));
+
+      // Adults saving in formal/digital financial accounts (%): 24% -> 80%
+      const sav = Math.min(82, Math.round(24 + 18 * nu + 30 * np + 10 * nm));
+
+      // Digitally deliverable services share of services exports (%): 15% LDC -> 56%
+      const dds = Math.min(58, Math.round(15 + 10 * nu + 16 * np + 17 * nm));
+
+      let reg = 'Domestic Platform Transition';
+      if (nu < 0.28 || np < 0.25) reg = 'Coverage-Only Stagnation';
+      else if (net >= 72 && dds >= 44) reg = 'Export-Led Digital Leapfrog';
+
+      const netEl = document.getElementById('de-net')!;
+      netEl.textContent = `${net}%`;
+      netEl.className = 'out-v ' + (net >= 62 ? 'good' : net < 38 ? 'warn' : '');
+
+      const savEl = document.getElementById('de-sav')!;
+      savEl.textContent = `${sav}%`;
+      savEl.className = 'out-v ' + (sav >= 55 ? 'good' : sav < 36 ? 'warn' : '');
+
+      const ddsEl = document.getElementById('de-dds')!;
+      ddsEl.textContent = `${dds}%`;
+      ddsEl.className = 'out-v ' + (dds >= 40 ? 'good' : dds < 24 ? 'warn' : '');
+
+      const regEl = document.getElementById('de-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Export-Led Digital Leapfrog' ? 'good' : reg === 'Coverage-Only Stagnation' ? 'warn' : '');
+    };
+
+    [slUsg, slPay, slPlt].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="deds2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slUsg.value = b.dataset.usg ?? '54';
+        slPay.value = b.dataset.pay ?? '58';
+        slPlt.value = b.dataset.plt ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
