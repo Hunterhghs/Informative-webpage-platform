@@ -1,0 +1,290 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Learning Curves Economics & the EMDE Spillover Index.
+ * Models how global Wright's Law hardware cost declines (solar PV ~20%–38% LR, BESS ~19% LR / -87%
+ * real pack decline 2013–2025 per BNEF, modular stacks ~20% vs. BoP/EPC ~10% per Princeton iScience
+ * Nov 2026) translate into delivered EMDE electricity costs—computing an interactive 0–100
+ * Learning-Curve Spillover to EMDEs Index, effective pass-through share, and delivered solar+BESS LCOE
+ * as a function of modularity, EMDE WACC (IEA Cost of Capital Observatory 2025), and local BoP/tariff friction.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive EMDE Learning-Curve Spillover Index Simulator',
+  title = 'Global Factory Learning vs. Local Friction: Computing the EMDE Spillover Index',
+  subtitle = 'Adjust global hardware modularity pass-through, EMDE real WACC, and local BoP/EPC learning & tariff openness to compute the 0–100 EMDE Spillover Index, realized cost pass-through, and delivered solar-plus-BESS LCOE.',
+  source = 'Calibration: Anchored to IRENA Renewable Power Generation Costs in 2024 (July 2025: solar $0.043/kWh, China $0.033, India $0.038; onshore wind $0.034; BESS -93% since 2010), BloombergNEF Dec 2025 Survey ($108/kWh global packs, -87% since 2013; $70/kWh stationary storage; +44%–56% regional tariff/cost spread), Princeton ZERO Lab (iScience Nov 2026: 20% modular stack vs. 10% BoP/EPC learning), and IEA Cost of Capital Observatory (2025).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="clsis2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-mod="55" data-wacc="13.5" data-bop="24">High-Friction EMDE (13.5% WACC + Tariffs)</button>
+    <button type="button" class="pbtn" data-mod="72" data-wacc="9.5" data-bop="56">Mid-Tier EMDE Baseline (India / Brazil)</button>
+    <button type="button" class="pbtn" data-mod="88" data-wacc="6.0" data-bop="86">De-Risked Frontier Spillover (6% WACC)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ls-mod">Global Hardware Modularity &amp; Tradability Share (%)</label>
+          <span class="sl-val" id="ls-mod-v">72%</span>
+        </div>
+        <input type="range" id="ls-mod" min="15" max="95" step="1" value="72" />
+        <div class="sl-hint">Share of project capex in mass-manufactured global hardware (~20% LR) vs. site-specific civil works (~10% LR).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ls-wacc">EMDE Real Cost of Capital (WACC, %)</label>
+          <span class="sl-val" id="ls-wacc-v">10.0%</span>
+        </div>
+        <input type="range" id="ls-wacc" min="4.0" max="16.0" step="0.5" value="10.0" />
+        <div class="sl-hint">High sovereign/FX risk premiums (10%–14% WACC) absorb hardware savings before they reach local tariffs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ls-bop">Local BoP/EPC Learning &amp; Tariff Openness (%)</label>
+          <span class="sl-val" id="ls-bop-v">52%</span>
+        </div>
+        <input type="range" id="ls-bop" min="10" max="95" step="1" value="52" />
+        <div class="sl-hint">Reflects zero clean-tech import duties, fast grid interconnection, and domestic installer/EPC experience curves.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">EMDE Spillover Index</div>
+        <div class="out-v good" id="ls-idx">64 / 100</div>
+        <div class="out-n">Composite 0–100 score of global-to-EMDE learning capture</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Realized Cost Pass-Through</div>
+        <div class="out-v good" id="ls-pas">66%</div>
+        <div class="out-n">Share of global factory cost decline reaching local LCOE</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Delivered Solar + BESS LCOE</div>
+        <div class="out-v" id="ls-lcoe">$74/MWh</div>
+        <div class="out-n">Firm hybrid power vs. $73 coal / $85 CCGT global baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Spillover Regime</div>
+        <div class="out-v" id="ls-reg">Partial Hardware Pass-Through</div>
+        <div class="out-n">Border-blocked learning vs. full frontier spillover</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slMod = document.getElementById('ls-mod') as HTMLInputElement | null;
+    const slWacc = document.getElementById('ls-wacc') as HTMLInputElement | null;
+    const slBop = document.getElementById('ls-bop') as HTMLInputElement | null;
+    if (!slMod || !slWacc || !slBop) return;
+
+    const update = () => {
+      const mod = parseFloat(slMod.value);
+      const wacc = parseFloat(slWacc.value);
+      const bop = parseFloat(slBop.value);
+
+      document.getElementById('ls-mod-v')!.textContent = `${mod.toFixed(0)}%`;
+      document.getElementById('ls-wacc-v')!.textContent = `${wacc.toFixed(1)}%`;
+      document.getElementById('ls-bop-v')!.textContent = `${bop.toFixed(0)}%`;
+
+      const nm = (mod - 15) / 80;
+      const nw = (16 - wacc) / 12; // higher is better (lower WACC)
+      const nb = (bop - 10) / 85;
+
+      // Composite EMDE Spillover Index (0-100)
+      const idx = Math.min(96, Math.max(18, Math.round(18 + 30 * nm + 26 * nw + 22 * nb)));
+
+      // Effective realized pass-through of global factory learning (%)
+      const pas = Math.min(95, Math.max(22, Math.round(22 + 26 * nm + 24 * nw + 23 * nb)));
+
+      // Delivered firm Solar + 4-hr BESS LCOE ($/MWh): ~$44 frontier -> ~$118 high-friction
+      const lcoe = Math.max(42, Math.round(118 - 22 * nm - 32 * nw - 22 * nb));
+
+      let reg = 'Partial Hardware Pass-Through';
+      if (idx < 45 || wacc >= 13.0) reg = 'Border-Blocked Learning';
+      else if (idx >= 76 && lcoe <= 62) reg = 'Full Frontier Spillover';
+
+      const idxEl = document.getElementById('ls-idx')!;
+      idxEl.textContent = `${idx} / 100`;
+      idxEl.className = 'out-v ' + (idx >= 70 ? 'good' : idx < 48 ? 'warn' : '');
+
+      const pasEl = document.getElementById('ls-pas')!;
+      pasEl.textContent = `${pas}%`;
+      pasEl.className = 'out-v ' + (pas >= 70 ? 'good' : pas < 48 ? 'warn' : '');
+
+      const lcoeEl = document.getElementById('ls-lcoe')!;
+      lcoeEl.textContent = `$${lcoe}/MWh`;
+      lcoeEl.className = 'out-v ' + (lcoe <= 68 ? 'good' : lcoe >= 88 ? 'warn' : '');
+
+      const regEl = document.getElementById('ls-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Full Frontier Spillover' ? 'good' : reg === 'Border-Blocked Learning' ? 'warn' : '');
+    };
+
+    [slMod, slWacc, slBop].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="clsis2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slMod.value = b.dataset.mod ?? '72';
+        slWacc.value = b.dataset.wacc ?? '10.0';
+        slBop.value = b.dataset.bop ?? '52';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
