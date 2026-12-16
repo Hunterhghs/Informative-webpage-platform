@@ -1,0 +1,294 @@
+---
+/**
+ * Interactive Economist Simulator: Energy Access Finance.
+ * Models how three distributed-energy finance levers—(1) WACC Compression & Local-Currency
+ * Hedging (narrowing Africa/EMDE WACC from >18% toward single digits via concessional
+ * blended debt, RBF per-connection grants like Nigeria DARES $750M, and FX risk wraps),
+ * (2) Productive-Use Load Factor Expansion (PURE daytime loads—milling, irrigation, cold
+ * storage, telecom anchors—lifting mini-grid load factors from 22% residential-only to
+ * 40%+ and cutting ESMAP LCOE from $0.38/kWh toward $0.20/kWh), and (3) DC Solar-Battery
+ * & Interconnected Mesh-Grid Capex Efficiency (eliminating AC conversion losses, sharing
+ * storage, and lowering battery capex—27% of system cost)—compress mini-grid tariffs,
+ * lift developer equity IRR, and unlock commercial project finance.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Energy Access Finance Simulator',
+  title = 'Compressing Mini-Grid LCOE: WACC Compression × Productive-Use Load Factor × DC Solar-Battery Efficiency',
+  subtitle = 'Adjust blended WACC compression, daytime productive-use load factor, and DC solar-battery / interconnected efficiency to simulate mini-grid LCOE ($/kWh), effective WACC, and private capital mobilization.',
+  source = 'Calibration: Anchored to IEA World Energy Outlook 2025 (730M without power; $23B/yr to 2035), IEA Cost of Capital Observatory / F20 2025 (>18% Africa WACC vs. <5% Europe/US; financing >50% of solar LCOE; 100 bps WACC cut saves $150B/yr across EMDEs), World Bank ESMAP Mini Grids for Half a Billion People (217,000 mini-grids / $127B; 22%→40% load factor cuts LCOE to $0.20/kWh by 2030), and Mission 300 / Nigeria DARES ($750M catalyzing $1.1B private capital).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="eaf2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-wacc="15" data-pure="20" data-dc="20">High-WACC Residential Mini-Grid</button>
+    <button type="button" class="pbtn" data-wacc="62" data-pure="60" data-dc="55">DARES RBF + Agro-Milling</button>
+    <button type="button" class="pbtn" data-wacc="88" data-pure="88" data-dc="85">Compressed WACC + PURE + DC Mesh</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ea-wacc">WACC Compression &amp; RBF Grant Blend (%)</label>
+          <span class="sl-val" id="ea-wacc-v">60%</span>
+        </div>
+        <input type="range" id="ea-wacc" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Concessional debt, per-connection RBF grants (DARES), and local-currency FX hedging cut Africa WACC from &gt;18% toward 7%–9%.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ea-pure">Productive-Use Load Factor (PURE Appliances, %)</label>
+          <span class="sl-val" id="ea-pure-v">58%</span>
+        </div>
+        <input type="range" id="ea-pure" min="10" max="95" step="1" value="58" />
+        <div class="sl-hint">Daytime milling, solar irrigation, cold storage &amp; telecom anchor loads lift utilization from 22% to 40%+ (ESMAP).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ea-dc">DC Solar-Battery &amp; Interconnected Mesh Efficiency (%)</label>
+          <span class="sl-val" id="ea-dc-v">55%</span>
+        </div>
+        <input type="range" id="ea-dc" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Native DC appliances, LFP battery learning curves (27% of capex), and undergrid interconnection shrink hardware cost.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Blended Effective WACC</div>
+        <div class="out-v good" id="ea-wout">10.4%</div>
+        <div class="out-n">Down from &gt;18% unenhanced African energy WACC</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Mini-Grid Levelized Cost (LCOE)</div>
+        <div class="out-v good" id="ea-lcoe">$0.26/kWh</div>
+        <div class="out-n">ESMAP 2030 frontier ~$0.20/kWh vs. $0.38–$0.55 baseline</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">System Load Factor</div>
+        <div class="out-v good" id="ea-lf">36%</div>
+        <div class="out-n">Daytime PURE utilization (22% residential → 45%+ anchor)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Energy Access Finance Regime</div>
+        <div class="out-v" id="ea-reg">Bankable PURE Scale-Up</div>
+        <div class="out-n">Grant-trapped vs. commercial project-finance grade</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slWacc = document.getElementById('ea-wacc') as HTMLInputElement | null;
+    const slPure = document.getElementById('ea-pure') as HTMLInputElement | null;
+    const slDc = document.getElementById('ea-dc') as HTMLInputElement | null;
+    if (!slWacc || !slPure || !slDc) return;
+
+    const update = () => {
+      const wacc = parseFloat(slWacc.value);
+      const pure = parseFloat(slPure.value);
+      const dc = parseFloat(slDc.value);
+
+      document.getElementById('ea-wacc-v')!.textContent = `${wacc.toFixed(0)}%`;
+      document.getElementById('ea-pure-v')!.textContent = `${pure.toFixed(0)}%`;
+      document.getElementById('ea-dc-v')!.textContent = `${dc.toFixed(0)}%`;
+
+      const nw = (wacc - 10) / 85;
+      const np = (pure - 10) / 85;
+      const nd = (dc - 10) / 85;
+
+      // Effective WACC (%): drops from ~18.5% down toward ~6.5% with concessional blend + FX hedging + PURE anchor credit
+      const effWacc = Math.max(6.2, 18.6 - 10.2 * nw - 1.4 * np - 0.8 * nd);
+
+      // Load factor (%): rises from ~18% residential-only toward ~48% with strong daytime PURE + telecom anchors
+      const lf = Math.min(50, Math.round(17 + 28 * np + 4 * nd));
+
+      // Mini-grid LCOE ($/kWh): drops from ~$0.52/kWh down toward ~$0.18/kWh (ESMAP 2030 frontier $0.20/kWh)
+      const lcoe = Math.max(0.18, 0.53 - 0.14 * nw - 0.13 * np - 0.08 * nd);
+
+      let reg = 'Bankable PURE Scale-Up';
+      if (nw < 0.30 && np < 0.30) reg = 'High-WACC Diesel Trap';
+      else if (lcoe <= 0.22 && effWacc <= 9.0) reg = 'Grid-Parity Project Finance';
+
+      const woutEl = document.getElementById('ea-wout')!;
+      woutEl.textContent = `${effWacc.toFixed(1)}%`;
+      woutEl.className = 'out-v ' + (effWacc <= 10.5 ? 'good' : effWacc >= 14.5 ? 'warn' : '');
+
+      const lcoeEl = document.getElementById('ea-lcoe')!;
+      lcoeEl.textContent = `$${lcoe.toFixed(2)}/kWh`;
+      lcoeEl.className = 'out-v ' + (lcoe <= 0.25 ? 'good' : lcoe >= 0.38 ? 'warn' : '');
+
+      const lfEl = document.getElementById('ea-lf')!;
+      lfEl.textContent = `${lf}%`;
+      lfEl.className = 'out-v ' + (lf >= 35 ? 'good' : lf < 24 ? 'warn' : '');
+
+      const regEl = document.getElementById('ea-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Grid-Parity Project Finance' || reg === 'Bankable PURE Scale-Up' ? 'good' : 'warn');
+    };
+
+    [slWacc, slPure, slDc].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="eaf2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slWacc.value = b.dataset.wacc ?? '60';
+        slPure.value = b.dataset.pure ?? '58';
+        slDc.value = b.dataset.dc ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
