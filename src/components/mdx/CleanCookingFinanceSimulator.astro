@@ -1,0 +1,293 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Cooking Finance.
+ * Models how three clean-cooking finance mechanisms—(1) High-Integrity Metered Carbon &
+ * Digital MRV (ICVCM CCP / Verra VM0050 / Gold Standard Metered / Article 6.4 commanding
+ * €10–15+/tCO2e vs. €3–5 legacy survey credits), (2) Health-Telemetry Results-Based
+ * Financing (SUMs + PM2.5 / aDALY outcome payments cutting upfront Tier 4+ stove costs
+ * 70%–90% for low-income households and curbing stove stacking), and (3) Local Biochar
+ * TLUD & Renewable eCooking Loops (biochar durable CDR at $120–$160+/tCO2 plus soil-yield
+ * co-benefits without imported-LPG foreign-exchange and subsidy traps)—transform clean
+ * cooking from a fuel-import liability into a self-funding development asset.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Cooking Finance Simulator',
+  title = 'Financing Clean Cooking Without Imported-Fuel Traps: dMRV Carbon × Health-Telemetry RBF × Biochar Loops',
+  subtitle = 'Adjust metered carbon integrity, health-telemetry RBF co-financing, and local biochar/eCooking share to simulate upfront household subsidy coverage, annual household financial return, and foreign-exchange fuel exposure.',
+  source = 'Calibration: Anchored to IEA World Energy Outlook 2025 & Clean Cooking Factsheet 2026 (2B without access; 2.5M premature deaths/yr; $4B/yr to 2040; 1.25 Gt CO2e/yr), ICVCM / Verra VM0050 / Gold Standard Metered & Article 6.4 2026 pricing (€3–5 legacy vs. €10–15+ CCP/metered), World Bank / MECS RBF (70%–90% upfront Tier 4+ coverage), and Biochar CDR / IBI Smallholder TLUD benchmarks ($120–$160/tCO2e; ≥2 tCO2e/farm C-sink).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ccf2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-dmrv="20" data-rbf="15" data-bio="15">Imported LPG + Legacy Credits</button>
+    <button type="button" class="pbtn" data-dmrv="72" data-rbf="68" data-bio="45">Metered eCooking + Health RBF</button>
+    <button type="button" class="pbtn" data-dmrv="88" data-rbf="82" data-bio="88">dMRV + Health Telemetry + Biochar Loop</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-dmrv">Metered Carbon &amp; Digital MRV Integrity (%)</label>
+          <span class="sl-val" id="cc-dmrv-v">65%</span>
+        </div>
+        <input type="range" id="cc-dmrv" min="10" max="95" step="1" value="65" />
+        <div class="sl-hint">SUMs sensors, smart meters &amp; ICVCM CCP / Article 6.4 standards lift credit prices from €3–5 to €10–15+/tCO₂e.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-rbf">Health-Telemetry RBF &amp; Concessional Co-Finance (%)</label>
+          <span class="sl-val" id="cc-rbf-v">60%</span>
+        </div>
+        <input type="range" id="cc-rbf" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Outcome payments tied to verified PM₂.₅ / aDALY reductions cover 70%–90% of Tier 4+ upfront stove cost and curb stacking.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cc-bio">Local Biochar TLUD &amp; Renewable eCooking Share (%)</label>
+          <span class="sl-val" id="cc-bio-v">55%</span>
+        </div>
+        <input type="range" id="cc-bio" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Replaces imported LPG with local crop-residue pyrolysis (biochar CDR at $120–$160/t + soil yield) or clean domestic power.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Upfront Appliance Cost Covered</div>
+        <div class="out-v good" id="cc-cov">74%</div>
+        <div class="out-n">Share of Tier 4+ stove capex financed via carbon + RBF</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Annual Household Net Gain</div>
+        <div class="out-v good" id="cc-net">+$142/yr</div>
+        <div class="out-n">Fuel savings + biochar C-sink/yield minus repayments</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Imported-Fuel FX Vulnerability</div>
+        <div class="out-v good" id="cc-fx">34%</div>
+        <div class="out-n">Exposure to LPG import price &amp; subsidy shocks (lower is better)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Clean Cooking Finance Regime</div>
+        <div class="out-v" id="cc-reg">Blended Domestic Transition</div>
+        <div class="out-n">Imported-fuel trap vs. circular carbon-health finance</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slDmrv = document.getElementById('cc-dmrv') as HTMLInputElement | null;
+    const slRbf = document.getElementById('cc-rbf') as HTMLInputElement | null;
+    const slBio = document.getElementById('cc-bio') as HTMLInputElement | null;
+    if (!slDmrv || !slRbf || !slBio) return;
+
+    const update = () => {
+      const dmrv = parseFloat(slDmrv.value);
+      const rbf = parseFloat(slRbf.value);
+      const bio = parseFloat(slBio.value);
+
+      document.getElementById('cc-dmrv-v')!.textContent = `${dmrv.toFixed(0)}%`;
+      document.getElementById('cc-rbf-v')!.textContent = `${rbf.toFixed(0)}%`;
+      document.getElementById('cc-bio-v')!.textContent = `${bio.toFixed(0)}%`;
+
+      const nd = (dmrv - 10) / 85;
+      const nr = (rbf - 10) / 85;
+      const nb = (bio - 10) / 85;
+
+      // Upfront appliance capex covered (%) — World Bank / carbon-backed RBF covers 70%-90% at scale
+      const cov = Math.min(94, Math.round(18 + 34 * nd + 36 * nr + 10 * nb));
+
+      // Annual household net gain ($/yr): fuel savings + biochar C-sink/soil dividend vs. LPG refill/FX drag
+      const net = Math.round(-25 + 68 * nd + 52 * nr + 145 * nb);
+
+      // Imported-fuel FX & subsidy vulnerability (%): high when relying on imported LPG, drops sharply with biochar/domestic eCooking
+      const fx = Math.max(8, Math.round(88 - 72 * nb - 8 * nd));
+
+      let reg = 'Blended Domestic Transition';
+      if (nb < 0.30 && nd < 0.35) reg = 'Imported-LPG Subsidy Trap';
+      else if (cov >= 80 && fx <= 25 && net >= 165) reg = 'Circular Biochar-Health Loop';
+
+      const covEl = document.getElementById('cc-cov')!;
+      covEl.textContent = `${cov}%`;
+      covEl.className = 'out-v ' + (cov >= 70 ? 'good' : cov < 40 ? 'warn' : '');
+
+      const netEl = document.getElementById('cc-net')!;
+      netEl.textContent = `${net >= 0 ? '+' : ''}$${net}/yr`;
+      netEl.className = 'out-v ' + (net >= 110 ? 'good' : net < 30 ? 'warn' : '');
+
+      const fxEl = document.getElementById('cc-fx')!;
+      fxEl.textContent = `${fx}%`;
+      fxEl.className = 'out-v ' + (fx <= 35 ? 'good' : fx >= 65 ? 'warn' : '');
+
+      const regEl = document.getElementById('cc-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Circular Biochar-Health Loop' || reg === 'Blended Domestic Transition' ? 'good' : 'warn');
+    };
+
+    [slDmrv, slRbf, slBio].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ccf2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slDmrv.value = b.dataset.dmrv ?? '65';
+        slRbf.value = b.dataset.rbf ?? '60';
+        slBio.value = b.dataset.bio ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
