@@ -1,0 +1,293 @@
+---
+/**
+ * Interactive Economist Simulator: Cooling Access Finance.
+ * Models how three cooling-finance mechanisms—(1) PAYGO & Cooling-as-a-Service (CaaS)
+ * Subscription Models (eliminating upfront capex for solar cold storage, fans & high-efficiency
+ * HVAC), (2) Utility-Linked On-Bill Financing / Repayment (0%–2.99% utility-bill recovery
+ * paired with peak-demand shaving), and (3) Heat-Productivity & Spoilage Payback
+ * (UNEP Global Cooling Watch 2025: 8,500 TWh/yr & $17T cumulative electricity savings by
+ * 2050; IFC Cooler Finance: $5.6T bill savings & $1.8T avoided peak power capex; ILO: $2.4T
+ * / 80M jobs heat-stress loss by 2030)—convert upfront capital barriers into self-funding
+ * cashflows.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Cooling Access Finance Simulator',
+  title = 'Financing Sustainable Cooling: PAYGO & CaaS × Utility On-Bill × Heat-Productivity Payback',
+  subtitle = 'Adjust upfront capex deferral via PAYGO/CaaS, utility on-bill financing terms, and passive-first efficiency gains to simulate monthly household/SME cashflow, payback period, and avoided heat-productivity loss.',
+  source = 'Calibration: Anchored to UNEP Global Cooling Watch 2025 ($1.3T/yr or $17T cumulative 2025–2050 electricity savings; 41% lower 2050 cooling capacity via passive + low-energy), IFC Cooler Finance Report ($300B→$600B EMDE market; $400B–$800B access gap; $5.6T bill savings & $1.8T avoided peak power), U.S. Utility OBF Benchmarks (0%–2.99% on-bill terms, 5–10 yr payback), and ILO Working on a Warmer Planet ($2.4T / 80M full-time jobs heat-stress loss by 2030).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="caf2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-pay="20" data-obf="15" data-eff="25">Upfront Cash Barrier</button>
+    <button type="button" class="pbtn" data-pay="68" data-obf="60" data-eff="62">PAYGO + Solar Cold Chain</button>
+    <button type="button" class="pbtn" data-pay="85" data-obf="90" data-eff="85">Utility OBF + Passive-First</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cf-pay">PAYGO / Cooling-as-a-Service (CaaS) Adoption (%)</label>
+          <span class="sl-val" id="cf-pay-v">60%</span>
+        </div>
+        <input type="range" id="cf-pay" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Converts upfront equipment cost into pay-per-use or subscription fees; removes collateral &amp; maintenance risk.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cf-obf">Utility On-Bill Financing &amp; Concessional Rate Support (%)</label>
+          <span class="sl-val" id="cf-obf-v">55%</span>
+        </div>
+        <input type="range" id="cf-obf" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">0%–2.99% utility-bill repayment tied to meter savings, cutting WACC and avoiding peak-generation capex ($1.8T).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cf-eff">Passive-First Design &amp; High-Efficiency Cooling (%)</label>
+          <span class="sl-val" id="cf-eff-v">58%</span>
+        </div>
+        <input type="range" id="cf-eff" min="15" max="95" step="1" value="58" />
+        <div class="sl-hint">Cool roofs, shading, fans + inverter AC cut energy use 30%+ (UNEP 2025) and shrink financed equipment size.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Effective Capital Payback Period</div>
+        <div class="out-v good" id="cf-pbk">3.4 yrs</div>
+        <div class="out-n">Months/years for energy &amp; productivity gains to repay capex</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Net Monthly Cashflow Benefit</div>
+        <div class="out-v good" id="cf-csh">+$48/mo</div>
+        <div class="out-n">Productivity + spoilage/bill savings minus fee</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Heat-Productivity Loss Recovered</div>
+        <div class="out-v good" id="cf-prd">64%</div>
+        <div class="out-n">Share of local heat-stress output penalty avoided</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cooling Finance Regime</div>
+        <div class="out-v" id="cf-reg">Self-Funding Rollout</div>
+        <div class="out-n">Capex trap vs. bankable cooling-as-a-service</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slPay = document.getElementById('cf-pay') as HTMLInputElement | null;
+    const slObf = document.getElementById('cf-obf') as HTMLInputElement | null;
+    const slEff = document.getElementById('cf-eff') as HTMLInputElement | null;
+    if (!slPay || !slObf || !slEff) return;
+
+    const update = () => {
+      const pay = parseFloat(slPay.value);
+      const obf = parseFloat(slObf.value);
+      const eff = parseFloat(slEff.value);
+
+      document.getElementById('cf-pay-v')!.textContent = `${pay.toFixed(0)}%`;
+      document.getElementById('cf-obf-v')!.textContent = `${obf.toFixed(0)}%`;
+      document.getElementById('cf-eff-v')!.textContent = `${eff.toFixed(0)}%`;
+
+      const np = (pay - 10) / 85;
+      const no = (obf - 10) / 85;
+      const ne = (eff - 15) / 80;
+
+      // Effective payback period (years): ~7.5 yrs without finance/efficiency -> ~1.9 yrs with OBF + passive-first
+      const payback = Math.max(1.8, 7.6 - 2.1 * np - 1.9 * no - 1.8 * ne);
+
+      // Net monthly cashflow gain per household/micro-enterprise ($/mo)
+      const cashflow = Math.round(-12 + 42 * np + 34 * no + 38 * ne);
+
+      // Share of heat-stress productivity & cold-chain spoilage loss recovered (%)
+      const prodRec = Math.min(92, Math.round(18 + 30 * np + 20 * no + 26 * ne));
+
+      let reg = 'Self-Funding Rollout';
+      if (np < 0.30 && no < 0.30) reg = 'Upfront Capex Exclusion';
+      else if (payback <= 3.0 && cashflow >= 45) reg = 'Cashflow-Positive Scale';
+
+      const pbkEl = document.getElementById('cf-pbk')!;
+      pbkEl.textContent = `${payback.toFixed(1)} yrs`;
+      pbkEl.className = 'out-v ' + (payback <= 3.5 ? 'good' : payback >= 5.5 ? 'warn' : '');
+
+      const cshEl = document.getElementById('cf-csh')!;
+      cshEl.textContent = `${cashflow >= 0 ? '+' : ''}$${cashflow}/mo`;
+      cshEl.className = 'out-v ' + (cashflow >= 35 ? 'good' : cashflow < 10 ? 'warn' : '');
+
+      const prdEl = document.getElementById('cf-prd')!;
+      prdEl.textContent = `${prodRec}%`;
+      prdEl.className = 'out-v ' + (prodRec >= 65 ? 'good' : prdEl < 35 ? 'warn' : '');
+
+      const regEl = document.getElementById('cf-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Cashflow-Positive Scale' || reg === 'Self-Funding Rollout' ? 'good' : 'warn');
+    };
+
+    [slPay, slObf, slEff].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="caf2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slPay.value = b.dataset.pay ?? '60';
+        slObf.value = b.dataset.obf ?? '55';
+        slEff.value = b.dataset.eff ?? '58';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
