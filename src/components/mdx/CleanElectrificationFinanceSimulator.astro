@@ -1,0 +1,310 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Electrification Finance in Emerging Economies.
+ * Models how four capital-structure levers—(1) Grid & Transmission Co-Investment (closing the $600B+/yr 2030
+ * network requirement and clearing 2,500+ GW connection queues), (2) Utility-Scale & Distributed Storage Finance
+ * ($100B+/yr global battery surge; $108/kWh packs), (3) Utility Bankability & Loss Reduction (cutting 30%–40%
+ * commercial losses toward 10%–15% via National Energy Compacts & smart metering), and (4) Blended WACC
+ * Compression & End-Use Credit (narrowing the 2×–3× EMDE WACC gap for e-mobility, clean cooking & cooling)—
+ * shift delivered clean-electrification LCOE, queue clearance speed, avoided fossil import bill, and finance regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Electrification Capital-Stack Simulator',
+  title = 'Financing the Age of Electricity: Grid Capital × Storage × Utility Bankability × Blended WACC Compression',
+  subtitle = 'Adjust the four clean-electrification finance levers to simulate delivered solar-plus-storage power cost ($/MWh), grid-queue clearance speed, annual fossil-import savings (% of fuel bill), and overall electrification finance regime.',
+  source = 'Calibration: Anchored to IEA World Energy Investment 2026 ($3.4T total energy investment; $2.0T electricity + end-use electrification; ~$550B grids [+20% YoY]; >$100B power-sector battery storage; $260B fossil-import savings across 5 importing regions in 2025), IEA Electricity 2026 & Electricity Grids (3.6%/yr demand growth 2026–2030; >2,500–3,000 GW connection queues; >$600B/yr 2030 grid target; >80M km lines by 2040), World Bank Mission 300 (up to $30B Africa energy commitment; Guinea commercial losses 40%→20% by 2030), and H Heuristics Clean Economic Convergence (Nov 2026: $108/kWh battery packs; 2×–3× EMDE WACC gap).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cef2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-grd="22" data-sto="20" data-utl="24" data-wac="18">Grid-Delayed &amp; High-WACC EMDE</button>
+    <button type="button" class="pbtn" data-grd="54" data-sto="56" data-utl="50" data-wac="52">Transitional Compact (Mission 300 Path)</button>
+    <button type="button" class="pbtn" data-grd="88" data-sto="88" data-utl="84" data-wac="86">Bankable Clean Electrification Stack</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ce-grd">Grid Expansion &amp; Digitalization Capital (%)</label>
+          <span class="sl-val" id="ce-grd-v">54%</span>
+        </div>
+        <input type="range" id="ce-grd" min="10" max="95" step="1" value="54" />
+        <div class="sl-hint">Transmission, substations, and grid-enhancing tech clearing the 5–15 yr permitting &amp; queue bottleneck.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ce-sto">Utility &amp; Distributed Battery Storage (%)</label>
+          <span class="sl-val" id="ce-sto-v">56%</span>
+        </div>
+        <input type="range" id="ce-sto" min="10" max="95" step="1" value="56" />
+        <div class="sl-hint">Co-locates $108/kWh battery packs with solar PV to cut evening peak curtailment and diesel backup.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ce-utl">Utility Bankability &amp; Loss Reduction (%)</label>
+          <span class="sl-val" id="ce-utl-v">50%</span>
+        </div>
+        <input type="range" id="ce-utl" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Smart/pre-paid metering &amp; National Energy Compacts cutting commercial losses from ~40% toward &lt;15%.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ce-wac">Blended WACC Compression &amp; End-Use Credit (%)</label>
+          <span class="sl-val" id="ce-wac-v">52%</span>
+        </div>
+        <input type="range" id="ce-wac" min="10" max="95" step="1" value="52" />
+        <div class="sl-hint">FX guarantees &amp; concessional first-loss tranches narrowing the 2×–3× EMDE financing penalty.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Delivered Solar+Storage LCOE</div>
+        <div class="out-v good" id="ce-lcoe">$61 / MWh</div>
+        <div class="out-n">All-in grid-firm power cost ($98 high-WACC → $42 compressed)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Effective Project WACC</div>
+        <div class="out-v" id="ce-rwac">8.9%</div>
+        <div class="out-n">Nominal USD-equiv. cost of capital (14.5% penalized → 5.5% blended)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fossil Import Bill Avoided</div>
+        <div class="out-v good" id="ce-imp">-28%</div>
+        <div class="out-n">Reduction in imported LNG, diesel &amp; coal power-fuel outlays</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Electrification Regime</div>
+        <div class="out-v" id="ce-reg">Transitional Compact</div>
+        <div class="out-n">Grid-constrained lock-in vs. self-financing Age of Electricity</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slGrd = document.getElementById('ce-grd') as HTMLInputElement | null;
+    const slSto = document.getElementById('ce-sto') as HTMLInputElement | null;
+    const slUtl = document.getElementById('ce-utl') as HTMLInputElement | null;
+    const slWac = document.getElementById('ce-wac') as HTMLInputElement | null;
+    if (!slGrd || !slSto || !slUtl || !slWac) return;
+
+    const update = () => {
+      const grd = parseFloat(slGrd.value);
+      const sto = parseFloat(slSto.value);
+      const utl = parseFloat(slUtl.value);
+      const wac = parseFloat(slWac.value);
+
+      document.getElementById('ce-grd-v')!.textContent = `${grd.toFixed(0)}%`;
+      document.getElementById('ce-sto-v')!.textContent = `${sto.toFixed(0)}%`;
+      document.getElementById('ce-utl-v')!.textContent = `${utl.toFixed(0)}%`;
+      document.getElementById('ce-wac-v')!.textContent = `${wac.toFixed(0)}%`;
+
+      const ng = (grd - 10) / 85;
+      const ns = (sto - 10) / 85;
+      const nu = (utl - 10) / 85;
+      const nw = (wac - 10) / 85;
+
+      // Effective WACC (%): 14.5% unmitigated -> 5.4% blended + bankable utility
+      const rwac = Math.max(5.2, 14.5 - 5.8 * nw - 3.3 * nu);
+
+      // Delivered Solar+Storage LCOE ($/MWh): $98 penalized -> $41 fully integrated
+      const lcoe = Math.round(98 - 22 * nw - 15 * ns - 11 * nu - 9 * ng);
+
+      // Fossil import bill avoided (%): -6% stalled -> -54% full clean electrification
+      const imp = Math.round(6 + 16 * ng + 15 * ns + 9 * nw + 8 * nu);
+
+      let reg = 'Transitional Compact';
+      if (ng < 0.28 || rwac >= 12.2) reg = 'Grid-Delay Fossil Lock-In';
+      else if (lcoe <= 50 && rwac <= 7.2 && ng >= 0.72) reg = 'Bankable Clean Electrification';
+
+      const lcoeEl = document.getElementById('ce-lcoe')!;
+      lcoeEl.textContent = `$${lcoe} / MWh`;
+      lcoeEl.className = 'out-v ' + (lcoe <= 52 ? 'good' : lcoe >= 80 ? 'warn' : '');
+
+      const wacEl = document.getElementById('ce-rwac')!;
+      wacEl.textContent = `${rwac.toFixed(1)}%`;
+      wacEl.className = 'out-v ' + (rwac <= 7.5 ? 'good' : rwac >= 11.8 ? 'warn' : '');
+
+      const impEl = document.getElementById('ce-imp')!;
+      impEl.textContent = `-${imp}%`;
+      impEl.className = 'out-v ' + (imp >= 38 ? 'good' : imp <= 16 ? 'warn' : '');
+
+      const regEl = document.getElementById('ce-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Bankable Clean Electrification'
+          ? 'good'
+          : reg === 'Grid-Delay Fossil Lock-In'
+            ? 'warn'
+            : '');
+    };
+
+    [slGrd, slSto, slUtl, slWac].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cef2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slGrd.value = b.dataset.grd ?? '54';
+        slSto.value = b.dataset.sto ?? '56';
+        slUtl.value = b.dataset.utl ?? '50';
+        slWac.value = b.dataset.wac ?? '52';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
