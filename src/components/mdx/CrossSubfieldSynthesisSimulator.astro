@@ -1,0 +1,313 @@
+---
+/**
+ * Interactive Economist Simulator: Cross-Subfield Synthesis of the H Heuristics Economic Framework.
+ * Models how coupling four integrated architecture layers—(1) Clean & Digital Infrastructure Finance (compressing
+ * the 2x–3x EMDE WACC gap and Africa's ~2% clean-investment share), (2) Technology Diffusion & Absorption
+ * (converting 1,101x solar cost drops & $108/kWh batteries into firm/household productivity), (3) Trap Escape &
+ * Preventive Resilience (breaking the 5 named structural traps: Heat, Survivability, Education–Climate, Pollution,
+ * and Debt–Adaptation), and (4) Cross-Sector Appraisal & Open Knowledge Diffusion (85/15 field-formation focus
+ * across 96 codified terms & 11 diagnostic indices)—shifts the 2027–2100 convergence ratio, cumulative CO₂
+ * pathway (2,814 Gt fossil vs. 633 Gt clean), and human-welfare DALY dividend.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Cross-Subfield Framework Simulator',
+  title = 'Integrated H Heuristics Architecture: Finance × Diffusion × Trap Escape × Cross-Sector Appraisal',
+  subtitle = 'Adjust the four integrated framework pillars to simulate 2100 LMIC income convergence (% of HIC level), cumulative convergence CO₂ pathway (GtCO₂), annual intersectoral multiplier lift, and overall framework integration regime.',
+  source = 'Calibration: Anchored to H Heuristics Full Glossary of Terms & Subfields (HX-2026-102, Dec 14 2026: 96 codified entries across 789 items & 6 portals; 52/96 [54.2%] Formalized), H Heuristics Institutional Update (HH-2026-UPD-1203, Dec 3 2026, Zenodo DOI 10.5281/zenodo.24811784: 1,218+ CC BY 4.0 works, 11 diagnostic indices, 5 named structural traps, 950k base-case DALYs & $340M–$811.7M PV), and Clean Economic Convergence (Nov 2026: 13%→23% LMIC catch-up 2000–2024; 2,814 Gt fossil vs. 633 Gt clean route; 33%→46% 2100 convergence ratio; 2x–3x WACC gap).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cssm2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-fin="18" data-dif="20" data-trp="18" data-gov="20">Siloed Fossil Baseline (2,814 Gt Route)</button>
+    <button type="button" class="pbtn" data-fin="54" data-dif="56" data-trp="48" data-gov="52">Partial Subfield Coupling (Transitional)</button>
+    <button type="button" class="pbtn" data-fin="88" data-dif="88" data-trp="86" data-gov="84">Integrated H Heuristics Stack (633 Gt Clean Route)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cs-fin">Clean &amp; Blended Finance (WACC Compression, %)</label>
+          <span class="sl-val" id="cs-fin-v">54%</span>
+        </div>
+        <input type="range" id="cs-fin" min="10" max="95" step="1" value="54" />
+        <div class="sl-hint">Narrows the 2×–3× EMDE WACC gap and lifts Africa's ~2% global clean-investment share via guarantees &amp; local currency.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cs-dif">Clean &amp; Digital Diffusion + Absorption (%)</label>
+          <span class="sl-val" id="cs-dif-v">56%</span>
+        </div>
+        <input type="range" id="cs-dif" min="10" max="95" step="1" value="56" />
+        <div class="sl-hint">Translates 1,101× solar drops, $108/kWh batteries, DPI, and frugal AI into SME productivity and household access.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cs-trp">Trap Escape &amp; Preventive Survivability (%)</label>
+          <span class="sl-val" id="cs-trp-v">48%</span>
+        </div>
+        <input type="range" id="cs-trp" min="10" max="95" step="1" value="48" />
+        <div class="sl-hint">Breaks the 5 structural traps (Heat, Survivability, Education–Climate, Pollution, Debt–Adaptation) before shocks compound.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cs-gov">Cross-Sector Appraisal &amp; Index Governance (%)</label>
+          <span class="sl-val" id="cs-gov-v">52%</span>
+        </div>
+        <input type="range" id="cs-gov" min="10" max="95" step="1" value="52" />
+        <div class="sl-hint">Applies the 11 diagnostic indices and intersectoral multipliers inside ministry budgets to capture +28% synergy.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">2100 LMIC Income Ratio</div>
+        <div class="out-v good" id="cs-inc">39% HIC</div>
+        <div class="out-n">LMIC per-capita GDP vs. HIC (23% today → 33%–46%+ path)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cumulative Convergence CO₂</div>
+        <div class="out-v" id="cs-co2">1,680 Gt</div>
+        <div class="out-n">2025–2100 carbon budget (2,814 Gt fossil vs. 633 Gt clean)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cross-Subfield Synergy</div>
+        <div class="out-v good" id="cs-syn">+16%</div>
+        <div class="out-n">Compounding return above siloed sectoral policies (+28% ceiling)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Architecture Regime</div>
+        <div class="out-v" id="cs-reg">Transitional Coupling</div>
+        <div class="out-n">Fragmented silos vs. unified clean convergence architecture</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slFin = document.getElementById('cs-fin') as HTMLInputElement | null;
+    const slDif = document.getElementById('cs-dif') as HTMLInputElement | null;
+    const slTrp = document.getElementById('cs-trp') as HTMLInputElement | null;
+    const slGov = document.getElementById('cs-gov') as HTMLInputElement | null;
+    if (!slFin || !slDif || !slTrp || !slGov) return;
+
+    const update = () => {
+      const fin = parseFloat(slFin.value);
+      const dif = parseFloat(slDif.value);
+      const trp = parseFloat(slTrp.value);
+      const gov = parseFloat(slGov.value);
+
+      document.getElementById('cs-fin-v')!.textContent = `${fin.toFixed(0)}%`;
+      document.getElementById('cs-dif-v')!.textContent = `${dif.toFixed(0)}%`;
+      document.getElementById('cs-trp-v')!.textContent = `${trp.toFixed(0)}%`;
+      document.getElementById('cs-gov-v')!.textContent = `${gov.toFixed(0)}%`;
+
+      const nf = (fin - 10) / 85;
+      const nd = (dif - 10) / 85;
+      const nt = (trp - 10) / 85;
+      const ng = (gov - 10) / 85;
+
+      // 2100 LMIC income ratio (% of HIC): 26% stalled -> 49% accelerated clean convergence
+      const inc = Math.round(26 + 6.5 * nf + 6.5 * nd + 5.5 * nt + 4.5 * ng);
+
+      // Cumulative convergence CO2 (GtCO2): 2,814 Gt fossil baseline -> 633 Gt clean route
+      const co2 = Math.round(2814 - 880 * nf - 880 * nd - 220 * nt - 201 * ng);
+      const co2Clamped = Math.max(630, Math.min(2820, co2));
+
+      // Cross-subfield synergy (%): +2% siloed -> +29% full four-pillar integration
+      const minPillar = Math.min(nf, nd, nt, ng);
+      const syn = Math.round(2 + 15 * ng + 12 * minPillar);
+
+      let reg = 'Transitional Coupling';
+      if (nf < 0.25 && nd < 0.25) reg = 'Siloed Fossil Lock-In';
+      else if (inc >= 44 && co2Clamped <= 1050 && syn >= 22) reg = 'Integrated Clean Convergence';
+
+      const incEl = document.getElementById('cs-inc')!;
+      incEl.textContent = `${inc}% HIC`;
+      incEl.className = 'out-v ' + (inc >= 43 ? 'good' : inc <= 31 ? 'warn' : '');
+
+      const co2El = document.getElementById('cs-co2')!;
+      co2El.textContent = `${co2Clamped.toLocaleString()} Gt`;
+      co2El.className = 'out-v ' + (co2Clamped <= 1100 ? 'good' : co2Clamped >= 2200 ? 'warn' : '');
+
+      const synEl = document.getElementById('cs-syn')!;
+      synEl.textContent = `+${syn}%`;
+      synEl.className = 'out-v ' + (syn >= 20 ? 'good' : syn <= 8 ? 'warn' : '');
+
+      const regEl = document.getElementById('cs-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Integrated Clean Convergence'
+          ? 'good'
+          : reg === 'Siloed Fossil Lock-In'
+            ? 'warn'
+            : '');
+    };
+
+    [slFin, slDif, slTrp, slGov].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cssm2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slFin.value = b.dataset.fin ?? '54';
+        slDif.value = b.dataset.dif ?? '56';
+        slTrp.value = b.dataset.trp ?? '48';
+        slGov.value = b.dataset.gov ?? '52';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
