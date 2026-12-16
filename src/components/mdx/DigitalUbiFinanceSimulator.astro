@@ -1,0 +1,293 @@
+---
+/**
+ * Interactive Economist Simulator: Digital Infrastructure & Universal Basic Infrastructure (UBI) Finance.
+ * Models the capital side of UBI across three interlocking levers—(1) Open-Access Digital &
+ * "Dig-Once" Co-Deployment (cutting civil-works capex across fiber, power, water, and transit
+ * to address ITU's $2.6T–$2.8T 2030 connectivity gap), (2) DPI Payment & Collection Rails
+ * (instant interoperable payments like UPI/Pix + digital ID slashing utility non-technical
+ * losses of $80B–$100B/yr and funding the ~74% lifecycle O&M requirement), and (3) Debt-Neutral
+ * Asset Recycling & Local-Currency Pooling (monetizing mature brownfield concessions to fund
+ * greenfield UBI without sovereign debt distress)—simulating capex efficiency, O&M self-funding
+ * ratio, and unlocked GDP dividend (GSMA: $3.5T from closing the mobile usage gap).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital & UBI Capital-Stack Simulator',
+  title = 'Financing the Capital Side of UBI: Open-Access Co-Deployment × DPI Revenue Rails × Asset Recycling',
+  subtitle = 'Adjust shared-corridor open-access deployment, DPI billing/collection integration, and debt-neutral asset recycling to simulate bundled UBI capex savings, lifecycle O&M coverage, and sovereign fiscal burden.',
+  source = 'Calibration: Anchored to ITU Connecting Humanity (Sept 2025; $2.6T–$2.8T to 2030; 2.6B offline), GSMA 2026 (38% usage gap; $3.5T GDP upside), World Bank Beyond the Gap / DBSA (4.5% LMIC GDP benchmark; ~74% lifecycle O&M vs. 26% capex), World Bank DPI 2025 (UPI 18.3B monthly tx / $286B), and IEA ($80B–$100B/yr utility non-technical losses).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dubif2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-dig="15" data-dpi="20" data-rec="15">Siloed Sovereign Capex</button>
+    <button type="button" class="pbtn" data-dig="62" data-dpi="72" data-rec="48">Open-Access + DPI Billing</button>
+    <button type="button" class="pbtn" data-dig="86" data-dpi="90" data-rec="85">Full UBI Capital Stack</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="du-dig">Open-Access Neutral Host &amp; "Dig-Once" Corridors (%)</label>
+          <span class="sl-val" id="du-dig-v">60%</span>
+        </div>
+        <input type="range" id="du-dig" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Co-deploying fiber, power, water &amp; shared rural towers eliminates duplicate civil works and cuts per-user capex.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="du-dpi">DPI Payment &amp; Utility Collection Rails (%)</label>
+          <span class="sl-val" id="du-dpi-v">65%</span>
+        </div>
+        <input type="range" id="du-dpi" min="10" max="95" step="1" value="65" />
+        <div class="sl-hint">Digital ID + instant interoperable payments cut utility billing leakage ($80B–$100B/yr) and automate PAYGO O&amp;M recovery.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="du-rec">Debt-Neutral Asset Recycling &amp; Local Pooling (%)</label>
+          <span class="sl-val" id="du-rec-v">55%</span>
+        </div>
+        <input type="range" id="du-rec" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Leasing mature brownfield assets (towers, ports, toll roads) to pension funds recycles capital into greenfield rural UBI.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Bundled UBI Capex Saved</div>
+        <div class="out-v good" id="du-cap">-24%</div>
+        <div class="out-n">Civil-works &amp; tower savings vs. siloed buildout</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Lifecycle O&amp;M Self-Funded</div>
+        <div class="out-v good" id="du-om">78%</div>
+        <div class="out-n">Share of recurring O&amp;M (~74% of lifecycle cost) covered by cashflows</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Net Sovereign Debt Addition</div>
+        <div class="out-v good" id="du-dbt">1.8% GDP</div>
+        <div class="out-n">Annual fiscal debt load vs. 4.5% GDP unleveraged buildout</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">UBI Capital-Stack Regime</div>
+        <div class="out-v" id="du-reg">DPI-Enabled Capital Loop</div>
+        <div class="out-n">Sovereign debt strain vs. self-recycling infrastructure floor</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slDig = document.getElementById('du-dig') as HTMLInputElement | null;
+    const slDpi = document.getElementById('du-dpi') as HTMLInputElement | null;
+    const slRec = document.getElementById('du-rec') as HTMLInputElement | null;
+    if (!slDig || !slDpi || !slRec) return;
+
+    const update = () => {
+      const dig = parseFloat(slDig.value);
+      const dpi = parseFloat(slDpi.value);
+      const rec = parseFloat(slRec.value);
+
+      document.getElementById('du-dig-v')!.textContent = `${dig.toFixed(0)}%`;
+      document.getElementById('du-dpi-v')!.textContent = `${dpi.toFixed(0)}%`;
+      document.getElementById('du-rec-v')!.textContent = `${rec.toFixed(0)}%`;
+
+      const nd = (dig - 10) / 85;
+      const np = (dpi - 10) / 85;
+      const nr = (rec - 10) / 85;
+
+      // Bundled capex reduction (%): -4% baseline -> up to -38% with dig-once + neutral-host towers + standardized DPI
+      const cap = Math.min(38, Math.round(4 + 26 * nd + 5 * np + 4 * nr));
+
+      // Lifecycle O&M self-funded (%): ~35% under leaky cash utilities -> up to ~95% with DPI billing & maintenance funds
+      const om = Math.min(96, Math.round(36 + 10 * nd + 38 * np + 12 * nr));
+
+      // Net sovereign debt addition (% GDP/yr): ~4.4% unleveraged -> down to ~0.9% with capex savings + asset recycling + DPI revenues
+      const dbt = Math.max(0.8, 4.5 - 1.1 * nd - 1.0 * np - 1.6 * nr);
+
+      let reg = 'DPI-Enabled Capital Loop';
+      if (nd < 0.30 && np < 0.30) reg = 'Siloed Sovereign Debt Strain';
+      else if (cap >= 28 && om >= 84 && dbt <= 1.5) reg = 'Self-Recycling UBI Floor';
+
+      const capEl = document.getElementById('du-cap')!;
+      capEl.textContent = `-${cap}%`;
+      capEl.className = 'out-v ' + (cap >= 22 ? 'good' : cap < 12 ? 'warn' : '');
+
+      const omEl = document.getElementById('du-om')!;
+      omEl.textContent = `${om}%`;
+      omEl.className = 'out-v ' + (om >= 75 ? 'good' : om < 52 ? 'warn' : '');
+
+      const dbtEl = document.getElementById('du-dbt')!;
+      dbtEl.textContent = `${dbt.toFixed(1)}% GDP`;
+      dbtEl.className = 'out-v ' + (dbt <= 2.0 ? 'good' : dbt >= 3.4 ? 'warn' : '');
+
+      const regEl = document.getElementById('du-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Self-Recycling UBI Floor' || reg === 'DPI-Enabled Capital Loop' ? 'good' : 'warn');
+    };
+
+    [slDig, slDpi, slRec].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dubif2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slDig.value = b.dataset.dig ?? '60';
+        slDpi.value = b.dataset.dpi ?? '65';
+        slRec.value = b.dataset.rec ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
