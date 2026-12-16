@@ -1,0 +1,301 @@
+---
+/**
+ * Interactive Economist Simulator: The Survivability Trap (Income & Adaptation Thresholds).
+ * Models how three levers—(1) Global Mitigation & Warming Pathway (moving from SSP3-7.0 where 3.8B people
+ * face mean annual temperatures >=29 °C toward SSP1-2.6 at 0.6B per H Heuristics Oct 2026 & Lenton et al.
+ * 2023), (2) Household Income, Schooling & Social Protection (lifting populations above the adaptive-capacity
+ * floor where World Bank 2026 finds 90% of Sub-Saharan Africans vulnerable on >=1 dimension), and (3) Grant-Led
+ * Adaptation & Protective Infrastructure (closing UNEP Adaptation Gap Report 2026's $305B/yr need without
+ * debt-compounding loans)—reshape 2090s unprecedented heat exposure, dangerous heat days (>41 °C) for the
+ * worst-off quarter, the IPCC 15x climate-mortality multiple, and the survivability trap regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Survivability Trap Simulator',
+  title = 'Crossing the Habitability & Adaptation Threshold: Mitigation × Socioeconomic Capacity × Grant-Led Adaptation',
+  subtitle = 'Adjust global emissions mitigation, household income & social-protection capacity, and grant-led adaptation finance to simulate 2090s unprecedented heat exposure (MAT >=29 °C), dangerous heat days (>41 °C), relative disaster mortality, and trap regime.',
+  source = 'Calibration: Anchored to H Heuristics The Survivability Trap (Oct 2026: 0.6B SSP1-2.6 vs. 1.6B SSP2-4.5 vs. 3.8B SSP3-7.0 in unprecedented heat >=29 °C; 27 vs. 68 dangerous heat days >41 °C for the worst-off quarter; 14x adaptive-capacity mortality gap), Lenton et al. (Nature Sustainability 2023: ~5x reduction from 2.7 °C to 1.5 °C), IPCC AR6 (15x mortality in very high-vulnerability regions; 3.3–3.6B highly vulnerable), World Bank PARCH (Oct 2026: 90% SSA socioeconomic vulnerability), and UNEP Adaptation Gap Report 2026 ($305B/yr 2035 need vs. $28.2–$31.7B 2024 public flows; 55% loans).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="sts2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-mit="15" data-cap="18" data-adp="16">Fragmented High-Warming Trap (SSP3-7.0)</button>
+    <button type="button" class="pbtn" data-mit="52" data-cap="48" data-adp="42">Middle-of-the-Road Exposure (SSP2-4.5)</button>
+    <button type="button" class="pbtn" data-mit="88" data-cap="86" data-adp="84">Low-Emissions &amp; High-Capacity Break (SSP1-2.6)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="st-mit">Global Mitigation &amp; Warming Containment (%)</label>
+          <span class="sl-val" id="st-mit-v">50%</span>
+        </div>
+        <input type="range" id="st-mit" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Moves trajectory from fragmented SSP3-7.0 (~3.6 °C) through SSP2-4.5 (~2.7 °C) toward SSP1-2.6 (~1.5–1.8 °C).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="st-cap">Income, Schooling &amp; Social Protection Floor (%)</label>
+          <span class="sl-val" id="st-cap-v">46%</span>
+        </div>
+        <input type="range" id="st-cap" min="10" max="95" step="1" value="46" />
+        <div class="sl-hint">Lifts households above the vulnerability threshold (currently 90% exposed-and-vulnerable in Sub-Saharan Africa).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="st-adp">Grant-Led Adaptation &amp; Resilient Infrastructure (%)</label>
+          <span class="sl-val" id="st-adp-v">42%</span>
+        </div>
+        <input type="range" id="st-adp" min="10" max="95" step="1" value="42" />
+        <div class="sl-hint">Closes UNEP's $305B/yr developing-country adaptation gap with grants &amp; concessional capital rather than debt-adding loans.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Unprecedented Heat (2090s)</div>
+        <div class="out-v" id="st-pop">1.8B</div>
+        <div class="out-n">People at MAT &gt;=29 °C (0.6B SSP1 vs. 3.8B SSP3)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Dangerous Heat (&gt;41 °C)</div>
+        <div class="out-v" id="st-day">34 days/yr</div>
+        <div class="out-n">Worst-off quarter threshold (27d SSP2 vs. 68d SSP3)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Climate Mortality Multiple</div>
+        <div class="out-v" id="st-mrt">6.4×</div>
+        <div class="out-n">vs. low-vulnerability benchmark (IPCC 15× baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Survivability Regime</div>
+        <div class="out-v" id="st-reg">Managed Vulnerability</div>
+        <div class="out-n">Self-reinforcing exposure trap vs. adaptive escape</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slMit = document.getElementById('st-mit') as HTMLInputElement | null;
+    const slCap = document.getElementById('st-cap') as HTMLInputElement | null;
+    const slAdp = document.getElementById('st-adp') as HTMLInputElement | null;
+    if (!slMit || !slCap || !slAdp) return;
+
+    const update = () => {
+      const mit = parseFloat(slMit.value);
+      const cap = parseFloat(slCap.value);
+      const adp = parseFloat(slAdp.value);
+
+      document.getElementById('st-mit-v')!.textContent = `${mit.toFixed(0)}%`;
+      document.getElementById('st-cap-v')!.textContent = `${cap.toFixed(0)}%`;
+      document.getElementById('st-adp-v')!.textContent = `${adp.toFixed(0)}%`;
+
+      const nm = (mit - 10) / 85;
+      const nc = (cap - 10) / 85;
+      const na = (adp - 10) / 85;
+
+      // Unprecedented heat exposure (billions, MAT >=29 °C): 3.9B (SSP3) -> 0.55B (SSP1)
+      // Driven primarily by mitigation, with slight demographic-development moderation
+      const pop = +(3.9 - 3.05 * nm - 0.30 * nc).toFixed(1);
+      const popClamped = Math.max(0.5, Math.min(3.9, pop));
+
+      // Dangerous heat days (>41 °C) at worst-off quarter threshold: 72d (SSP3) -> 8d (SSP1)
+      const day = Math.round(72 - 58 * nm - 6 * na);
+      const dayClamped = Math.max(6, Math.min(75, day));
+
+      // Relative climate mortality multiple vs. low-vulnerability baseline (15x -> 1.4x)
+      const mrt = +(15.0 - 7.8 * nc - 4.6 * na - 1.2 * nm).toFixed(1);
+      const mrtClamped = Math.max(1.3, Math.min(15.0, mrt));
+
+      let reg = 'Managed Vulnerability';
+      if (popClamped >= 2.8 || mrtClamped >= 11.0) reg = 'Deepening Survivability Trap';
+      else if (popClamped <= 1.1 && mrtClamped <= 3.5) reg = 'Threshold-Breaching Resilience';
+
+      const popEl = document.getElementById('st-pop')!;
+      popEl.textContent = `${popClamped.toFixed(1)}B`;
+      popEl.className = 'out-v ' + (popClamped <= 1.1 ? 'good' : popClamped >= 2.6 ? 'warn' : '');
+
+      const dayEl = document.getElementById('st-day')!;
+      dayEl.textContent = `${dayClamped} days/yr`;
+      dayEl.className = 'out-v ' + (dayClamped <= 18 ? 'good' : dayClamped >= 48 ? 'warn' : '');
+
+      const mrtEl = document.getElementById('st-mrt')!;
+      mrtEl.textContent = `${mrtClamped.toFixed(1)}×`;
+      mrtEl.className = 'out-v ' + (mrtClamped <= 3.8 ? 'good' : mrtClamped >= 10.0 ? 'warn' : '');
+
+      const regEl = document.getElementById('st-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Threshold-Breaching Resilience'
+          ? 'good'
+          : reg === 'Deepening Survivability Trap'
+            ? 'warn'
+            : '');
+    };
+
+    [slMit, slCap, slAdp].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="sts2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slMit.value = b.dataset.mit ?? '50';
+        slCap.value = b.dataset.cap ?? '46';
+        slAdp.value = b.dataset.adp ?? '42';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
