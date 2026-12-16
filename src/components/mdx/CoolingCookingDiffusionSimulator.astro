@@ -1,0 +1,293 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Cooling & Clean Cooking Diffusion (S-Curves & Adopter Strata).
+ * Models how three diffusion levers—(1) Tipping-Point Affordability & Efficiency Standards
+ * (steering SEforALL's 2.83B middle-stratum cooling buyers into high-efficiency inverter/hybrid
+ * cooling and cutting clean-cooking fuel refill friction below CEEW's exclusive-use threshold),
+ * (2) Institutional Anchors & Supply-Chain Density (IEA 2035 schools/hospitals anchor demand
+ * pulling clean appliances into rural strata), and (3) Clean-Stack Transition & Grid/PAYGO
+ * Readiness (moving households from dirty biomass stacking to <3 hrs/wk traditional use via
+ * EPCs, induction, TLUD gasifiers, and passive-first cooling)—accelerate S-curve takeoff,
+ * narrow the access-to-sustained-use gap, and prevent inefficient AC lock-in.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Cooling & Cooking Diffusion Simulator',
+  title = 'Crossing the Adopter-Strata Chasm: Affordability × Institutional Anchors × Clean-Stack Readiness',
+  subtitle = 'Adjust upfront/refill affordability, institutional anchor density, and clean-stack / passive-first readiness to simulate exclusive clean-cooking adoption, efficient-cooling S-curve share, and time to 80% saturation.',
+  source = 'Calibration: Anchored to IEA 2026 / OWID (AC ownership: Japan 93%, US 90%, China 79%, SE Asia 29%, India 16%; 5.58B units by 2050), SEforALL Chilling Prospects 2025 (1.0B high-risk—695M urban + 309M rural—and 2.83B middle stratum), IEA Clean Cooking Factsheet 2026 (2.0B gap; 130M/yr needed, 80M/yr in SSA), CEEW Subsidised Not Sustained 2026 (4.8 vs. 7–8 LPG cylinders/yr; 23% rural exclusive use), and UC Berkeley (<3 hrs/wk traditional stove threshold).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="ccds2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-aff="20" data-anc="15" data-stk="20">Dirty Stacking &amp; Inefficient AC Lock-In</button>
+    <button type="button" class="pbtn" data-aff="62" data-anc="55" data-stk="52">Subsidy Push Without Clean Stack</button>
+    <button type="button" class="pbtn" data-aff="86" data-anc="84" data-stk="88">High-Efficiency S-Curve Leapfrog</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cd-aff">Upfront &amp; Operating Affordability (PAYGO / Refills, %)</label>
+          <span class="sl-val" id="cd-aff-v">58%</span>
+        </div>
+        <input type="range" id="cd-aff" min="10" max="95" step="1" value="58" />
+        <div class="sl-hint">Lowers both upfront appliance capex and recurring fuel/kWh cost so low-income strata sustain exclusive clean use.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cd-anc">Institutional Anchors &amp; Minimum Efficiency Standards (%)</label>
+          <span class="sl-val" id="cd-anc-v">55%</span>
+        </div>
+        <input type="range" id="cd-anc" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Schools, clinics &amp; cold-chain hubs build rural distribution while MEPS prevent cheap, grid-straining ACs.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="cd-stk">Clean-Stack &amp; Passive-First Ecosystem Readiness (%)</label>
+          <span class="sl-val" id="cd-stk-v">55%</span>
+        </div>
+        <input type="range" id="cd-stk" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Pairs eCooking (EPCs/induction) + TLUD gasifiers (&lt;3 hrs/wk biomass) and cool roofs + DC fans to cross the chasm.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Exclusive Clean-Cooking Share</div>
+        <div class="out-v good" id="cd-cook">58%</div>
+        <div class="out-n">Households below 3 hrs/wk biomass (vs. 23% rural subsidy baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">High-Efficiency Cooling Share</div>
+        <div class="out-v good" id="cd-cool">64%</div>
+        <div class="out-n">Share of new S-curve adopters choosing passive/inverter cooling</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Time to 80% Mass-Strata Takeoff</div>
+        <div class="out-v good" id="cd-yrs">14 yrs</div>
+        <div class="out-n">Years to saturate early &amp; late majority across LMICs</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Diffusion S-Curve Regime</div>
+        <div class="out-v" id="cd-reg">Active S-Curve Takeoff</div>
+        <div class="out-n">Stalled stacking chasm vs. high-efficiency mass diffusion</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slAff = document.getElementById('cd-aff') as HTMLInputElement | null;
+    const slAnc = document.getElementById('cd-anc') as HTMLInputElement | null;
+    const slStk = document.getElementById('cd-stk') as HTMLInputElement | null;
+    if (!slAff || !slAnc || !slStk) return;
+
+    const update = () => {
+      const aff = parseFloat(slAff.value);
+      const anc = parseFloat(slAnc.value);
+      const stk = parseFloat(slStk.value);
+
+      document.getElementById('cd-aff-v')!.textContent = `${aff.toFixed(0)}%`;
+      document.getElementById('cd-anc-v')!.textContent = `${anc.toFixed(0)}%`;
+      document.getElementById('cd-stk-v')!.textContent = `${stk.toFixed(0)}%`;
+
+      const na = (aff - 10) / 85;
+      const nb = (anc - 10) / 85;
+      const ns = (stk - 10) / 85;
+
+      // Exclusive clean-cooking share (%): ~21% under subsidy-only stacking -> up to ~90% with clean-stack + affordability
+      const cook = Math.min(92, Math.round(20 + 32 * na + 14 * nb + 28 * ns));
+
+      // High-efficiency cooling share among new S-curve adopters (%): ~22% -> up to ~93%
+      const cool = Math.min(94, Math.round(22 + 20 * na + 30 * nb + 24 * ns));
+
+      // Years to 80% saturation across target LMIC strata: ~28 yrs stalled -> ~8 yrs accelerated (Indonesia/China pace)
+      const yrs = Math.max(8, Math.round(28 - 8 * na - 6 * nb - 6 * ns));
+
+      let reg = 'Active S-Curve Takeoff';
+      if (na < 0.30 && ns < 0.30) reg = 'Stacking & Lock-In Chasm';
+      else if (cook >= 75 && cool >= 78 && yrs <= 11) reg = 'High-Efficiency Mass Leapfrog';
+
+      const cookEl = document.getElementById('cd-cook')!;
+      cookEl.textContent = `${cook}%`;
+      cookEl.className = 'out-v ' + (cook >= 60 ? 'good' : cook < 38 ? 'warn' : '');
+
+      const coolEl = document.getElementById('cd-cool')!;
+      coolEl.textContent = `${cool}%`;
+      coolEl.className = 'out-v ' + (cool >= 65 ? 'good' : cool < 42 ? 'warn' : '');
+
+      const yrsEl = document.getElementById('cd-yrs')!;
+      yrsEl.textContent = `${yrs} yrs`;
+      yrsEl.className = 'out-v ' + (yrs <= 14 ? 'good' : yrs >= 21 ? 'warn' : '');
+
+      const regEl = document.getElementById('cd-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'High-Efficiency Mass Leapfrog' || reg === 'Active S-Curve Takeoff' ? 'good' : 'warn');
+    };
+
+    [slAff, slAnc, slStk].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="ccds2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slAff.value = b.dataset.aff ?? '58';
+        slAnc.value = b.dataset.anc ?? '55';
+        slStk.value = b.dataset.stk ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
