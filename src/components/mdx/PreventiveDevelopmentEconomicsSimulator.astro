@@ -1,0 +1,309 @@
+---
+/**
+ * Interactive Economist Simulator: Preventive Development Economics & Cost of Delay.
+ * Models how shifting from reactive disaster-relief spikes (15%–25% of crisis-year budgets) toward steady
+ * upfront preventive capital (3.5%–4.5% of GDP), early warning coverage (24h warning → up to 30% damage cut;
+ * 6× lower mortality), resilient urban/building codes (ahead of 1.2B new Global South urban residents by 2050),
+ * and reducing delay years alters cumulative 15-year disaster cost, benefit-cost return (up to 10:1+), sovereign
+ * credit spread penalty, and fiscal-resilience regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Preventive Capital & Cost-of-Delay Simulator',
+  title = 'Upfront Prevention vs. Reactive Bailouts: Preventive Capital × Early Warning × Urban Codes × Years of Delay',
+  subtitle = 'Adjust annual preventive investment (% of GDP), early-warning & anticipatory reach, resilient urban-code enforcement, and years of policy delay to simulate 15-year avoided disaster losses, benefit-cost ratio, sovereign spread relief, and fiscal regime.',
+  source = 'Calibration: Anchored to H Heuristics Preventive Development Economics (Nov 2026, Figshare DOI 10.6084/m9.figshare.34991710: 15%–25% crisis-year budget spikes vs. 3.5%–4.5% GDP steady preventive investment; Beira >80% Cyclone Idai mortality cut), UNDRR GAR 2025 & Annual Report 2025 ($202B/yr direct disaster losses; >10:1 DRR BCR in high-risk LICs; 6× lower mortality with EWS; 1.2B new urban residents by 2050 [98.4% Global South]; $2.3B/yr avoided credit-downgrade interest), WMO Early Warnings for All (May 2025: 24h warning cuts damage up to 30%; $35B/yr combined avoided losses), and UNEP Adaptation Gap Report 2025 ($310B/yr developing-country need by 2035).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="pde2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cap="1.0" data-ews="25" data-cod="20" data-del="10">Reactive Bailout Trap (10-Yr Delay)</button>
+    <button type="button" class="pbtn" data-cap="2.5" data-ews="58" data-cod="50" data-del="5">Partial Preparedness (5-Yr Delay)</button>
+    <button type="button" class="pbtn" data-cap="4.0" data-ews="90" data-cod="88" data-del="0">Preventive Statecraft (Immediate 4% GDP)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-cap">Steady Preventive Capital (% of GDP/yr)</label>
+          <span class="sl-val" id="pd-cap-v">2.5%</span>
+        </div>
+        <input type="range" id="pd-cap" min="0.5" max="5.0" step="0.1" value="2.5" />
+        <div class="sl-hint">Hardened grids, stormwater drainage, solar-storage, and cooling (target band: 3.5%–4.5% of GDP).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-ews">Early Warning &amp; Anticipatory Coverage (%)</label>
+          <span class="sl-val" id="pd-ews-v">58%</span>
+        </div>
+        <input type="range" id="pd-ews" min="10" max="98" step="1" value="58" />
+        <div class="sl-hint">24-hour advance warning cuts storm/heat damage up to 30% and lowers disaster mortality up to 6×.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-cod">Resilient Urban &amp; Building Codes (%)</label>
+          <span class="sl-val" id="pd-cod-v">50%</span>
+        </div>
+        <input type="range" id="pd-cod" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Prevents locking hazard exposure into the 1.2B new urban residents projected by 2050 (98.4% Global South).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="pd-del">Policy Delay Before Deployment (Years)</label>
+          <span class="sl-val" id="pd-del-v">5 yrs</span>
+        </div>
+        <input type="range" id="pd-del" min="0" max="12" step="1" value="5" />
+        <div class="sl-hint">Each year of delay compounds retrofit costs, expands uninsurable assets, and widens sovereign spreads.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Effective Benefit–Cost Ratio</div>
+        <div class="out-v good" id="pd-bcr">6.2 : 1</div>
+        <div class="out-n">Avoided 15-yr losses per $1 preventive capital (10:1+ early LIC ceiling)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Crisis-Year Budget Shock</div>
+        <div class="out-v" id="pd-shk">12.4%</div>
+        <div class="out-n">Peak emergency budget reallocation (15%–25% reactive → &lt;6% preventive)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cost-of-Delay Penalty</div>
+        <div class="out-v warn" id="pd-pen">+38%</div>
+        <div class="out-n">Extra lifetime cost from deferred retrofits &amp; higher sovereign spreads</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Fiscal-Resilience Regime</div>
+        <div class="out-v" id="pd-reg">Transitional Buffer</div>
+        <div class="out-n">Disaster-debt spiral vs. compounding preventive statecraft</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCap = document.getElementById('pd-cap') as HTMLInputElement | null;
+    const slEws = document.getElementById('pd-ews') as HTMLInputElement | null;
+    const slCod = document.getElementById('pd-cod') as HTMLInputElement | null;
+    const slDel = document.getElementById('pd-del') as HTMLInputElement | null;
+    if (!slCap || !slEws || !slCod || !slDel) return;
+
+    const update = () => {
+      const cap = parseFloat(slCap.value);
+      const ews = parseFloat(slEws.value);
+      const cod = parseFloat(slCod.value);
+      const del = parseFloat(slDel.value);
+
+      document.getElementById('pd-cap-v')!.textContent = `${cap.toFixed(1)}%`;
+      document.getElementById('pd-ews-v')!.textContent = `${ews.toFixed(0)}%`;
+      document.getElementById('pd-cod-v')!.textContent = `${cod.toFixed(0)}%`;
+      document.getElementById('pd-del-v')!.textContent = del === 0 ? '0 yrs' : `${del.toFixed(0)} yrs`;
+
+      const nc = (cap - 0.5) / 4.5;
+      const ne = (ews - 10) / 88;
+      const nk = (cod - 10) / 85;
+      const nd = del / 12;
+
+      // Effective BCR: decays with delay, rises with EWS + codes + steady preventive capital
+      const bcr = Math.max(1.4, Math.min(11.5, (2.2 + 3.6 * nc + 3.4 * ne + 2.6 * nk) * (1 - 0.42 * nd)));
+
+      // Peak crisis-year budget reallocation (% of national budget): 24.5% reactive -> 4.2% preventive
+      const shk = Math.max(4.0, Math.min(25.0, 24.5 - 9.0 * nc - 5.5 * ne - 4.5 * nk + 5.5 * nd));
+
+      // Cost-of-delay penalty (%): 0% at 0 delay -> +96% at 12 yrs delay with weak codes
+      const pen = Math.round(nd * (65 + 35 * (1 - nk)));
+
+      let reg = 'Transitional Buffer';
+      if (shk >= 17.0 || del >= 8) reg = 'Disaster-Debt Spiral';
+      else if (cap >= 3.4 && shk <= 8.0 && del <= 2) reg = 'Preventive Statecraft';
+
+      const bcrEl = document.getElementById('pd-bcr')!;
+      bcrEl.textContent = `${bcr.toFixed(1)} : 1`;
+      bcrEl.className = 'out-v ' + (bcr >= 7.5 ? 'good' : bcr <= 3.5 ? 'warn' : '');
+
+      const shkEl = document.getElementById('pd-shk')!;
+      shkEl.textContent = `${shk.toFixed(1)}%`;
+      shkEl.className = 'out-v ' + (shk <= 8.5 ? 'good' : shk >= 16.0 ? 'warn' : '');
+
+      const penEl = document.getElementById('pd-pen')!;
+      penEl.textContent = pen === 0 ? '0%' : `+${pen}%`;
+      penEl.className = 'out-v ' + (pen <= 15 ? 'good' : pen >= 45 ? 'warn' : '');
+
+      const regEl = document.getElementById('pd-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Preventive Statecraft'
+          ? 'good'
+          : reg === 'Disaster-Debt Spiral'
+            ? 'warn'
+            : '');
+    };
+
+    [slCap, slEws, slCod, slDel].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="pde2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCap.value = b.dataset.cap ?? '2.5';
+        slEws.value = b.dataset.ews ?? '58';
+        slCod.value = b.dataset.cod ?? '50';
+        slDel.value = b.dataset.del ?? '5';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
