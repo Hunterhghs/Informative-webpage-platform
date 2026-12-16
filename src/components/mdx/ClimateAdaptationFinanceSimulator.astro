@@ -1,0 +1,292 @@
+---
+/**
+ * Interactive Economist Simulator: Climate Adaptation Finance (Triple-Dividend Bankability).
+ * Models how scoring and monetizing all three adaptation dividends—(1) Dividend 1: Avoided
+ * Losses via Parametric Triggers & Ex-Ante Resilience Bonds, (2) Dividend 2: Induced
+ * Economic Activity (crowded-in private capex, land-value & revenue continuity, insurance
+ * rebates), and (3) Dividend 3: Co-Benefit Blended Co-Finance (health/watershed outcomes,
+ * Debt-for-Adaptation swaps & concessional first-loss capital)—transforms adaptation from
+ * an unbankable cost center into a commercial asset class (WRI 2025: $10.50 benefit per $1,
+ * 20%–27% average return; UNEP AGR 2025: $310B–$365B/yr need vs. $26B public & $5B private).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Triple-Dividend Bankability Simulator',
+  title = 'Monetizing Adaptation: Dividend 1 (Avoided Loss) × Dividend 2 (Induced Cashflows) × Dividend 3 (Blended Co-Finance)',
+  subtitle = 'Adjust parametric/avoided-loss capture, Dividend-2 revenue & insurance-rebate monetization, and concessional co-benefit blending to simulate project bankable IRR, private capital mobilization, and fiscal risk reduction.',
+  source = 'Calibration: Anchored to UNEP Adaptation Gap Report 2025 ($310B–$365B/yr EMDE need by 2035; $26B public flows; $5B current vs. $50B near-term private potential), UNEP FI 2026 ($9T global adaptation opportunity by 2050), WRI Triple Dividend Assessment 2025 (320 projects / $133B; $10.50+ benefit per $1; 20%–27% average ROI across health >78%, DRM ~36%, infrastructure ~30%, agri >29%), and H Heuristics Sovereign Resilience Bonds framework.',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cafadapt2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-d1="20" data-d2="15" data-d3="20">Conventional DCF Blind Spot</button>
+    <button type="button" class="pbtn" data-d1="68" data-d2="58" data-d3="60">Resilience Bond + Insurance Rebate</button>
+    <button type="button" class="pbtn" data-d1="88" data-d2="86" data-d3="85">Full Triple-Dividend Bankability</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ad-d1">Dividend 1 · Parametric &amp; Avoided-Loss Capture (%)</label>
+          <span class="sl-val" id="ad-d1-v">60%</span>
+        </div>
+        <input type="range" id="ad-d1" min="10" max="95" step="1" value="60" />
+        <div class="sl-hint">Captures avoided disaster damages via parametric insurance rebates, CRDCs, and ex-ante resilience bond covenants.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ad-d2">Dividend 2 · Induced Economic &amp; Cashflow Monetization (%)</label>
+          <span class="sl-val" id="ad-d2-v">55%</span>
+        </div>
+        <input type="range" id="ad-d2" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Monetizes land-value uplift, uninterrupted port/utility uptime, and crowded-in private capex even in non-disaster years.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ad-d3">Dividend 3 · Co-Benefit Blending &amp; Debt-Swap Support (%)</label>
+          <span class="sl-val" id="ad-d3-v">58%</span>
+        </div>
+        <input type="range" id="ad-d3" min="10" max="95" step="1" value="58" />
+        <div class="sl-hint">Converts health, watershed &amp; agri co-benefits into concessional first-loss tranches and 150–300 bps debt-swap savings.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Captured Bankable Financial IRR</div>
+        <div class="out-v good" id="ad-irr">13.4%</div>
+        <div class="out-n">Monetizable investor return vs. ~27% full economic ROI (WRI)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Triple-Dividend Benefit Ratio</div>
+        <div class="out-v good" id="ad-bcr">8.4 : 1</div>
+        <div class="out-n">Total economic &amp; resilience value per $1 deployed (WRI &gt;$10.50)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Private Adaptation Share</div>
+        <div class="out-v good" id="ad-prv">34%</div>
+        <div class="out-n">Share of adaptation capex funded privately (vs. &lt;5% baseline)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Adaptation Finance Regime</div>
+        <div class="out-v" id="ad-reg">Blended Resilience Pipeline</div>
+        <div class="out-n">Unbankable public cost vs. triple-dividend asset class</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slD1 = document.getElementById('ad-d1') as HTMLInputElement | null;
+    const slD2 = document.getElementById('ad-d2') as HTMLInputElement | null;
+    const slD3 = document.getElementById('ad-d3') as HTMLInputElement | null;
+    if (!slD1 || !slD2 || !slD3) return;
+
+    const update = () => {
+      const d1 = parseFloat(slD1.value);
+      const d2 = parseFloat(slD2.value);
+      const d3 = parseFloat(slD3.value);
+
+      document.getElementById('ad-d1-v')!.textContent = `${d1.toFixed(0)}%`;
+      document.getElementById('ad-d2-v')!.textContent = `${d2.toFixed(0)}%`;
+      document.getElementById('ad-d3-v')!.textContent = `${d3.toFixed(0)}%`;
+
+      const n1 = (d1 - 10) / 85;
+      const n2 = (d2 - 10) / 85;
+      const n3 = (d3 - 10) / 85;
+
+      // Bankable financial IRR (%): ~3.5% under avoided-loss-only DCF -> up to ~19.5% when all 3 dividends are monetized
+      const irr = Math.max(3.2, 3.4 + 4.8 * n1 + 7.4 * n2 + 4.0 * n3);
+
+      // Total Triple-Dividend BCR (:1): scales from ~3.2:1 (narrow avoided loss) to ~11.2:1 (full WRI Triple Dividend)
+      const bcr = Math.max(3.0, 3.1 + 2.6 * n1 + 3.1 * n2 + 2.5 * n3);
+
+      // Private adaptation share (%): ~4% baseline -> up to ~56% with resilience bonds, insurance rebates & blended first-loss
+      const prv = Math.min(58, Math.round(4 + 14 * n1 + 24 * n2 + 16 * n3));
+
+      let reg = 'Blended Resilience Pipeline';
+      if (n2 < 0.30 && n3 < 0.30) reg = 'Avoided-Loss DCF Blind Spot';
+      else if (irr >= 15.5 && prv >= 42) reg = 'Triple-Dividend Asset Class';
+
+      const irrEl = document.getElementById('ad-irr')!;
+      irrEl.textContent = `${irr.toFixed(1)}%`;
+      irrEl.className = 'out-v ' + (irr >= 12.0 ? 'good' : irr < 7.5 ? 'warn' : '');
+
+      const bcrEl = document.getElementById('ad-bcr')!;
+      bcrEl.textContent = `${bcr.toFixed(1)} : 1`;
+      bcrEl.className = 'out-v ' + (bcr >= 7.5 ? 'good' : bcr < 5.0 ? 'warn' : '');
+
+      const prvEl = document.getElementById('ad-prv')!;
+      prvEl.textContent = `${prv}%`;
+      prvEl.className = 'out-v ' + (prv >= 30 ? 'good' : prv < 15 ? 'warn' : '');
+
+      const regEl = document.getElementById('ad-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' + (reg === 'Triple-Dividend Asset Class' || reg === 'Blended Resilience Pipeline' ? 'good' : 'warn');
+    };
+
+    [slD1, slD2, slD3].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cafadapt2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slD1.value = b.dataset.d1 ?? '60';
+        slD2.value = b.dataset.d2 ?? '55';
+        slD3.value = b.dataset.d3 ?? '58';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
