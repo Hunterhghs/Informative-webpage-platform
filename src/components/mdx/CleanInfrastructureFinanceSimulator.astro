@@ -1,0 +1,311 @@
+---
+/**
+ * Interactive Economist Simulator: Clean Infrastructure Finance, Guarantees & Institutional Capital.
+ * Models how four project-finance and risk-transfer levers—(1) MDB Guarantees & Political-Risk Cover
+ * (World Bank Group Guarantee Platform scaling to $20B/yr; WBG private mobilization $35B→$112B),
+ * (2) GEMs Risk Repricing & Credit Transparency (closing the 7% actual LIC default vs. 31% sovereign-implied
+ * perception gap; 0.83% MDB/DFI credit loss rate vs. 1.53% US High Yield), (3) Originate-to-Distribute
+ * Brownfield Refinancing (recycling MDB balance sheets once construction risk clears), and (4) Local-Currency
+ * FX Hedging & National Platforms (e.g., Brazil's Eco Invest)—shift private capital mobilization ratio,
+ * institutional spread compression, bankable project pipeline volume, and infrastructure finance regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Clean Infrastructure Project-Finance & Guarantee Simulator',
+  title = 'Unlocking Institutional Capital for EMDE Infrastructure: Guarantees × GEMs Risk Repricing × Brownfield Recycling × FX Hedging',
+  subtitle = 'Adjust the four project-finance and de-risking levers to simulate the private-to-MDB mobilization ratio, institutional credit spread compression (bps), annual bankable clean-infrastructure volume, and market regime.',
+  source = 'Calibration: Anchored to GEMs Consortium 2025 (29 MDBs/DFIs, 1994–2024: 3.3% default, 73% recovery [91.1% median], 0.83% credit loss rate vs. 1.53% High-Yield Bonds & 0.99% Leveraged Loans; 7% actual LIC default vs. 31% sovereign-implied; 78%+ Sub-Saharan Africa recovery; 3.6% project-finance default / 71% recovery), World Bank Group Guarantee Platform (May & Sept 2026: $20B/yr target reached 4 yrs early; WBG private capital mobilization $35B FY22 → $112B FY26), Convergence State of Blended Finance 2026 (+27% private commitments to $11.2B in 2025), and Finance for Development Lab (2025: historical $0.37 LIC / $1.06 LMIC private mobilization per $1 MDB).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="cif2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-gua="20" data-gem="18" data-otd="16" data-fxh="18">Sovereign-Rated Silo (0.4× Mobilization)</button>
+    <button type="button" class="pbtn" data-gua="55" data-gem="52" data-otd="48" data-fxh="50">Blended Guarantee Transition (2.1×)</button>
+    <button type="button" class="pbtn" data-gua="88" data-gem="86" data-otd="88" data-fxh="84">Institutional Originate-to-Distribute (4.2×)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-gua">MDB Guarantee &amp; First-Loss Coverage (%)</label>
+          <span class="sl-val" id="ci-gua-v">55%</span>
+        </div>
+        <input type="range" id="ci-gua" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Unified political-risk, credit, and breach-of-contract guarantees (WBG $20B/yr platform).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-gem">GEMs Risk-Data &amp; Rating Repricing (%)</label>
+          <span class="sl-val" id="ci-gem-v">52%</span>
+        </div>
+        <input type="range" id="ci-gem" min="10" max="95" step="1" value="52" />
+        <div class="sl-hint">Replaces sovereign-ceiling risk myths (31% implied) with actual 31-year GEMs performance (0.83% loss).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-otd">Originate-to-Distribute Brownfield Recycling (%)</label>
+          <span class="sl-val" id="ci-otd-v">48%</span>
+        </div>
+        <input type="range" id="ci-otd" min="10" max="95" step="1" value="48" />
+        <div class="sl-hint">MDBs absorb front-loaded construction risk, then securitize operational assets for pension/insurance funds.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ci-fxh">Local-Currency FX Hedging &amp; National Platforms (%)</label>
+          <span class="sl-val" id="ci-fxh-v">50%</span>
+        </div>
+        <input type="range" id="ci-fxh" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Currency hedging facilities and country platforms (e.g., Brazil Eco Invest) eliminating tariff FX mismatch.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Private Mobilization Ratio</div>
+        <div class="out-v good" id="ci-mob">2.1×</div>
+        <div class="out-n">Private $ mobilized per $1 MDB/concessional capital (0.4× → 4.5×)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Spread Compression</div>
+        <div class="out-v good" id="ci-spr">-195 bps</div>
+        <div class="out-n">Reduction in institutional project-debt risk premium vs. unmitigated</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Expected Annual Loss Rate</div>
+        <div class="out-v" id="ci-los">1.12%</div>
+        <div class="out-n">Risk-adjusted credit loss (GEMs MDB benchmark: 0.83% vs. 1.53% HY)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Capital-Market Regime</div>
+        <div class="out-v" id="ci-reg">Blended Transition</div>
+        <div class="out-n">Risk-mispriced rationing vs. scalable institutional asset class</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slGua = document.getElementById('ci-gua') as HTMLInputElement | null;
+    const slGem = document.getElementById('ci-gem') as HTMLInputElement | null;
+    const slOtd = document.getElementById('ci-otd') as HTMLInputElement | null;
+    const slFxh = document.getElementById('ci-fxh') as HTMLInputElement | null;
+    if (!slGua || !slGem || !slOtd || !slFxh) return;
+
+    const update = () => {
+      const gua = parseFloat(slGua.value);
+      const gem = parseFloat(slGem.value);
+      const otd = parseFloat(slOtd.value);
+      const fxh = parseFloat(slFxh.value);
+
+      document.getElementById('ci-gua-v')!.textContent = `${gua.toFixed(0)}%`;
+      document.getElementById('ci-gem-v')!.textContent = `${gem.toFixed(0)}%`;
+      document.getElementById('ci-otd-v')!.textContent = `${otd.toFixed(0)}%`;
+      document.getElementById('ci-fxh-v')!.textContent = `${fxh.toFixed(0)}%`;
+
+      const ng = (gua - 10) / 85;
+      const nr = (gem - 10) / 85;
+      const no = (otd - 10) / 85;
+      const nf = (fxh - 10) / 85;
+
+      // Private mobilization ratio (x per $1 MDB): 0.4x historical LIC -> 4.6x institutional OTD
+      const mob = 0.4 + 1.3 * ng + 0.9 * nr + 1.2 * no + 0.8 * nf;
+
+      // Spread compression (bps): -30 bps -> -390 bps
+      const spr = Math.round(30 + 115 * ng + 95 * nr + 65 * no + 85 * nf);
+
+      // Expected annual credit loss (%): 2.10% unmitigated -> 0.78% senior-secured MDB-backed
+      const los = Math.max(0.75, 2.10 - 0.55 * ng - 0.25 * nr - 0.20 * no - 0.32 * nf);
+
+      let reg = 'Blended Transition';
+      if (mob < 1.15) reg = 'Risk-Mispriced Rationing';
+      else if (mob >= 3.4 && spr >= 290) reg = 'Institutional Asset Class';
+
+      const mobEl = document.getElementById('ci-mob')!;
+      mobEl.textContent = `${mob.toFixed(1)}×`;
+      mobEl.className = 'out-v ' + (mob >= 3.0 ? 'good' : mob < 1.2 ? 'warn' : '');
+
+      const sprEl = document.getElementById('ci-spr')!;
+      sprEl.textContent = `-${spr} bps`;
+      sprEl.className = 'out-v ' + (spr >= 260 ? 'good' : spr < 110 ? 'warn' : '');
+
+      const losEl = document.getElementById('ci-los')!;
+      losEl.textContent = `${los.toFixed(2)}%`;
+      losEl.className = 'out-v ' + (los <= 0.95 ? 'good' : los >= 1.65 ? 'warn' : '');
+
+      const regEl = document.getElementById('ci-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Institutional Asset Class'
+          ? 'good'
+          : reg === 'Risk-Mispriced Rationing'
+            ? 'warn'
+            : '');
+    };
+
+    [slGua, slGem, slOtd, slFxh].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="cif2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slGua.value = b.dataset.gua ?? '55';
+        slGem.value = b.dataset.gem ?? '52';
+        slOtd.value = b.dataset.otd ?? '48';
+        slFxh.value = b.dataset.fxh ?? '50';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
