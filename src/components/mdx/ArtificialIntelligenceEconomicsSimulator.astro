@@ -1,0 +1,300 @@
+---
+/**
+ * Interactive Economist Simulator: Artificial Intelligence Economics.
+ * Models the core macroeconomic tension of AI Economics in 2026—why the near-term
+ * measurable shock is a massive capital-spending wave ($285.9B U.S. private AI investment
+ * in 2025; $2T+ global capex in 2026; +0.5 pp U.S. GDP growth in 2025) while long-run
+ * TFP and labor outcomes depend on (1) Task Automation vs. Augmentation Balance
+ * (Acemoglu 2024 0.55%–0.90% 10-yr bound vs. Aghion & Bunel 2024 0.5–1.3 pp/yr),
+ * (2) Enterprise & Workflow Integration Speed (Stanford 2026: 88% org adoption, 14%–26%
+ * micro gains in support/coding vs. single-digit agentic deployment), and (3) Compute,
+ * Energy & Workforce Complementarity (IMF: 60% AE / 40% global job exposure).
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Artificial Intelligence Economics Simulator',
+  title = 'Capex Wave vs. Productivity Boom: AI Capital Formation × Workflow Diffusion × Task Complementarity',
+  subtitle = 'Adjust global AI capital intensity, deep enterprise workflow integration, and human-complementarity vs. pure-substitution balance to compare 10-year TFP growth, labor-share pressure, and capex payoff risk.',
+  source = 'Calibration: Anchored to IMF Annual Report 2026 (+0.5 pp U.S. GDP from AI capex in 2025; $2T+ global AI investment in 2026), Stanford HAI AI Index 2026 ($285.9B U.S. private investment; 88% org adoption; 14%–26% micro gains; $172B U.S. consumer surplus), Acemoglu (2024, NBER w32487: 0.55% TFP / 0.90% GDP 10-yr bound), Aghion & Bunel (2024: 0.5–1.3 pp/yr TFP), and IMF Future of Work (60% AE / 40% global occupational exposure).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="aie2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-cap="82" data-dif="30" data-aug="35">2026 Capex-First Phase</button>
+    <button type="button" class="pbtn" data-cap="55" data-dif="45" data-aug="25">Acemoglu Task-Bound</button>
+    <button type="button" class="pbtn" data-cap="88" data-dif="84" data-aug="80">Broad Augmentation Boom</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ai-cap">AI Compute &amp; Data-Center Capex Wave (%)</label>
+          <span class="sl-val" id="ai-cap-v">78%</span>
+        </div>
+        <input type="range" id="ai-cap" min="20" max="95" step="1" value="78" />
+        <div class="sl-hint">Captures frontier model training, chips &amp; data centers ($2T+ global AI capex in 2026; +0.5 pp U.S. GDP growth in 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ai-dif">Deep Enterprise Workflow &amp; Agentic Diffusion (%)</label>
+          <span class="sl-val" id="ai-dif-v">45%</span>
+        </div>
+        <input type="range" id="ai-dif" min="15" max="95" step="1" value="45" />
+        <div class="sl-hint">Bridges Stanford's 88% surface adoption and single-digit agentic business-function integration into broad TFP gains.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="ai-aug">New-Task Creation &amp; Human Complementarity (%)</label>
+          <span class="sl-val" id="ai-aug-v">52%</span>
+        </div>
+        <input type="range" id="ai-aug" min="15" max="95" step="1" value="52" />
+        <div class="sl-hint">Determines whether AI augments high-complementarity roles (IMF 27% in AEs) or purely substitutes labor and depresses wage share.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Annual Macro TFP Uplift</div>
+        <div class="out-v good" id="ai-tfp">+0.42 pp/yr</div>
+        <div class="out-n">Acemoglu ~0.07 pp vs. Aghion 0.5–1.3 pp</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">10-Year Cumulative GDP Lift</div>
+        <div class="out-v good" id="ai-gdp">+5.4%</div>
+        <div class="out-n">Real output gain from capex + TFP</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Labor Income Share Pressure</div>
+        <div class="out-v" id="ai-lab">-0.9 pp</div>
+        <div class="out-n">Substitution squeeze vs. new-task offset</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">AI Macroeconomic Regime</div>
+        <div class="out-v" id="ai-reg">Capex-Led Transition</div>
+        <div class="out-n">Capex overhang vs. broad productivity boom</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slCap = document.getElementById('ai-cap') as HTMLInputElement | null;
+    const slDif = document.getElementById('ai-dif') as HTMLInputElement | null;
+    const slAug = document.getElementById('ai-aug') as HTMLInputElement | null;
+    if (!slCap || !slDif || !slAug) return;
+
+    const update = () => {
+      const cap = parseFloat(slCap.value);
+      const dif = parseFloat(slDif.value);
+      const aug = parseFloat(slAug.value);
+
+      document.getElementById('ai-cap-v')!.textContent = `${cap.toFixed(0)}%`;
+      document.getElementById('ai-dif-v')!.textContent = `${dif.toFixed(0)}%`;
+      document.getElementById('ai-aug-v')!.textContent = `${aug.toFixed(0)}%`;
+
+      const nc = (cap - 20) / 75;
+      const nd = (dif - 15) / 80;
+      const na = (aug - 15) / 80;
+
+      // Annual TFP uplift (pp/yr): spans ~0.07 pp (Acemoglu task-bound) up to ~1.25 pp (Aghion-Bunel broad diffusion + idea automation)
+      const tfp = 0.06 + 1.18 * (0.18 * nc + 0.52 * nd + 0.30 * na * nd);
+
+      // 10-year cumulative GDP lift (%): combines TFP compounding + capital deepening from capex wave
+      const gdp10 = (Math.pow(1 + tfp / 100, 10) - 1) * 100 + 1.8 * nc;
+
+      // Labor income share change (pp over 10 yrs): pure automation lowers share, new-task creation & augmentation offset it
+      const labShift = -3.4 * (0.45 * nc + 0.55 * nd) + 3.8 * na;
+
+      let reg = 'Capex-Led Transition';
+      if (nc >= 0.65 && nd < 0.35) reg = 'Capex Overhang Risk';
+      else if (nd >= 0.70 && na >= 0.65) reg = 'Broad Augmentation Boom';
+      else if (nd >= 0.55 && na < 0.35) reg = 'Productivity Without Labor';
+      else if (tfp < 0.22) reg = 'Modest Task-Bound Gain';
+
+      const tfpEl = document.getElementById('ai-tfp')!;
+      tfpEl.textContent = `+${tfp.toFixed(2)} pp/yr`;
+      tfpEl.className = 'out-v ' + (tfp >= 0.55 ? 'good' : tfp < 0.20 ? 'warn' : '');
+
+      const gdpEl = document.getElementById('ai-gdp')!;
+      gdpEl.textContent = `+${gdp10.toFixed(1)}%`;
+      gdpEl.className = 'out-v ' + (gdp10 >= 7.0 ? 'good' : gdp10 < 2.5 ? 'warn' : '');
+
+      const labEl = document.getElementById('ai-lab')!;
+      labEl.textContent = `${labShift >= 0 ? '+' : ''}${labShift.toFixed(1)} pp`;
+      labEl.className = 'out-v ' + (labShift >= 0 ? 'good' : labShift <= -1.5 ? 'warn' : '');
+
+      const regEl = document.getElementById('ai-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Broad Augmentation Boom'
+          ? 'good'
+          : reg === 'Capex Overhang Risk' || reg === 'Productivity Without Labor'
+            ? 'warn'
+            : '');
+    };
+
+    [slCap, slDif, slAug].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="aie2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slCap.value = b.dataset.cap ?? '78';
+        slDif.value = b.dataset.dif ?? '45';
+        slAug.value = b.dataset.aug ?? '52';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
