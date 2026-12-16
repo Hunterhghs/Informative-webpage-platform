@@ -1,0 +1,297 @@
+---
+/**
+ * Interactive Economist Simulator: Digital Green Development (Co-Deployment Dividends of Connectivity & Clean Energy).
+ * Models how three twin-transition levers—(1) Dig-Once Corridors & Telecom-Tower Solar Anchor Tenants (eliminating
+ * 75%–90% of fiber trenching CapEx per FHWA/Vanderbilt 2025 and cutting off-grid tower energy OpEx that reaches
+ * up to 60% of total OpEx in Africa per AP/ETTelecom May 2026), (2) Smart-Grid Digitalization & Mobile PAYGO Rails
+ * (attacking $80–$100B/yr non-technical utility losses and ~1 GtCO₂/yr technical losses per IEA 2026 while leveraging
+ * $2T+ mobile-money rails for distributed solar/cooking), and (3) Clean-Powered Data Centers & Circular ICT (matching
+ * 485 TWh → 945 TWh 2030 data-center load with renewables)—reshape fiber CapEx saved, tower/grid loss reduction,
+ * the intersectoral synergy premium (+28% benchmark), and the digital-green convergence regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Digital-Green Co-Deployment Simulator',
+  title = 'Capturing the Twin-Transition Dividend: Dig-Once & Solar Towers × Smart Grids & PAYGO × Green Compute',
+  subtitle = 'Adjust shared corridor/tower co-deployment, smart-grid & mobile-PAYGO integration, and renewable-backed compute standards to simulate broadband CapEx saved, utility/tower OpEx reduction, cross-sector synergy premium, and convergence regime.',
+  source = 'Calibration: Anchored to H Heuristics Digital Infrastructure & Clean Economic Convergence (2026: 6.3B online, 93% HIC vs. 32% LIC internet, 86% vs. 4% 5G; $80–$100B/yr non-technical grid losses & ~1 GtCO₂/yr technical losses; 485 TWh → 945 TWh 2030 data-center demand), Vanderbilt/FHWA Dig Once (Dec 2025: 75%–90% fiber trenching savings), AP/ETTelecom (May 2026: energy up to 60% of off-grid African tower OpEx; Safaricom $153.6M green bond), GSMA (2026: $3.5T usage-gap GDP & $2T+ mobile money), and H Heuristics Intersectoral Multipliers (+28% synergy premium).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dgds2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-dig="15" data-grd="18" data-cmp="16">Siloed Buildout (Separate Trenches &amp; Diesel Towers)</button>
+    <button type="button" class="pbtn" data-dig="55" data-grd="52" data-cmp="44">Partial Co-Deployment (Solar Towers + Smart Meters)</button>
+    <button type="button" class="pbtn" data-dig="88" data-grd="86" data-cmp="82">Full Digital-Green Convergence (2030–2040)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dg-dig">Dig-Once Corridors &amp; Solar Tower Anchor Tenants (%)</label>
+          <span class="sl-val" id="dg-dig-v">50%</span>
+        </div>
+        <input type="range" id="dg-dig" min="10" max="95" step="1" value="50" />
+        <div class="sl-hint">Joint fiber/power/road conduit saves 75%–90% of trenching costs; solarized telecom towers anchor rural mini-grids.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dg-grd">Smart-Grid Digitalization &amp; Mobile PAYGO Rails (%)</label>
+          <span class="sl-val" id="dg-grd-v">48%</span>
+        </div>
+        <input type="range" id="dg-grd" min="10" max="95" step="1" value="48" />
+        <div class="sl-hint">AMI smart meters and AI load control cut $80–$100B/yr non-technical losses while mobile money scales PAYGO clean energy.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dg-cmp">24/7 Renewable Compute &amp; Circular ICT Standards (%)</label>
+          <span class="sl-val" id="dg-cmp-v">44%</span>
+        </div>
+        <input type="range" id="dg-cmp" min="10" max="95" step="1" value="44" />
+        <div class="sl-hint">Co-locates growing data-center loads (485 → 945 TWh by 2030) with clean power and mandates modular e-waste recovery.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Fiber &amp; Corridor CapEx Saved</div>
+        <div class="out-v good" id="dg-cap">-44%</div>
+        <div class="out-n">Trenching &amp; right-of-way savings vs. siloed builds (up to -80%)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Tower OpEx &amp; Grid Loss Cut</div>
+        <div class="out-v good" id="dg-opx">-31%</div>
+        <div class="out-n">Diesel displacement (60% tower OpEx) &amp; utility loss recovery</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cross-Sector Synergy Lift</div>
+        <div class="out-v" id="dg-syn">+15%</div>
+        <div class="out-n">Joint GDP/ROI multiplier bonus over siloed budgets (+28% ceiling)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Co-Deployment Regime</div>
+        <div class="out-v" id="dg-reg">Partial Twin Transition</div>
+        <div class="out-n">Duplicated CapEx vs. compounding digital-green flywheel</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slDig = document.getElementById('dg-dig') as HTMLInputElement | null;
+    const slGrd = document.getElementById('dg-grd') as HTMLInputElement | null;
+    const slCmp = document.getElementById('dg-cmp') as HTMLInputElement | null;
+    if (!slDig || !slGrd || !slCmp) return;
+
+    const update = () => {
+      const dig = parseFloat(slDig.value);
+      const grd = parseFloat(slGrd.value);
+      const cmp = parseFloat(slCmp.value);
+
+      document.getElementById('dg-dig-v')!.textContent = `${dig.toFixed(0)}%`;
+      document.getElementById('dg-grd-v')!.textContent = `${grd.toFixed(0)}%`;
+      document.getElementById('dg-cmp-v')!.textContent = `${cmp.toFixed(0)}%`;
+
+      const nd = (dig - 10) / 85;
+      const ng = (grd - 10) / 85;
+      const nc = (cmp - 10) / 85;
+
+      // Fiber & corridor CapEx saved (%): -6% siloed -> -80% full Dig-Once
+      const cap = Math.round(6 + 68 * nd + 6 * ng);
+
+      // Tower OpEx & utility grid loss reduction (%): -5% -> -58%
+      const opx = Math.round(5 + 26 * nd + 22 * ng + 5 * nc);
+
+      // Cross-sector synergy premium (%): +2% -> +29% (H Heuristics +28% benchmark)
+      const syn = Math.round(2 + 10 * nd + 10 * ng + 7 * nc);
+
+      let reg = 'Partial Twin Transition';
+      if (nd < 0.25 && ng < 0.25) reg = 'Siloed CapEx Duplication';
+      else if (cap >= 60 && opx >= 44 && syn >= 22) reg = 'Digital-Green Flywheel';
+
+      const capEl = document.getElementById('dg-cap')!;
+      capEl.textContent = `-${cap}%`;
+      capEl.className = 'out-v ' + (cap >= 55 ? 'good' : cap <= 20 ? 'warn' : '');
+
+      const opxEl = document.getElementById('dg-opx')!;
+      opxEl.textContent = `-${opx}%`;
+      opxEl.className = 'out-v ' + (opx >= 40 ? 'good' : opx <= 15 ? 'warn' : '');
+
+      const synEl = document.getElementById('dg-syn')!;
+      synEl.textContent = `+${syn}%`;
+      synEl.className = 'out-v ' + (syn >= 20 ? 'good' : syn <= 8 ? 'warn' : '');
+
+      const regEl = document.getElementById('dg-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Digital-Green Flywheel'
+          ? 'good'
+          : reg === 'Siloed CapEx Duplication'
+            ? 'warn'
+            : '');
+    };
+
+    [slDig, slGrd, slCmp].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dgds2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slDig.value = b.dataset.dig ?? '50';
+        slGrd.value = b.dataset.grd ?? '48';
+        slCmp.value = b.dataset.cmp ?? '44';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
