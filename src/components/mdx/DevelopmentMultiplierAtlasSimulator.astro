@@ -1,0 +1,300 @@
+---
+/**
+ * Interactive Economist Simulator: A Development Multiplier Atlas (Cross-Country Intersectoral Spillover Returns).
+ * Models how three fiscal-allocation levers—(1) Public Infrastructure Reallocation (% of GDP, anchored to IMF
+ * Fiscal Monitor Oct 2025: +3.5% long-run EMDE output vs. +1.5% AE per 1% GDP shifted from consumption),
+ * (2) Human Capital, WASH & Agri-R&D Co-Investment (% of GDP, anchored to IMF Oct 2025: +6.0% EMDE vs. +3.0% AE
+ * per 1% GDP, plus WHO $4.3/$1 WASH, CGIAR $10/$1 R&D, and ~9%–10% schooling returns), and (3) Public Spending
+ * Efficiency & Cross-Ministry Coordination (closing the 34% EM / 39% LIC efficiency gap worth +2.5%–7.5% EMDE GDP
+ * and capturing H Heuristics' +28% intersectoral synergy bonus)—shape long-run EMDE GDP lift, blended social BCR,
+ * cross-sector synergy premium, and the multiplier convergence regime.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive Development Multiplier Atlas Simulator',
+  title = 'Cross-Country Spillover Returns: Infrastructure Reallocation × Human Capital × Spending Efficiency',
+  subtitle = 'Adjust budget reallocation toward clean/resilient infrastructure, human capital & high-BCR social investments, and public-spending efficiency to simulate long-run EMDE GDP lift, blended social benefit-cost ratio, and cross-sector synergy.',
+  source = 'Calibration: Anchored to IMF Fiscal Monitor (Oct 2025, Spending Smarter: +3.5% EMDE / +1.5% AE long-run GDP per 1% GDP shifted to infrastructure; +6.0% EMDE / +3.0% AE per 1% GDP shifted to human capital; 31% AE, 34% EM & 39% LIC spending efficiency gaps worth +2.5%–7.5% EMDE GDP when closed), World Bank Lifelines (4:1 median BCR & $4.2T net benefit), WHO ($4.3/$1 WASH ROI), CGIAR ($10/$1 agri R&D), and H Heuristics Intersectoral Development Multipliers (2026: +28% cross-sector synergy premium).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="dmas2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-inf="0.4" data-hum="0.4" data-eff="20">Siloed Low-Efficiency Budget (39% LIC Gap)</button>
+    <button type="button" class="pbtn" data-inf="1.0" data-hum="1.0" data-eff="55">IMF 1% Reallocation Benchmark (EMDE)</button>
+    <button type="button" class="pbtn" data-inf="1.6" data-hum="1.5" data-eff="88">Full Intersectoral Multiplier Stack (2050)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dm-inf">Infrastructure Reallocation (% of GDP)</label>
+          <span class="sl-val" id="dm-inf-v">1.0%</span>
+        </div>
+        <input type="range" id="dm-inf" min="0.2" max="2.0" step="0.1" value="1.0" />
+        <div class="sl-hint">Clean power (1.1–1.5×), digital rails, and resilient infrastructure (4:1 BCR); +3.5% EMDE GDP per 1% shifted (IMF 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dm-hum">Human Capital, WASH &amp; Agri-R&amp;D (% of GDP)</label>
+          <span class="sl-val" id="dm-hum-v">1.0%</span>
+        </div>
+        <input type="range" id="dm-hum" min="0.2" max="2.0" step="0.1" value="1.0" />
+        <div class="sl-hint">Schooling (&gt;10% social return), WASH ($4.3/$1), and agri R&amp;D ($10/$1); +6.0% EMDE GDP per 1% shifted (IMF 2025).</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="dm-eff">Spending Efficiency &amp; Cross-Ministry Sync (%)</label>
+          <span class="sl-val" id="dm-eff-v">55%</span>
+        </div>
+        <input type="range" id="dm-eff" min="10" max="95" step="1" value="55" />
+        <div class="sl-hint">Closes the 34%–39% EMDE/LIC spending-efficiency gap (+2.5%–7.5% GDP) and unlocks intersectoral co-deployment spillovers.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Long-Run EMDE GDP Lift</div>
+        <div class="out-v good" id="dm-gdp">+11.2%</div>
+        <div class="out-n">Cumulative output gain from reallocation + efficiency closure</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Blended Social BCR</div>
+        <div class="out-v good" id="dm-bcr">3.9 : 1</div>
+        <div class="out-n">Economy-wide return per $1 (4:1 Lifelines, 4.3:1 WASH, 10:1 R&amp;D)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Cross-Sector Synergy Bonus</div>
+        <div class="out-v" id="dm-syn">+16%</div>
+        <div class="out-n">Spillover lift over siloed ministry budgets (+28% ceiling)</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Multiplier Regime</div>
+        <div class="out-v" id="dm-reg">Fiscal Reallocation</div>
+        <div class="out-n">Siloed leakage vs. compounding intersectoral convergence</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const slInf = document.getElementById('dm-inf') as HTMLInputElement | null;
+    const slHum = document.getElementById('dm-hum') as HTMLInputElement | null;
+    const slEff = document.getElementById('dm-eff') as HTMLInputElement | null;
+    if (!slInf || !slHum || !slEff) return;
+
+    const update = () => {
+      const inf = parseFloat(slInf.value);
+      const hum = parseFloat(slHum.value);
+      const eff = parseFloat(slEff.value);
+
+      document.getElementById('dm-inf-v')!.textContent = `${inf.toFixed(1)}%`;
+      document.getElementById('dm-hum-v')!.textContent = `${hum.toFixed(1)}%`;
+      document.getElementById('dm-eff-v')!.textContent = `${eff.toFixed(0)}%`;
+
+      const ni = (inf - 0.2) / 1.8;
+      const nh = (hum - 0.2) / 1.8;
+      const ne = (eff - 10) / 85;
+
+      // Synergy bonus (%) scales when both infrastructure & human capital are co-funded with high efficiency
+      const balance = Math.min(ni, nh);
+      const syn = Math.round(3 + 15 * ne + 12 * balance * ne);
+
+      // Long-run EMDE GDP lift (%): IMF 3.5% per 1% infra + 6.0% per 1% human capital, scaled by efficiency (0.55 to 1.05) + efficiency dividend (up to 5.5%)
+      const effScale = 0.55 + 0.50 * ne;
+      const baseGdp = (3.5 * inf + 6.0 * hum) * effScale + 5.2 * ne;
+      const gdp = +(baseGdp * (1 + syn / 250)).toFixed(1);
+
+      // Blended social BCR: 1.5:1 low-efficiency siloed -> 6.0:1 coordinated high-BCR portfolio
+      const bcr = +(1.5 + 1.5 * ni + 2.0 * nh + 1.1 * ne).toFixed(1);
+
+      let reg = 'Fiscal Reallocation';
+      if (ne < 0.25 || (ni < 0.22 && nh < 0.22)) reg = 'Siloed Budget Leakage';
+      else if (gdp >= 14.0 && syn >= 20) reg = 'Intersectoral Convergence';
+
+      const gdpEl = document.getElementById('dm-gdp')!;
+      gdpEl.textContent = `+${gdp.toFixed(1)}%`;
+      gdpEl.className = 'out-v ' + (gdp >= 12.0 ? 'good' : gdp <= 5.0 ? 'warn' : '');
+
+      const bcrEl = document.getElementById('dm-bcr')!;
+      bcrEl.textContent = `${bcr.toFixed(1)} : 1`;
+      bcrEl.className = 'out-v ' + (bcr >= 4.0 ? 'good' : bcr <= 2.3 ? 'warn' : '');
+
+      const synEl = document.getElementById('dm-syn')!;
+      synEl.textContent = `+${syn}%`;
+      synEl.className = 'out-v ' + (syn >= 20 ? 'good' : syn <= 8 ? 'warn' : '');
+
+      const regEl = document.getElementById('dm-reg')!;
+      regEl.textContent = reg;
+      regEl.className =
+        'out-v ' +
+        (reg === 'Intersectoral Convergence'
+          ? 'good'
+          : reg === 'Siloed Budget Leakage'
+            ? 'warn'
+            : '');
+    };
+
+    [slInf, slHum, slEff].forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="dmas2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        slInf.value = b.dataset.inf ?? '1.0';
+        slHum.value = b.dataset.hum ?? '1.0';
+        slEff.value = b.dataset.eff ?? '55';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.72rem;
+    color: var(--mgrey);
+    line-height: 1.35;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
