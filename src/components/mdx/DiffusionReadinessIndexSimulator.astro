@@ -1,0 +1,328 @@
+---
+/**
+ * Interactive Economist Simulator: The H Heuristics Diffusion Readiness Index (HDRI).
+ * Operationalizes the Six-Pillar Diffusion Capacity Architecture from H Heuristics Technology Diffusion Economics
+ * (Dec 4, 2026, Zenodo DOI 10.5281/zenodo.24850242): (1) Infrastructure (power + affordable fixed/mobile broadband),
+ * (2) Capital (low-WACC adoption finance & SME credit), (3) Human Capital (schooling & technical absorption),
+ * (4) Institutional Quality (regulatory predictability & IP/contract enforcement), (5) Market Competition (low
+ * incumbent barriers), and (6) Interoperability (open DPI & technical standards). Models composite HDRI score (0–100),
+ * Intensive-to-Extensive Adoption Ratio, Vintage-Capital TFP Catch-Up Lag (years), and Diffusion Tier.
+ */
+interface Props {
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  source?: string;
+}
+
+const {
+  kicker = 'Exhibit 3 · Interactive H Heuristics Diffusion Readiness Index (HDRI) Simulator',
+  title = 'Six-Pillar Diffusion Capacity Calculator: Infrastructure × Capital × Skills × Institutions × Competition × Interoperability',
+  subtitle = 'Adjust all six HDRI pillars (0–100) to compute an economy’s composite Diffusion Readiness Index, intensive-margin productive penetration, vintage-capital TFP lag behind the global frontier, and cross-country readiness tier.',
+  source = 'Calibration: Anchored to H Heuristics Technology Diffusion Economics (Dec 4 2026, Zenodo DOI 10.5281/zenodo.24850242: Six-Pillar Diffusion Capacity Architecture, Dual-Margin Decomposition & HDRI), ITU Facts and Figures 2026 (Nov 3 2026: 93% HIC vs. 32% LIC internet use; 20 GB vs. 3.4 GB/mo mobile traffic; 20× LIC affordability burden; 91/192 economies meet 2% fixed-broadband target), WIPO Global Innovation Index 2026 (Dec 7 2026: Switzerland #1, China #10, India #38, Viet Nam #43, Rwanda #96), and UNCTAD FTRI (2025).',
+} = Astro.props;
+---
+<figure class="exhibit-sim" data-sim="hdri2026" data-pagefind-ignore>
+  <div class="ex-kicker">{kicker}</div>
+  <h3 class="ex-title">{title}</h3>
+  <p class="ex-sub">{subtitle}</p>
+
+  <div class="preset-bar">
+    <button type="button" class="pbtn" data-inf="26" data-cap="24" data-hum="30" data-ins="28" data-cmp="32" data-iop="25">Low-Income Constrained (HDRI ~27)</button>
+    <button type="button" class="pbtn" data-inf="62" data-cap="54" data-hum="58" data-ins="55" data-cmp="60" data-iop="64">Middle-Income Climber (India/Viet Nam)</button>
+    <button type="button" class="pbtn" data-inf="92" data-cap="88" data-hum="90" data-ins="91" data-cmp="86" data-iop="90">Frontier Absorber (Singapore/Switzerland)</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="calc-controls">
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-inf">1. Infrastructure (Power &amp; Broadband)</label>
+          <span class="sl-val" id="hd-inf-v">62</span>
+        </div>
+        <input type="range" id="hd-inf" min="10" max="98" step="1" value="62" />
+        <div class="sl-hint">Reliable electricity, fixed/mobile broadband below 2% GNI, and high monthly data intensity.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-cap">2. Adoption Capital &amp; SME Finance</label>
+          <span class="sl-val" id="hd-cap-v">54</span>
+        </div>
+        <input type="range" id="hd-cap" min="10" max="98" step="1" value="54" />
+        <div class="sl-hint">Affordable working capital, blended clean-tech credit, and scaleup venture finance.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-hum">3. Human Capital &amp; Absorption Skills</label>
+          <span class="sl-val" id="hd-hum-v">58</span>
+        </div>
+        <input type="range" id="hd-hum" min="10" max="98" step="1" value="58" />
+        <div class="sl-hint">Technical schooling, managerial capability, and learning-by-doing firm ecosystems.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-ins">4. Institutional &amp; Regulatory Quality</label>
+          <span class="sl-val" id="hd-ins-v">55</span>
+        </div>
+        <input type="range" id="hd-ins" min="10" max="98" step="1" value="55" />
+        <div class="sl-hint">Predictable permitting, contract enforcement, and fast type-approval for new tech.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-cmp">5. Market Competition &amp; Entry</label>
+          <span class="sl-val" id="hd-cmp-v">60</span>
+        </div>
+        <input type="range" id="hd-cmp" min="10" max="98" step="1" value="60" />
+        <div class="sl-hint">Contestability that compels incumbents and SMEs to adopt productivity-raising vintages.</div>
+      </div>
+
+      <div class="sl-row">
+        <div class="sl-head">
+          <label for="hd-iop">6. Interoperability &amp; Open DPI</label>
+          <span class="sl-val" id="hd-iop-v">64</span>
+        </div>
+        <input type="range" id="hd-iop" min="10" max="98" step="1" value="64" />
+        <div class="sl-hint">Open payment rails, shared digital identity, and modular technical standards.</div>
+      </div>
+    </div>
+
+    <div class="calc-outputs">
+      <div class="out-box">
+        <div class="out-k">Composite HDRI Score</div>
+        <div class="out-v" id="hd-scr">58 / 100</div>
+        <div class="out-n">Bottleneck-penalized 6-pillar diffusion readiness index</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Intensive Penetration</div>
+        <div class="out-v" id="hd-int">49%</div>
+        <div class="out-n">Share of firms moving past first arrival to productive use</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">Frontier TFP Lag</div>
+        <div class="out-v" id="hd-lag">8.2 yrs</div>
+        <div class="out-n">Vintage-capital adoption lag behind global leaders</div>
+      </div>
+      <div class="out-box">
+        <div class="out-k">HDRI Readiness Tier</div>
+        <div class="out-v" id="hd-tier">Rapid Climber</div>
+        <div class="out-n">Binding bottleneck: <span id="hd-bot">Capital</span></div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="ex-source">{source}</figcaption>
+</figure>
+
+<script>
+  (function () {
+    const ids = ['hd-inf', 'hd-cap', 'hd-hum', 'hd-ins', 'hd-cmp', 'hd-iop'] as const;
+    const names = ['Infrastructure', 'Adoption Capital', 'Human Capital', 'Institutions', 'Competition', 'Interoperability'];
+    const els = ids.map((id) => document.getElementById(id) as HTMLInputElement | null);
+    if (els.some((e) => !e)) return;
+    const inputs = els as HTMLInputElement[];
+
+    const update = () => {
+      const vals = inputs.map((el) => parseFloat(el.value));
+      vals.forEach((v, i) => {
+        document.getElementById(`${ids[i]}-v`)!.textContent = `${v.toFixed(0)}`;
+      });
+
+      const mean = vals.reduce((a, b) => a + b, 0) / 6;
+      const minVal = Math.min(...vals);
+      const minIdx = vals.indexOf(minVal);
+
+      // Bottleneck-penalized HDRI composite (75% arithmetic mean + 25% weakest-link floor)
+      const hdri = Math.round(0.75 * mean + 0.25 * minVal);
+
+      // Intensive productive penetration (%): rises sharply once interoperability + skills + capital clear 55
+      const normHdri = (hdri - 10) / 88;
+      const intens = Math.round(Math.min(94, Math.max(8, 8 + 82 * Math.pow(normHdri, 1.15))));
+
+      // Vintage-capital TFP lag (years): 18.5 yrs constrained -> 1.2 yrs frontier absorber
+      const lag = Math.max(1.0, 18.5 - 17.3 * normHdri);
+
+      let tier = 'Rapid Climber';
+      if (hdri < 38) tier = 'Bottleneck-Constrained';
+      else if (hdri < 55) tier = 'Emerging Adopter';
+      else if (hdri >= 78) tier = 'Frontier Absorber';
+
+      const scrEl = document.getElementById('hd-scr')!;
+      scrEl.textContent = `${hdri} / 100`;
+      scrEl.className = 'out-v ' + (hdri >= 75 ? 'good' : hdri < 40 ? 'warn' : '');
+
+      const intEl = document.getElementById('hd-int')!;
+      intEl.textContent = `${intens}%`;
+      intEl.className = 'out-v ' + (intens >= 70 ? 'good' : intens < 30 ? 'warn' : '');
+
+      const lagEl = document.getElementById('hd-lag')!;
+      lagEl.textContent = `${lag.toFixed(1)} yrs`;
+      lagEl.className = 'out-v ' + (lag <= 4.5 ? 'good' : lag >= 12.0 ? 'warn' : '');
+
+      const tierEl = document.getElementById('hd-tier')!;
+      tierEl.textContent = tier;
+      tierEl.className =
+        'out-v ' +
+        (tier === 'Frontier Absorber'
+          ? 'good'
+          : tier === 'Bottleneck-Constrained'
+            ? 'warn'
+            : '');
+
+      document.getElementById('hd-bot')!.textContent = names[minIdx];
+    };
+
+    inputs.forEach((el) => el.addEventListener('input', update));
+    document.querySelectorAll<HTMLButtonElement>('.exhibit-sim[data-sim="hdri2026"] .pbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        inputs[0].value = b.dataset.inf ?? '62';
+        inputs[1].value = b.dataset.cap ?? '54';
+        inputs[2].value = b.dataset.hum ?? '58';
+        inputs[3].value = b.dataset.ins ?? '55';
+        inputs[4].value = b.dataset.cmp ?? '60';
+        inputs[5].value = b.dataset.iop ?? '64';
+        update();
+      });
+    });
+    update();
+  })();
+</script>
+
+<style>
+  .exhibit-sim {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--navy);
+    padding: 20px 22px 16px;
+    margin: 28px 0;
+    font-family: var(--sans);
+  }
+  .ex-kicker {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--crimson, var(--orange-ink));
+    font-weight: 700;
+  }
+  .ex-title {
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 4px;
+  }
+  .ex-sub {
+    font-size: 0.84rem;
+    color: var(--grey);
+    margin: 0 0 14px;
+    line-height: 1.48;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pbtn {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-alt, var(--sand));
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .pbtn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 720px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sl-val {
+    font-family: var(--mono);
+    color: var(--crimson, var(--orange-ink));
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .sl-hint {
+    font-size: 0.7rem;
+    color: var(--mgrey);
+    line-height: 1.3;
+  }
+  .calc-outputs {
+    background: var(--paper-alt, var(--sand));
+    border: 1px solid var(--rule);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .out-box {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+  .out-k {
+    font-family: var(--mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mgrey);
+  }
+  .out-v {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .out-v.good { color: var(--teal-dark, #0f6b63); }
+  .out-v.warn { color: var(--crimson, var(--red)); }
+  .out-n {
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .ex-source {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--mgrey);
+    line-height: 1.45;
+  }
+</style>
