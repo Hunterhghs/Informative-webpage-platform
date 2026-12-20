@@ -14,9 +14,17 @@ interface Props {
   publishedTime?: Date;
   modifiedTime?: Date;
   jsonLd?: Record<string, unknown>;
+  /** Article-only metadata for citation-aware crawlers (Google Scholar, Dublin Core, OpenGraph). */
+  article?: {
+    author: string;
+    section: string;
+    tags: string[];
+    sources: { title: string; publisher?: string; year?: string | number; url?: string }[];
+  };
 }
 
-const { title, description = SITE.description, type = 'website', publishedTime, modifiedTime, jsonLd } = Astro.props;
+const { title, description = SITE.description, type = 'website', publishedTime, modifiedTime, jsonLd, article } = Astro.props;
+const day = (d?: Date) => d?.toISOString().slice(0, 10);
 const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const siteLd = [
@@ -49,6 +57,7 @@ const siteLd = [
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
+    <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#0E1B2C" />
     <meta name="generator" content={Astro.generator} />
@@ -62,6 +71,36 @@ const siteLd = [
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title ?? SITE.name} />
     <meta name="twitter:description" content={description} />
+    <meta name="author" content={article?.author ?? SITE.author} />
+    <meta name="publisher" content={SITE.name} />
+    <meta property="og:image:alt" content={SITE.name} />
+    {article && <meta property="article:author" content={article.author} />}
+    {article && <meta property="article:section" content={article.section} />}
+    {article?.tags.map((t) => <meta property="article:tag" content={t} />)}
+    {article && (
+      <>
+        <meta name="citation_title" content={title} />
+        <meta name="citation_author" content={article.author} />
+        <meta name="citation_publisher" content={SITE.name} />
+        <meta name="citation_publication_date" content={day(publishedTime)?.replaceAll('-', '/')} />
+        <meta name="citation_online_date" content={day(publishedTime)?.replaceAll('-', '/')} />
+        <meta name="citation_abstract_html_url" content={canonical} />
+        <meta name="citation_language" content="en" />
+        {article.sources.map((s) => (
+          <meta name="citation_reference" content={[`citation_title=${s.title}`, s.publisher && `citation_publisher=${s.publisher}`, s.year && `citation_publication_date=${s.year}`, s.url && `citation_abstract_html_url=${s.url}`].filter(Boolean).join('; ')} />
+        ))}
+        <meta name="DC.title" content={title} />
+        <meta name="DC.creator" content={article.author} />
+        <meta name="DC.publisher" content={SITE.name} />
+        <meta name="DC.date" content={day(publishedTime)} />
+        <meta name="DC.type" content="Text" />
+        <meta name="DC.format" content="text/html" />
+        <meta name="DC.language" content="en" />
+        <meta name="DC.identifier" content={canonical} />
+        <meta name="DC.description" content={description} />
+        {article.tags.map((t) => <meta name="DC.subject" content={t} />)}
+      </>
+    )}
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     <script type="application/ld+json" set:html={JSON.stringify(siteLd)} />
     {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}

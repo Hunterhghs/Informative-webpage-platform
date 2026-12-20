@@ -43,23 +43,62 @@ const more = related.length ? related : fallback;
 const url = new URL(article.url, Astro.site).toString();
 const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
+const words = (article.body ?? '').replace(/<[^>]+>/g, ' ').replace(/[#*_`>{}[\]()-]/g, ' ').split(/\s+/).filter(Boolean).length;
+const siteUrl = new URL('/', Astro.site).href;
+const authorLd = {
+  '@type': 'Person',
+  '@id': `${siteUrl}#author-${data.author.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+  name: data.author,
+  url: new URL('/about/', Astro.site).href,
+  worksFor: { '@id': `${ORG.url}/#organization` },
+};
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'Article',
-  headline: data.title,
-  description: data.dek,
-  datePublished: data.date.toISOString(),
-  dateModified: (data.updated ?? data.date).toISOString(),
-  author: { '@type': 'Person', name: data.author },
-  publisher: { '@type': 'Organization', '@id': `${ORG.url}/#organization`, name: ORG.name, url: ORG.url },
-  isPartOf: { '@type': 'WebSite', name: SITE.name, url: new URL('/', Astro.site).href },
-  inLanguage: 'en',
-  articleSection: topic.name,
-  keywords: data.tags.join(', '),
-  mainEntityOfPage: url,
+  '@graph': [
+    {
+      '@type': data.format === 'monograph' ? 'ScholarlyArticle' : 'TechArticle',
+      '@id': `${url}#article`,
+      headline: data.title,
+      name: data.title,
+      description: data.dek,
+      abstract: data.takeaways.length ? data.takeaways.map((t) => t.replace(/<[^>]+>/g, '')).join(' ') : data.dek,
+      url,
+      datePublished: data.date.toISOString(),
+      dateModified: (data.updated ?? data.date).toISOString(),
+      author: authorLd,
+      publisher: { '@id': `${ORG.url}/#organization` },
+      isPartOf: { '@id': `${siteUrl}#website` },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      inLanguage: 'en',
+      articleSection: topic.name,
+      keywords: data.tags,
+      about: [topic.name, ...data.tags].map((name) => ({ '@type': 'Thing', name })),
+      wordCount: words,
+      timeRequired: `PT${article.readingMinutes}M`,
+      isAccessibleForFree: true,
+      ...(isMonograph ? { license: 'https://creativecommons.org/licenses/by/4.0/' } : {}),
+      citation: data.sources.map((s) => ({
+        '@type': 'CreativeWork',
+        name: s.title,
+        ...(s.publisher ? { publisher: { '@type': 'Organization', name: s.publisher } } : {}),
+        ...(s.year ? { datePublished: String(s.year) } : {}),
+        ...(s.url ? { url: s.url } : {}),
+      })),
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.article__title', '.article__dek', '.brief'] },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: SITE.name, item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: topic.name, item: new URL(`/topics/${topic.id}/`, Astro.site).href },
+        { '@type': 'ListItem', position: 3, name: data.title, item: url },
+      ],
+    },
+  ],
 };
 ---
-<Base title={data.title} description={data.dek} type="article" publishedTime={data.date} modifiedTime={data.updated} jsonLd={jsonLd}>
+<Base title={data.title} description={data.dek} type="article" publishedTime={data.date} modifiedTime={data.updated ?? data.date} jsonLd={jsonLd} article={{ author: data.author, section: topic.name, tags: data.tags, sources: data.sources }}>
   <div class:list={['progress', { 'progress--monograph': isMonograph }]} aria-hidden="true"><span id="progress"></span></div>
 
   <article class:list={['article', { 'article--guide': isGuide, 'article--monograph': isMonograph }]} data-pagefind-body>
@@ -166,23 +205,35 @@ const jsonLd = {
           </section>
         )}
 
-        {isMonograph && (
-          <section class="cite-box" aria-labelledby="cite-h" data-pagefind-ignore>
-            <div class="cite-head">
-              <h2 id="cite-h">How to Cite</h2>
-              <button
-                type="button"
-                class="cite-copy"
-                data-cite={`${data.author} (${data.date.getUTCFullYear()}). "${data.title}." ${SITE.name}, ${issueNo(article.number)}. ${url}`}
-              >
-                Copy citation
-              </button>
-            </div>
-            <p class="cite-text">
-              {data.author} ({data.date.getUTCFullYear()}). <em>{data.title}</em>. {SITE.name}, {issueNo(article.number)}. Open access (CC BY 4.0). Available at: {url}
-            </p>
-          </section>
-        )}
+        <section class="cite-box" aria-labelledby="cite-h" data-pagefind-ignore>
+          <div class="cite-head">
+            <h2 id="cite-h">Article metadata &amp; how to cite</h2>
+            <button
+              type="button"
+              class="cite-copy"
+              data-cite={`${data.author} (${data.date.getUTCFullYear()}). "${data.title}." ${SITE.name}, ${issueNo(article.number)}. ${url}`}
+            >
+              Copy citation
+            </button>
+          </div>
+          <dl class="meta-list">
+            <div><dt>Title</dt><dd>{data.title}</dd></div>
+            <div><dt>Author</dt><dd>{data.author}</dd></div>
+            <div><dt>Publisher</dt><dd>{SITE.name}</dd></div>
+            <div><dt>Series</dt><dd>{SITE.name} Explainers, {issueNo(article.number)}</dd></div>
+            <div><dt>Topic</dt><dd><a href={`/topics/${topic.id}/`}>{topic.name}</a></dd></div>
+            <div><dt>Published</dt><dd><time datetime={data.date.toISOString()}>{formatDate(data.date, 'short')}</time></dd></div>
+            <div><dt>Last updated</dt><dd><time datetime={(data.updated ?? data.date).toISOString()}>{formatDate(data.updated ?? data.date, 'short')}</time></dd></div>
+            <div><dt>Length</dt><dd>{words.toLocaleString('en-GB')} words · {article.readingMinutes} min read</dd></div>
+            {data.tags.length > 0 && <div><dt>Keywords</dt><dd>{data.tags.join(', ')}</dd></div>}
+            <div><dt>Language</dt><dd>English</dd></div>
+            <div><dt>Access</dt><dd>{isMonograph ? 'Open access (CC BY 4.0)' : 'Free to read'}</dd></div>
+            <div><dt>URL</dt><dd><a href={url}>{url}</a></dd></div>
+          </dl>
+          <p class="cite-text">
+            {data.author} ({data.date.getUTCFullYear()}). <em>{data.title}</em>. {SITE.name}, {issueNo(article.number)}. Available at: {url}
+          </p>
+        </section>
 
         <footer class="article__foot" data-pagefind-ignore>
           {data.tags.length > 0 && (
@@ -428,6 +479,9 @@ const jsonLd = {
     border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
   }
   .cite-copy:hover { border-color: var(--navy); color: var(--navy); }
+  .meta-list { margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; font-size: 0.8125rem; }
+  .meta-list dt { font-family: var(--mono); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey); }
+  .meta-list dd { margin: 2px 0 0; color: var(--ink); word-break: break-word; }
   .cite-text { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--grey); word-break: break-word; }
 
   @media (max-width: 760px) {
